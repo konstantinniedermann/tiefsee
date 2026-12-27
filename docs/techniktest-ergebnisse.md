@@ -19,5 +19,26 @@ Nicht aussagekräftig: Die Spielzeiten des Laufs. Die Runde lief während des ge
 **Vermutung zu den Ausreissern:** Das Funkmodul des Handys schläft zwischen seltenen Nachrichten kurz ein. Der geführte
 Test enthält dafür eine Gegenprobe, sie ist noch nicht gelaufen.
 
-**Noch offen:** AirPlay, Testbild, Android, Wachbleiben, Runde mit Crew samt Gefahr, Spass mit mindestens 4 Personen. Wann was davon nötig wird,
-steht in `docs/stand.md`.
+**Noch offen:** AirPlay, Android, Wachbleiben, Spass mit mehreren Personen. Was davon wann zählt, steht in `docs/stand.md`.
+
+## Zeichenleistung, 27.12.2026: Schattenmärchen mit neun bewegten Armen in 1080p, Safari
+
+| Prüfung | MacBook Pro am Fernseher | Mac mini M4 (WebKit) |
+|---|---|---|
+| Nur Stil | 17 ms je Bild, 0,2 % verspätet | 17 ms, keines verspätet |
+| Dazu 12 Lichter und 800 Teilchen | 17 ms je Bild, keines verspätet | 17 ms, keines verspätet |
+| Reine Zeichenzeit des Stils, ohne Arme, Lichter und Teilchen | 4,3 ms | 0,65 ms |
+
+Urteil des Nutzers: «hat sehr sauber ausgesehen». Der Laptop zeichnet rund 6,6-mal langsamer. Budgets gelten darum am Laptop und werden
+für Messungen auf dem Mac mini umgerechnet (`plan.md`, Abschnitt 8). Es ist je eine Messung, der Faktor ist ein Richtwert.
+
+## Zielen: Finger bis Fernsehbild, gerechnet aus Lauf 1, ohne Trägheit des Scheinwerfers
+
+| Sendungen pro Sekunde | im Mittel | 95 % unter |
+|---|---|---|
+| 4 | 164 ms | 277 ms |
+| 10 | 89 ms | 137 ms |
+| **20, gewählt** | 64 ms | 92 ms |
+| 30 | 55 ms | 77 ms |
+
+Lokal hielten zehn simulierte Handys mit je 20 Sendungen pro Sekunde 15 Sekunden ohne Stau (95 % unter 1 ms, 3 % Prozessorlast).

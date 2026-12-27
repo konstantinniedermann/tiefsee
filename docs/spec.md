@@ -1,7 +1,6 @@
 # Spezifikation «Tiefsee» (Arbeitstitel)
 
-Status: vom Nutzer freigegeben am 27.12.2026. Vorläufig, bis der Techniktest mit echten Leuten ausgewertet ist
-(Session 3).
+Status: vom Nutzer freigegeben am 27.12.2026, in Session 3 an seine Entscheide angepasst. Umsetzung: `plan.md`.
 
 Kennzeichnung: **[N]** hat der Nutzer entschieden. **[V]** ist ein Vorschlag, der mit der Freigabe gilt. Zahlen mit
 **[S]** sind Startwerte und dürfen beim Abstimmen ohne Rückfrage geändert werden.
@@ -17,7 +16,7 @@ Station an Bord, der Fernseher das Fenster nach draussen. Der Spass entsteht, we
 kann: Man muss reden, einander helfen und sich ablösen.
 
 **Ziele**
-- In einer Minute verstanden, ohne Anleitung.
+- In einer Minute verstanden, dank einer kurzen Einführung im Spiel [N].
 - Alle haben etwas Sinnvolles zu tun, mit 2 wie mit 10 Personen.
 - Ein voller Spielabend mit Anfang, Steigerung und Finale.
 - Tiefe Wirkung mit wenig Aufwand: Dunkelheit ist Spielprinzip und Vereinfachung zugleich.
@@ -36,7 +35,8 @@ kann: Man muss reden, einander helfen und sich ablösen.
 | Crew | 2 bis 10 Personen, optimiert für 4 [N] |
 | Stimmung | Wellen: ruhiges Erkunden, dazwischen Gefahren von 30 bis 60 Sekunden [N] |
 | Spielabend | 45 bis 60 Minuten [N] |
-| Gastgeber | Laptop oder Mac per HDMI [N]. AirPlay nur, wenn der Techniktest die Grenzwerte einhält |
+| Gastgeber | Laptop oder Mac per HDMI [N]. AirPlay ist offen und nicht zugesagt [N] |
+| Allein | Ein Mensch kann mit Computer-Mitspielern spielen und testen [N] |
 | Handys | iPhone und Android, Hochformat, einhändig, im Browser |
 | Umfang | 4 Levels, 6 Ausbauten [N] |
 
@@ -193,7 +193,8 @@ bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa 
 | 3 | Wrackfeld | Fracht aus einem Wrack bergen | Engstellen, Lecks, Strömung |
 | 4 | Graben | Das Signal aus der Tiefe finden | Alles zusammen, grosses Finale |
 
-- **Level 1** ist zugleich Einführung: Jede Station wird durch eine eigene kleine Lage erklärt, ohne Anleitungstext.
+- **Level 1** ist zugleich Einführung [N]: Jede Station wird durch eine eigene kleine Lage erklärt, mit vorgemachter Bewegung und
+  höchstens einem kurzen Satz. Einzelheiten in `plan.md`, Abschnitt 5.
 - **Level 4** führt nichts Neues ein. Im Finale brauchen alle Stationen einander in rascher Folge, danach folgt ein
   gemeinsames Schlussbild mit den Leistungen der ganzen Reise.
 - **Schwierigkeit** steigt durch mehr Gleichzeitigkeit und engere Absprachen, nicht durch schnellere Reflexe.
@@ -262,8 +263,8 @@ Ausbauten und Material direkt enthält. Er stellt den Stand auf jedem Gastgeber 
   Netzwerk, damit simulierte Crews sie testen können.
 - Handys erhalten nur, was ihre Station wissen darf.
 - Die Verbindung läuft per WebSocket und ist **austauschbar** gebaut.
-- **Sendebudget:** Handys senden Handlungen, im Schnitt höchstens 2 Nachrichten pro Sekunde, der Gastgeber höchstens
-  5 gebündelte Pakete pro Sekunde. Das sind rund 47 000 pro Stunde mit 4 und 90 000 mit 10 Personen.
+- **Sendebudget [N]:** Handys senden beim Ziehen 20-mal pro Sekunde, sonst nur bei Änderungen. Der Gastgeber sendet höchstens
+  10 gebündelte Pakete pro Sekunde.
 - **Kosten [N]:** Ohne Freigabe des Nutzers fallen keine an.
 - Am Fernseher bleibt alles mit 250 ms Verzögerung gut spielbar.
 
@@ -275,8 +276,7 @@ Ausbauten und Material direkt enthält. Er stellt den Stand auf jedem Gastgeber 
 | Programm auf dem Laptop | Keine Kosten, keine Obergrenze, kurze Wege | Gleiches WLAN nötig, Programm starten, ohne HTTPS keine Wachhalte-Funktion des Browsers |
 | WebRTC | Kaum laufende Nachrichten | Unsicher auf Safari, braucht trotzdem einen Vermittler |
 
-**Entscheid [N]:** auf Session 3 vertagt, zwischen Cloudflare gratis und Programm auf dem Laptop. WebRTC scheidet vorerst
-aus. Der Techniktest läuft als Programm im eigenen WLAN, ohne Konto und Kosten.
+**Entscheid [N]:** eigenes Programm im WLAN, zu Hause auf dem Mac mini, unterwegs auf dem Laptop.
 
 ## 11. Techniktest
 
@@ -292,19 +292,20 @@ mit Wechseln und Müdigkeit.
 | Bildschirm bleibt 10 Minuten wach, ohne HTTPS | auf allen getesteten Handys | Spricht für Cloudflare |
 | 10 Verbindungen, fehlende simuliert | 10 Minuten ohne Abbruch, Sendebudget eingehalten | Weniger senden |
 | Dunkles Testbild über AirPlay | harte Kanten sauber, Verläufe ohne störende Streifen | Harte Lichtstufen im Stil festlegen |
-| Spass, mindestens 4 Personen, mehrere Runden | Alle reden während der Gefahr, niemand wartet spürbar, die Mehrheit will nochmals | Spielschleife ändern, erneut testen, bevor Session 4 beginnt |
+| Spass, mindestens 4 Personen | Alle reden während der Gefahr, niemand wartet spürbar, die Mehrheit will nochmals | Nicht geprüft und nicht verlangt: Der Nutzer kann nur allein testen (Session 3) [N] |
 
 ## 12. Prüfbare Abnahme des Spiels
 
-- Simulierte Crews mit 2 bis 10 Personen schliessen jedes Level ab, auch wenn mittendrin jemand geht oder kommt.
+Geprüft wird mit Stichproben [N], Umfang in `plan.md`, Abschnitt 7.
+
+- Simulierte Crews mit 2, 4 und 10 Personen schliessen jedes Level ab, auch wenn mittendrin jemand geht oder kommt.
 - **Kein Leerlauf:** In ruhigen Phasen hat jede simulierte Person spätestens nach 20 Sekunden [S] wieder eine sinnvolle
   Handlung zur Wahl, Extrajobs zählen mit. In Gefahren gilt dasselbe nach 10 Sekunden [S], ohne Extrajobs. Eine Station
   nur zu besetzen, zählt nicht. Sinnvoll ist, was den Spielstand messbar verbessert. Grosse Crews bekommen dafür in
   Gefahren mehr Lecks, Nachladen und Wesen, keine eigenen Gefahrenarten.
 - Jedes Level dauert mit einer durchschnittlichen simulierten Crew 8 bis 10 Minuten.
-- Jede Reihenfolge von Ausbauten führt zu einer schaffbaren Reise.
+- Drei verschiedene Ausbau-Wege führen zu einer schaffbaren Reise.
 - Kein Handy erhält Daten, die seine Station nicht kennen darf.
-- Das Sendebudget wird mit 4 und 10 Personen eingehalten.
 - Ob es Spass macht, beurteilen nur Menschen.
 
 ## 13. Grenzen der ersten Fassung
@@ -318,5 +319,6 @@ Ausbauten.
 
 ## 14. Offen, mit Zeitpunkt
 
-- Verbindungsweg, Budgets für Bildzeit, Lichter, Teilchen und Ladegrösse, Repo und Veröffentlichung: Session 3.
+- AirPlay: sobald der Nutzer es mit dem fertigen Spiel ausprobiert.
+- Spass mit mehreren Personen: ungeprüft, der Nutzer kann nur allein testen.
 - Frei für die Entwicklung: genaue Karten, Werte mit [S], Gestaltung der Extrajobs, Verhalten der Wesen im Einzelnen.

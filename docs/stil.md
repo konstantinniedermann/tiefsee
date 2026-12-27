@@ -35,6 +35,8 @@ stehen nie als blosse Verzierung an anderen Stellen, ausser als feine Schnittlin
 
 ## 3. Die Krake
 
+- **Zwei Grössen** [N]: bis 7 Personen klein mit zwei Decks ([Bild](stil/bauch-klein.png)), ab 8 gross mit drittem Deck
+  ([Bild](stil/bauch-gross.png)). Figuren bleiben gleich gross. Diese Bilder gelten für den Bauch, nicht das Referenzbild oben.
 - Von vorne gezeichnet. Sie schwimmt in jede Richtung gleich und wendet nie [N].
 - Der Innenraum bleibt immer aufrecht. Die Richtung zeigen nur **Arme** (schleppen nach), **Pupillen** (blicken voraus)
   und **Laterne** (zeigt den Lichtkegel, unabhängig von der Fahrt).
@@ -134,10 +136,11 @@ bis es nicht unfreiwillig komisch wirkt. Das war bei der Krake und den Hängemat
 | Rot-Grün-Schwäche, Graustufen | Hüte, Wesen, Warnung und Ausbauten bleiben unterscheidbar (simuliert) |
 | Helles Zimmer | Krake, Crew und Wesen klar, schlafende Wesen nur an Augen und «z» (simuliert) |
 
-**Nicht geprüft:** das MacBook Pro als Gastgeber, ein echter Fernseher aus 3 m und AirPlay.
+Am MacBook Pro am Fernseher lief der Stil flüssig, siehe `techniktest-ergebnisse.md`. **Nicht geprüft:** Erkennbarkeit am
+echten Fernseher aus 3 m und AirPlay.
 
 ## 11. Offen
 
-- **Grösse der Crew am Fernseher:** Figuren sind im Referenzbild rund 95 von 1080 Pixeln hoch. Ob das aus 3 m reicht, zeigt
-  das erste spielbare Level. Sonst rückt die Kamera näher.
-- **Zehn Personen im Bauch:** Der Raum ist mit vier gezeichnet. Bei zehn wird es eng, Session 4 prüft den Platz zuerst.
+- **Grösse der Crew am Fernseher:** Figuren sind rund 95 von 1080 Pixeln hoch. In der Simulation bleiben die Hüte aus 3 m auf
+  43 Zoll unterscheidbar, auch bei leicht unscharfer Sicht (Sehschärfe rund 0,6). Am echten Fernseher prüft es der Nutzer mit dem
+  fertigen Spiel. Sonst rückt die Kamera näher.
