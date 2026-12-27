@@ -11,9 +11,10 @@
   bleibt aufrecht, Arme, Blick und Laterne folgen der Richtung. Die erste Runde (Krake, Qualle, Kugelfisch,
   `stilproben/tier.mjs`) war zu kindlich: keine Kulleraugen, kein Lächeln, weniger runde Formen. Zweite Runde, strenger:
   Krake, Vampirkrake, Anglerfisch, Manta (`stilproben/bilder/flotte-*-tv.png`, Bewegung in `stilproben/clips/flotte.mp4`).
-- Idee des Nutzers, noch offen: mehrere Gefährte mit eigenen Stärken, pro Level wählbar. Alle vier Tiere teilen darum
-  denselben Innenraum. In der Spezifikation (Abschnitt 3) ist zudem «wendet nur nach links oder rechts» überholt, sobald das
-  Tier feststeht.
+- **Entschieden: Das Boot ist die Krake** (`stilproben/bilder/flotte-krake-tv.png`). Vampirkrake, Anglerfisch und Manta sind
+  mögliche spätere Erweiterungen: Gefährte mit eigener Stärke, pro Level wählbar. Alle teilen denselben Innenraum.
+- Die Krake wendet nicht, sie schwimmt in jede Richtung gleich. In der Spezifikation (Abschnitt 3) ist «wendet nur nach
+  links oder rechts» damit überholt und noch nachzuführen.
 - Umfrage mit fünf Antworten, breit gestreut: je zwei Stimmen für Schattenmärchen, Seekarte, Lebendes Boot im Schattenmärchen
   und Modellwelt, je eine für Lebendes Boot, Glasfenster, Gesticktes Meer, Linolschnitt und Toon.
 - Zur Wahl standen Schattenmärchen, Seekarte, Lebendes Boot, Glasfenster, Gesticktes Meer und Linolschnitt (streng oder bunt).
