@@ -137,3 +137,11 @@ test('liefert Seiten aus, aber nichts ausserhalb von public', async () => {
     assert.ok([400, 404].includes((await get(p)).status), p);
   }
 });
+
+test('auch ein zweiter Tab wird dem Gastgeber gemeldet, damit er eine Ansicht erhält', async () => {
+  const host = await connect('role=host');
+  await connect('role=phone&token=aaa');
+  const { id } = await host.next(is('join'));
+  await connect('role=phone&token=aaa');
+  assert.equal((await host.next(is('join'))).id, id);
+});

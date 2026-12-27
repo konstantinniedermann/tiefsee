@@ -12,23 +12,26 @@ let view = null, hostOn = false, replaced = false, down = true, touching = false
 const mine = { x: 0, y: 0, angle: 0, aim: 0, turn: 0, pump: 0 };
 let pending = {}, sentAt = 0;
 
+let diag = null;
 const link = connect(`role=phone&token=${token}`, {
   onOpen: () => { down = false; replaced = false; render(); },
-  onDown: () => { down = true; diag.lost(); render(); },
+  onTry: () => diag?.attempt(),
+  onDown: () => { down = true; render(); },
   onMessage(m) {
-    if (m.t === 'view') { if (view?.station !== m.d.station) { touching = false; pending = {}; } view = m.d; sync(); diag.back(); render(); }
+    if (m.t === 'view') { if (view?.station !== m.d.station) { touching = false; pending = {}; } view = m.d; sync(); diag?.back(); render(); }
     if (m.t === 'host') { hostOn = m.on; render(); }
-    if (m.t === 'pong') diag.pong(m.n);
+    if (m.t === 'pong') diag?.pong(m.n);
     if (m.t === 'replaced') { replaced = true; link.stop(); render(); }
   },
 });
 const act = (d) => link.send({ t: 'in', d });
-const diag = setupDiag(link);
+diag = setupDiag(link);
 
-const wakeUp = () => { if (!replaced && document.visibilityState === 'visible' && !link.fresh()) { diag.lost(); link.open(); } };
-document.addEventListener('visibilitychange', wakeUp);
-addEventListener('online', () => { if (!replaced) { diag.lost(); link.open(); } });
-addEventListener('pageshow', wakeUp);
+// Nach Entsperren oder neuem Netz immer frisch verbinden: Eine alte Leitung sieht oft heil aus und ist tot.
+const resume = () => { if (!replaced) { diag.resumed(); link.open(); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+addEventListener('online', resume);
+addEventListener('pageshow', (e) => { if (e.persisted) resume(); });
 
 function sync() {
   const me = view.me;
@@ -38,26 +41,27 @@ function sync() {
   if (view.station === 'arm') mine.aim = me.aim;
 }
 
-// Ziehen und Kurbeln gesammelt senden, höchstens zweimal pro Sekunde.
+// Gesammelt senden: Kurbeln und Pumpen höchstens 2-mal, Richtungen höchstens 4-mal pro Sekunde und nur bei Änderung.
 function queue(d) {
   for (const [k, v] of Object.entries(d)) pending[k] = k === 'crank' || k === 'pump' ? (pending[k] ?? 0) + v : v;
 }
 function flush(now = performance.now()) {
-  if (!Object.keys(pending).length || now - sentAt < 500) return;
+  const work = pending.crank !== undefined || pending.pump !== undefined;
+  if (!Object.keys(pending).length || now - sentAt < (work ? 500 : 250)) return;
   const whole = pending.crank === undefined || pending.crank >= 0.5;
   if (whole && act(pending)) { pending = {}; sentAt = now; }
 }
 setInterval(flush, 50);
 
 const pad = $('pad'), g = pad.getContext('2d');
-let lastA = 0, lastY = 0;
+let lastA = 0, lastY = 0, finger = null;
 function point(e) {
   const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
   return { x, y, a: Math.atan2(y, x) * 180 / Math.PI, r: Math.min(r.width, r.height) / 2 };
 }
-pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); touching = true; const p = point(e); lastA = p.a; lastY = p.y; drag(p, true); });
-pad.addEventListener('pointermove', (e) => { if (touching) drag(point(e), false); });
-for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, () => { touching = false; });
+pad.addEventListener('pointerdown', (e) => { if (touching && finger !== e.pointerId) return; finger = e.pointerId; pad.setPointerCapture(e.pointerId); touching = true; const p = point(e); lastA = p.a; lastY = p.y; drag(p, true); });
+pad.addEventListener('pointermove', (e) => { if (touching && e.pointerId === finger) drag(point(e), false); });
+for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, (e) => { if (e.pointerId === finger) touching = false; });
 
 function drag(p, first) {
   if (!view?.me) return;
@@ -156,7 +160,8 @@ function overlay(html, run) {
   const o = $('over');
   o.hidden = !html;
   if (html && o.dataset.html !== html) { o.dataset.html = html; o.innerHTML = html; }
-  o.onclick = run ?? null;
+  // Beim Aufsetzen des Fingers, weil der Text sich beim Wachtippen laufend ändert.
+  o.onpointerdown = run ?? null;
 }
 
 function render() {

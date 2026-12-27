@@ -4,12 +4,13 @@ import { connect, figure, ICONS, rad } from './crew.mjs';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), g = canvas.getContext('2d');
-let link, clockOn = false, sound = null, shot = 0, hitAt = 0, banner = null;
+let link, clockOn = false, sound = null, shot = -Infinity, hitAt = -Infinity, banner = null, linked = false;
 const ses = createSession({ send: (m) => link.send(m), seed: 1 + Math.floor(Math.random() * 1000) });
 link = connect('role=host', {
   // Nach einer Lücke meldet der Server alle Verbundenen neu, der Rest gilt als weg.
-  onOpen: () => Object.keys(ses.sim.players).forEach((id) => ses.onMessage({ t: 'leave', id })),
-  onMessage: (m) => { if (m.t === 'replaced') { link.stop(); banner = ['Fernseher läuft in einem anderen Fenster', Infinity]; } else ses.onMessage(m); },
+  onOpen: () => { linked = true; Object.keys(ses.sim.players).forEach((id) => ses.onMessage({ t: 'leave', id })); },
+  onDown: () => { linked = false; },
+  onMessage: (m) => { if (m.t === 'replaced') { link.stop(); linked = false; banner = ['Fernseher läuft in einem anderen Fenster', Infinity]; } else ses.onMessage(m); },
 });
 
 function beep(freq, len, type = 'sine') {
@@ -26,16 +27,17 @@ addEventListener('keydown', (e) => {
   sound ??= new AudioContext();
   if (e.code === 'Space' && ses.sim.phase === 'lobby') ses.start();
   else if (e.code === 'Space' && ses.sim.phase === 'done') ses.restart();
-  if (e.key === 'r') ses.restart();
-  if (e.key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-  if (e.key === 'u') { clockOn = !clockOn; $('clock').hidden = !clockOn; }
+  const key = e.key.toLowerCase();
+  if (key === 'r') ses.restart();
+  if (key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  if (key === 'u') { clockOn = !clockOn; $('clock').hidden = !clockOn; }
   if (e.code === 'Space') e.preventDefault();
 });
 
 const EVENTS = {
   awake: () => { banner = ['⚠️ Etwas ist aufgewacht!', 3]; beep(110, 1, 'sawtooth'); },
-  hurt: () => beep(70, 0.4, 'square'), hit: () => { hitAt = ses.sim.time; beep(660, 0.3); },
-  fire: () => { shot = ses.sim.time; beep(320, 0.25); }, ping: () => beep(1200, 0.7),
+  hurt: () => beep(70, 0.4, 'square'), hit: () => { hitAt = performance.now(); beep(660, 0.3); },
+  fire: () => { shot = performance.now(); beep(320, 0.25); }, ping: () => beep(1200, 0.7),
   fixed: () => beep(520, 0.3), beacon: () => { banner = ['Leuchtfeuer erreicht', 3]; beep(780, 0.8); },
   treasure: () => { banner = ['Fundstück an Bord!', 3]; beep(880, 0.8); },
   reset: () => { banner = ['Zurück zum Leuchtfeuer', 3]; beep(90, 1); }, done: () => beep(990, 1.5),
@@ -98,14 +100,15 @@ function draw(dt) {
   g.strokeStyle = '#7fe0c3'; g.lineWidth = u * 0.3; g.setLineDash([u, u]);
   if (X(T.goal) < W) { g.beginPath(); g.moveTo(X(T.goal), Y(2)); g.lineTo(X(T.goal), Y(38)); g.stroke(); }
   g.setLineDash([]);
-  if (s.time - shot < 0.6 && shot) {
-    const k = (s.time - shot) / 0.6;
+  // Echte Zeit statt Spielzeit: Diese beginnt bei jeder Runde von vorn.
+  const k = (performance.now() - shot) / 600;
+  if (k < 1) {
     g.strokeStyle = '#bfe9ff'; g.lineWidth = u * (0.7 - k * 0.5);
     g.beginPath(); g.arc(X(b.x), Y(b.y), (4 + k * 18) * u, rad(s.aim - 14), rad(s.aim + 14)); g.stroke();
   }
 
   // Boot im Querschnitt
-  const shake = s.time - hitAt < 0.2 && hitAt ? Math.sin(performance.now() / 15) * u * 0.15 : 0;
+  const shake = performance.now() - hitAt < 200 ? Math.sin(performance.now() / 15) * u * 0.15 : 0;
   g.save(); g.translate(X(b.x) + shake, Y(b.y));
   g.rotate(rad(s.aim)); g.fillStyle = '#7d8ea3'; g.fillRect(0, -0.25 * u, 5 * u, 0.5 * u); g.rotate(-rad(s.aim));
   g.fillStyle = '#ffd9a0'; g.strokeStyle = '#e8903a'; g.lineWidth = u * 0.35;
@@ -150,7 +153,8 @@ function draw(dt) {
 let before = 0;
 function frame(now) {
   const dt = Math.min(0.25, (now - before) / 1000); before = now;
-  ses.tick(now);
+  if (linked) ses.tick(now);
+  else banner ??= ['Verbindung verloren, das Spiel wartet', 0.5];
   ses.sim.events.splice(0).forEach((e) => EVENTS[e]?.());
   if (clockOn) $('clock').textContent = Math.floor(performance.now()) % 100000;
   else draw(dt);

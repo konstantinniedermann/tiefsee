@@ -77,7 +77,8 @@ export async function startServer({ port, pingMs = 4000 }) {
     const id = ids.get(token);
     const old = phones.get(id);
     phones.set(id, ws);
-    if (old) { send(old, { t: 'replaced' }); old.close(); } else send(host, { t: 'join', id });
+    if (old) { send(old, { t: 'replaced' }); old.close(); }
+    send(host, { t: 'join', id });
     send(ws, { t: 'host', on: !!host });
     ws.on('close', () => { if (phones.get(id) === ws) { phones.delete(id); send(host, { t: 'leave', id }); } });
     return (m) => {

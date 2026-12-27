@@ -210,3 +210,11 @@ test('wer angekommen gemeldet wird, hat auch seine Station', () => {
     assert.equal(v.me === null, v.walk > 0, `bei ${s.time}`);
   }
 });
+
+test('wer vor dem Start geht, gibt seinen Platz sofort frei', () => {
+  const s = createSim({ seed: 1 });
+  join(s, 'a');
+  leave(s, 'a');
+  join(s, 'b');
+  assert.equal(s.players.b.station, 'engine');
+});

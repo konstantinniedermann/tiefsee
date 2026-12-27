@@ -63,7 +63,10 @@ export function join(s, id) {
 
 export function leave(s, id) {
   const p = s.players[id];
-  if (p) { p.connected = false; p.gone = 0; }
+  if (!p) return;
+  p.connected = false;
+  p.gone = 0;
+  if (s.phase === 'lobby') p.station = null;
 }
 
 function go(s, p, st) {

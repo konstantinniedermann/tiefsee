@@ -9,15 +9,15 @@ export const NAMES = { engine: 'Maschine', steer: 'Steuer', light: 'Licht', arm:
 export const rad = (a) => a * Math.PI / 180;
 
 // Verbindung, die sich selbst wiederherstellt.
-export function connect(query, { onMessage, onOpen = () => {}, onDown = () => {} }) {
+export function connect(query, { onMessage, onOpen = () => {}, onDown = () => {}, onTry = () => {} }) {
   let ws, stopped = false, last = Date.now(), wait;
   const c = {
     send: (m) => { if (ws?.readyState === 1) { ws.send(JSON.stringify(m)); return true; } return false; },
     stop() { stopped = true; clearTimeout(wait); ws?.close(); },
-    fresh: () => ws?.readyState === 1 && Date.now() - last < 5000,
     open() {
       stopped = false;
       clearTimeout(wait);
+      onTry();
       const old = ws;
       last = Date.now();
       const me = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?${query}`);
