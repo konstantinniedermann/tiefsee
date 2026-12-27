@@ -1,0 +1,17 @@
+{
+  "name": "tiefsee",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}
