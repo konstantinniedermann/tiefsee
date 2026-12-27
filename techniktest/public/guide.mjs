@@ -45,8 +45,8 @@ export function setupGuide({ link, diag }) {
       requestAnimationFrame(paint);
       const w = pad.width = pad.clientWidth, h = pad.height = pad.clientHeight, r = Math.min(w, h) / 2 * 0.9;
       // Am Handy sieht der Motor bei beiden Varianten so aus wie am Fernseher.
-      now = kind === 'traege' ? slew(now, to, Math.min(0.1, (t - last) / 1000)) : to; last = t;
-      if (open && t - sent >= 250) { open = false; sent = t; test({ test: 'winkel', a: to }); }
+      now = slew(now, to, Math.min(0.1, (t - last) / 1000)); last = t;
+      if (open && t - sent >= (kind === 'dicht' ? 80 : 250)) { open = false; sent = t; test({ test: 'winkel', a: to }); }
       g.translate(w / 2, h / 2);
       g.strokeStyle = '#3a6796'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
       g.fillStyle = '#6a5a2a'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, rad(now - 18), rad(now + 18)); g.fill();
@@ -68,6 +68,7 @@ export function setupGuide({ link, diag }) {
     running = true;
     $('diag').hidden = true; $('guide').hidden = false;
     try {
+      test({ test: 'start' });
       show('📺', 'Wie ist der Laptop mit dem Fernseher verbunden?', 'Vorbereitung');
       const image = await choose([['HDMI', 'HDMI'], ['AirPlay', 'AirPlay'], ['Gar nicht, nur Laptop', 'nur Laptop']]);
       diag.report({ was: 'test-start', bild: image, handy: `${screen.width}x${screen.height}` });
@@ -75,6 +76,8 @@ export function setupGuide({ link, diag }) {
       show('⏱️', 'Messe die Leitung, etwa 10 Sekunden. Nichts tippen.', 'Schritt 1 von 4');
       const ms = await diag.latency();
       diag.report({ was: 'leitung', bild: image, ...ms });
+      // Gegenprobe: Schläft das Funkmodul zwischen seltenen Nachrichten ein, fallen hier die Ausreisser weg.
+      diag.report({ was: 'leitung-dicht', bild: image, ...await diag.latency(30) });
 
       if (image !== 'nur Laptop') {
         let result = null;
@@ -86,7 +89,7 @@ export function setupGuide({ link, diag }) {
         await choose([['Weiter', 1]]);
       }
 
-      const order = crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? ['traege', 'direkt'] : ['direkt', 'traege'];
+      const order = crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? ['traege', 'dicht'] : ['dicht', 'traege'];
       const a = await lamp(order[0], 'A', 'Schritt 3 von 4');
       const b = await lamp(order[1], 'B', 'Schritt 3 von 4');
       show('🔦', 'Welche Variante fühlt sich besser an?', 'Schritt 3 von 4');
@@ -105,10 +108,10 @@ export function setupGuide({ link, diag }) {
       diag.report({ was: 'test-ende', bild: image });
       show('✅', 'Fertig, alles ist gespeichert. Mit AirPlay kannst du den Test wiederholen. Freiwillig: unter ⓘ prüfen, ob das Handy 10 Minuten wach bleibt.');
       await choose([['Zum Spiel', 1]]);
-    } finally { test({ test: 'ende' }); running = false; onHost = () => {}; $('guide').hidden = true; }
+    } finally { test({ test: 'schluss' }); running = false; onHost = () => {}; $('guide').hidden = true; }
   }
   $('guideGo').onclick = run;
-  $('gQuit').onclick = () => { diag.report({ was: 'test-abgebrochen' }); setTimeout(() => location.reload(), 300); };
+  $('gQuit').onclick = () => { diag.report({ was: 'test-abgebrochen' }); test({ test: 'schluss' }); setTimeout(() => location.reload(), 300); };
 
   // Kurze Fragen nach jeder Runde
   let asked = false;

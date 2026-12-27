@@ -34,7 +34,7 @@ Laptop am Fernseher, Bildschirm synchronisiert, beide Bildschirme im Blick. Am H
 durch vier Schritte:
 1. **Leitung:** misst von selbst, nichts tun.
 2. **Takt:** erst zum Laptop, dann zum Fernseher im Takt tippen. Der Unterschied ist die Verzögerung des Fernsehers.
-3. **Licht A und B:** zwei Arten, wie der Scheinwerfer folgt, ohne Angabe, welche welche ist. Ehrlich antworten.
+3. **Licht A und B:** zwei träge Scheinwerfer, einer erhält häufiger Daten vom Handy. Welcher, steht nirgends.
 4. **Rückkehr:** das Handy dreimal sperren und entsperren.
 
 Danach **einmal mit AirPlay wiederholen**.

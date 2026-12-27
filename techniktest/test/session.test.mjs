@@ -58,3 +58,16 @@ test('Ping wird erst nach dem Zeichnen beantwortet', () => {
   ses.drawn();
   assert.deepEqual(out.filter((m) => m.t === 'pong'), [{ t: 'pong', id: 'a', n: 3 }]);
 });
+
+test('angehaltene Runde steht still, beliefert Rückkehrer aber weiter', () => {
+  const { ses, out } = setup();
+  ses.start();
+  ses.tick(0); ses.tick(250);
+  const t = ses.sim.time;
+  ses.hold = true;
+  out.length = 0;
+  ses.onMessage({ t: 'join', id: 'a' });
+  ses.tick(500);
+  assert.equal(ses.sim.time, t);
+  assert.ok(out[0].to.a);
+});

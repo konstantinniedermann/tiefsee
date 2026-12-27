@@ -8,6 +8,7 @@ export function createSession({ send, seed = 1 }) {
   const ses = {
     sim: createSim({ seed }),
     seed,
+    hold: false,
     metrics: createMetrics(),
     start: () => start(ses.sim),
     restart() {
@@ -24,7 +25,7 @@ export function createSession({ send, seed = 1 }) {
       if (m.t === 'ping') pongs.push({ t: 'pong', id: m.id, n: m.n });
     },
     tick(now) {
-      if (last !== null) {
+      if (last !== null && !ses.hold) {
         const dt = Math.min(0.25, (now - last) / 1000);
         step(ses.sim, dt);
         ses.metrics.tick(dt, ses.sim);

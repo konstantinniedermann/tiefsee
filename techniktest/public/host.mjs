@@ -25,8 +25,8 @@ function beep(freq, len, type = 'sine') {
 
 const report = (grund) => link.send({ t: 'log', d: { was: 'runde', grund, ...ses.metrics.result(ses.sim) } });
 const ACTIONS = {
-  start() { if (testing) return; if (ses.sim.phase === 'lobby') ses.start(); else if (ses.sim.phase === 'done') ses.restart(); },
-  again() { if (ses.sim.phase === 'play') report('neustart'); ses.restart(); },
+  start() { if (testing) return; ses.hold = false; if (ses.sim.phase === 'lobby') ses.start(); else if (ses.sim.phase === 'done') ses.restart(); },
+  again() { ses.hold = false; if (ses.sim.phase === 'play') report('neustart'); ses.restart(); },
   full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); },
   end() { if (ses.sim.phase === 'play') report('beendet'); link.send({ t: 'log', d: { was: 'beendet' } }); testing = null; linked = false; link.stop(); hum(0); $('ended').hidden = false; },
   resume() { $('ended').hidden = true; link.open(); },
@@ -41,7 +41,7 @@ addEventListener('keydown', (e) => {
 });
 document.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => { sound ??= new AudioContext(); b.blur(); ACTIONS[b.dataset.do](); }; });
 // Zwischenstand sichern, falls das Fenster einfach geschlossen wird.
-setInterval(() => { if (ses.sim.phase === 'play') report('zwischenstand'); }, 20000);
+setInterval(() => { if (ses.sim.phase === 'play' && !ses.hold && Object.values(ses.sim.players).some((p) => p.connected)) report('zwischenstand'); }, 20000);
 
 // Leises Brummen, solange ein Motor schwenkt: macht das Nachlaufen hörbar.
 let motor = null;
@@ -57,6 +57,8 @@ let testing = null;
 const beats = {};
 function handleTest(id, d) {
   if (testing && testing.id !== id) return;
+  if (d.test === 'start') ses.hold = true;
+  if (d.test === 'schluss') { ses.hold = false; testing = null; }
   if (d.test === 'takt') testing = { id, kind: 'takt', where: String(d.wo).slice(0, 20), from: performance.now(), taps: [] };
   if (d.test === 'tipp' && testing?.kind === 'takt') testing.taps.push(beatOffset(performance.now(), testing.from, PERIOD));
   if (d.test === 'taktende' && testing?.kind === 'takt') {
@@ -73,7 +75,7 @@ function handleTest(id, d) {
     const demo = createSim({ seed: 1 });
     demo.boat.x = 100; demo.treasure.taken = true;
     Object.assign(demo, { segs: [], power: 0.6, creatures: [[14, -9], [18, 6], [-15, -8], [-17, 7], [2, 14], [1, -14]].map(([x, y], i) => ({ id: i, x: demo.boat.x + x, y: demo.boat.y + y, state: 'asleep' })) });
-    testing = { id, kind: 'licht', slow: d.art === 'traege', demo };
+    testing = { id, kind: 'licht', slow: d.art !== 'direkt', demo };
   }
   if (d.test === 'winkel' && testing?.kind === 'licht' && Number.isFinite(d.a)) testing.demo.lightTo = d.a;
   if (d.test === 'ende') testing = null;
@@ -211,7 +213,10 @@ function draw(dt, s = ses.sim) {
 let before = 0;
 function frame(now) {
   const dt = Math.min(0.25, (now - before) / 1000); before = now;
-  if (linked) ses.tick(now);
+  if (linked) {
+    ses.tick(now);
+    if (ses.hold && ses.sim.phase === 'play') banner ??= ['Das Spiel wartet auf den geführten Test', 0.5];
+  }
   else banner ??= ['Verbindung verloren, das Spiel wartet', 0.5];
   ses.sim.events.splice(0).forEach((e) => EVENTS[e]?.());
   const turning = (s) => Math.abs(((s.lightTo - s.light + 540) % 360) - 180) + Math.abs(((s.aimTo - s.aim + 540) % 360) - 180);

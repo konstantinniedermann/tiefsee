@@ -22,10 +22,12 @@ export function setupDiag(link) {
   let seen = Date.now(), awakeFrom = null, awakeKind = '', first = true;
   let n = 0, want = 0, sent = 0, values = [], late, measured = () => {}, returned = () => {};
   const next = () => { clearTimeout(late); late = setTimeout(next, 3000); sent = performance.now(); if (!link.send({ t: 'ping', n: ++n })) { clearTimeout(late); want = 0; $('latOut').textContent = 'Keine Verbindung, bitte nochmals.'; } };
-  const latency = () => new Promise((done) => {
+  let pause = 150;
+  const latency = (gap = 150) => new Promise((done) => {
+    pause = gap;
     measured = done; values = []; want = 30; $('latOut').textContent = 'misst …'; next();
   });
-  $('lat').onclick = latency;
+  $('lat').onclick = () => latency();
 
   const broken = (at) => {
     if (!awakeFrom) return;
@@ -78,7 +80,7 @@ export function setupDiag(link) {
       if (k !== n || !want) return;
       clearTimeout(late);
       values.push(performance.now() - sent);
-      if (values.length < want) return setTimeout(next, 150 + Math.random() * 100);
+      if (values.length < want) return setTimeout(next, pause + Math.random() * pause / 2);
       want = 0;
       values.sort((a, b) => a - b);
       const at = (p) => Math.round(values[Math.min(values.length - 1, Math.floor(values.length * p))]);
