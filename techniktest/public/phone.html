@@ -1,0 +1,18 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Alle an Bord</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="/style.css"><body>
+<div class="phone" id="app">
+<header><span id="me"></span><span id="name"></span><span id="hull"></span><button id="info" aria-label="Messen">ⓘ</button></header>
+<div class="bar" aria-label="Kraft"><i id="eff"></i></div>
+<div id="ask" hidden><span id="askText"></span><button id="yes">✅ Tausch</button></div>
+<div id="wakes" class="row"></div>
+<div id="panel"><canvas id="pad"></canvas><div class="row" id="buttons"></div>
+<div class="over" id="over" hidden></div></div>
+<div class="row" id="plan"></div></div>
+<div id="diag" hidden><h2>Messen</h2>
+<button id="lat">Verzögerung messen (30×)</button><pre id="latOut"></pre>
+<p>Letzte Rückkehr: <strong id="back">–</strong></p>
+<button id="awakeA">Wachtest ohne Hilfe starten</button><button id="awakeB">Wachtest mit Videoschleife starten</button>
+<p>Wachtest: <strong id="awake">–</strong></p>
+<h3>Unterbrüche</h3><pre id="log"></pre><button id="clear">Protokoll leeren</button><button id="close">Zurück zum Spiel</button></div>
+<script type="module" src="/phone.mjs"></script></body></html>

@@ -1,0 +1,16 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Testbild</title>
+<style>body{margin:0;background:#0b1f38;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+function f(t){const W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio,w=W/3;
+ g.fillStyle='#0b1f38';g.fillRect(0,0,W,H);
+ ['A  weich','B  2 Stufen','C  3 Stufen'].forEach((name,i)=>{
+  const x=w*(i+.5),y=H*.18,L=H*.62,a=Math.PI/2+Math.sin(t/2500)*.35;
+  const wedge=(len,h,fill)=>{g.fillStyle=fill;g.beginPath();g.moveTo(x,y);g.arc(x,y,len,a-h,a+h);g.closePath();g.fill()};
+  if(i==0){const r=g.createRadialGradient(x,y,0,x,y,L);r.addColorStop(0,'#3f9fb0');r.addColorStop(1,'#0b1f38');wedge(L,.4,r)}
+  if(i==1){wedge(L,.4,'#1f5673');wedge(L*.6,.4,'#2f7f95')}
+  if(i==2){wedge(L,.4,'#174462');wedge(L*.72,.4,'#246a83');wedge(L*.44,.4,'#38919f')}
+  g.fillStyle='#e8f3ff';g.font=H*.04+'px sans-serif';g.textAlign='center';g.fillText(name,x,H*.1)});
+ const v=g.createLinearGradient(0,0,W,0);v.addColorStop(0,'#081526');v.addColorStop(1,'#17375c');g.fillStyle=v;g.fillRect(0,H*.86,W,H*.14);
+ g.fillStyle='#e8f3ff';g.fillText('D  dunkler Verlauf',W/2,H*.945);requestAnimationFrame(f)}
+requestAnimationFrame(f)</script></html>
