@@ -151,7 +151,7 @@ function hinweis(G, f) {
   if (f.job) return f.job.fertig ? { text: 'Fertig! Wohin jetzt?', art: 'gut' } : null;
   const a = G.auftrag;
   if (a) {
-    if (a.st === st) return { text: a.text.replace(/^[A-ZÄÖÜ][a-z]+: /, ''), art: 'dran' };
+    if (a.st === st && a.was !== 'stille') return { text: a.text.replace(/^[A-ZÄÖÜ][a-z]+: /, ''), art: 'dran' };
     if (a.was === 'tausch') return { text: 'Wechselt die Plätze!', art: 'dran' };
     if (a.was === 'greifen' && st === 'licht') return { text: 'Leuchte auf das Türkise!', art: 'dran' };
     if (a.was === 'stoss' && st === 'licht') return { text: 'Licht auf das Wesen!', art: 'dran' };
@@ -159,6 +159,21 @@ function hinweis(G, f) {
       return {
         text: { arm: 'Zieh an der hellen Ranke!', steuer: 'Halte still beim Wesen', maschine: 'Strom für Licht und Arm!' }[st],
         art: 'dran',
+      };
+    if (a.was === 'riegel' && st !== 'arm')
+      return {
+        text: { licht: 'Licht auf den Fels!', steuer: 'Bleib vor dem Fels', maschine: 'Strom für den Arm!' }[st],
+        art: 'dran',
+      };
+    if (a.was === 'stille')
+      return {
+        text: {
+          steuer: 'Halt an! Ganz leise',
+          licht: 'Kein Ping! Leise',
+          maschine: 'Nicht kurbeln! Leise',
+          arm: 'Kein Stoss! Leise',
+        }[st],
+        art: 'gefahr',
       };
     if (a.was === 'bergen')
       return {
@@ -173,7 +188,7 @@ function hinweis(G, f) {
   }
   if (G.flucht)
     return {
-      text: { steuer: 'Weg hier!', licht: 'Zeig den Weg!', maschine: 'Alles in den Antrieb!', arm: 'Festhalten!' }[st],
+      text: { steuer: 'Weg hier!', licht: 'Zeig den Weg!', maschine: 'Alles in den Antrieb!', arm: 'Greif im Vorbeifahren!' }[st],
       art: 'gefahr',
     };
   if (G.gefahr)
@@ -268,6 +283,7 @@ export function fernsehbild(G) {
       ? {
           st: G.auftrag.st,
           was: G.auftrag.was,
+          ort: G.auftrag.ort ? { w: Math.atan2(G.auftrag.ort.y - G.boot.y, G.auftrag.ort.x - G.boot.x) } : null,
           ring: G.auftrag.ring ? { x: G.auftrag.ring.x - G.boot.x, y: G.auftrag.ring.y - G.boot.y } : null,
         }
       : null,

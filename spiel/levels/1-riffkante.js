@@ -62,8 +62,18 @@ export default {
     { typ: 'lehre', was: 'stoss', bei: 'g' },
     { typ: 'leck', bei: 'h', vor: 200, text: 'Es knackt … ein Leck!' },
     { typ: 'rammer', bei: 'j', anzahl: 1 },
+    {
+      typ: 'bergen',
+      art: 'laterne',
+      bei: 'k',
+      dx: 0,
+      dy: 380,
+      text: 'Arm: Sammelt die Laternen ein!',
+      fertig: 'Sie leuchten wieder!',
+    },
     { typ: 'holen', art: 'boje', bei: 'n', dx: 0, dy: 420, text: 'Arm: Greift die Boje!', fertig: 'Die Boje! Heim damit' },
     { typ: 'rammer', bei: 'o', anzahl: 1, text: 'Es will die Boje!' },
+    { typ: 'riegel', bei: 'p', text: 'Arm: Stoss den Fels weg!', fertig: 'Freie Fahrt!' },
     { typ: 'text', bei: 'r', text: 'Der Hafen leuchtet schon' },
   ],
 };

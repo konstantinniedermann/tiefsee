@@ -429,6 +429,47 @@ export function ding(g, f, x, y, t, hell) {
       fuell(g, 'M-50 40V-34L0 -46L50 -34V40Z', K);
       strich(g, 'M-38 28V-24L0 -33L38 -24V28ZM-38 28L38 -24M-38 -24L38 28', 6, F.greif);
     });
+  } else if (f.art === 'laterne') {
+    an(g, x, y + w, 1.15, Math.sin(t * 1.4 + x) * 0.14, () => {
+      strich(g, 'M0 -34q0 -22 16 -24', 7, K);
+      fuell(g, viel(eck(0, 0, 40, 6)), K);
+      fuell(g, viel(eck(0, 0, 28, 6)), F.greif);
+      fuell(g, viel(eck(0, 0, 15, 6)), '#a5f0e2');
+    });
+  } else if (f.art === 'beere') {
+    strich(g, `M${x} ${y + w}Q${x + 26} ${y + 80} ${x - 10} ${y + 190}`, 8, hell ? K : '#17153f');
+    for (const [a, b, r] of [
+      [-16, -8, 21],
+      [17, -6, 19],
+      [0, 18, 20],
+    ]) {
+      kreis(g, x + a, y + w + b, r + 6, K);
+      kreis(g, x + a, y + w + b, r, F.greif);
+      kreis(g, x + a - 5, y + w + b - 6, 5, '#a5f0e2');
+    }
+  } else if (f.art === 'stein') {
+    an(g, x, y + w, 1, 0, () => {
+      fuell(g, 'M0 -58L30 -20L22 42L-22 42L-30 -20Z', K);
+      fuell(g, 'M0 -40L18 -14L12 30L-12 30L-18 -14Z', F.greif);
+      strich(g, 'M-38 -34q-12 34 0 66M38 -34q12 34 0 66', 6, `rgba(88,214,192,${0.4 + Math.sin(t * 4) * 0.35})`);
+    });
+  } else if (f.art === 'brocken') {
+    const c = hell ? K : '#17153f';
+    const splitter = 1 - f.heil;
+    an(g, x, y, 1, 0, () => {
+      for (const [a, b, r, d] of [
+        [0, 0, 150, 0.2],
+        [-40, -170, 120, 1],
+        [30, 180, 130, 2],
+        [90, -60, 90, 0.6],
+        [-90, 90, 90, 1.4],
+      ])
+        fuell(g, viel(eck(a + a * splitter * 0.4, b + b * splitter * 0.3, r, 7, d, 0.86)), c);
+      if (hell) {
+        strich(g, 'M-60 -190L-10 -110L-50 -40L20 30L-20 110L40 190', 10 + splitter * 16, F.greif);
+        if (splitter > 0.3) strich(g, 'M-10 -110L70 -80M20 30L-90 70', 9 + splitter * 10, F.greif);
+      }
+    });
   } else if (f.art === 'ranke') {
     const c = hell && f.richtig ? F.greif : hell ? K : '#17153f';
     const zug = (f.zug ?? 0) * 34;

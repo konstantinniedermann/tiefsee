@@ -1,7 +1,7 @@
 // Lagen: was auf dem Weg geschieht. Die Levels beschreiben sie als Daten, hier steht, wie jede Art abläuft.
 import { beleuchtet, entfernung, laterne, loslassen, schaden } from './boot.js';
 import { anwesend, stationVon } from './crew.js';
-import { klang, klemme, melde } from './hilfen.js';
+import { klang, klemme, melde, winkelDiff } from './hilfen.js';
 import { leckAuf } from './jobs.js';
 import { feindlich, neuesWesen, rufeRammer } from './wesen.js';
 
@@ -36,6 +36,15 @@ const fund = (G, art, x, y, mehr = {}) => {
 const weg = (G, id) => {
   G.funde = G.funde.filter((f) => f.id !== id);
   for (const a of G.arme) if (a.id === id) loslassen(G, a);
+};
+/** Bei einem Auftrag hält sich die Krake am Grund fest, damit niemand dauernd gegensteuern muss */
+const anker = (G, dt) => {
+  const { x, y } = G.auftrag;
+  const d = entfernung(G, x, y);
+  if (d < 420 || d > 1500) return;
+  const v = Math.min(60, (d - 420) * 0.3) * dt;
+  G.boot.x += ((x - G.boot.x) / d) * v;
+  G.boot.y += ((y - G.boot.y) / d) * v;
 };
 const gehalten = (G, id) => G.arme.some((a) => a.phase === 'halten' && a.id === id);
 
@@ -171,6 +180,11 @@ export const ARTEN = {
       const richtig = da[(da.length * 2 + 1) % da.length];
       for (const f of da) f.richtig = f === richtig;
       G.auftrag.fortschritt = 1 - da.length / L.ranken.length;
+      anker(G, dt);
+      // Der Auftrag wandert zur Station, die gerade gebraucht wird
+      if (beleuchtet(G, richtig.x, richtig.y, 60))
+        Object.assign(G.auftrag, { st: 'arm', text: 'Arm: Zieh an der hellen Ranke!' });
+      else Object.assign(G.auftrag, { st: 'licht', text: D.text });
       if (gehalten(G, richtig.id)) {
         const ruhig = Math.hypot(G.boot.vx, G.boot.vy) < 90;
         const hell = beleuchtet(G, richtig.x, richtig.y, 60);
@@ -202,7 +216,7 @@ export const ARTEN = {
       const [x, y] = karte.knoten[D.bei];
       const n = G.stufe >= 8 ? 4 : 3;
       L.kisten = Array.from({ length: n }, (_, i) =>
-        fund(G, 'fracht', x + D.dx + (i - (n - 1) / 2) * 190, y + D.dy + (i % 2) * 50, { haltbar: true }),
+        fund(G, D.art ?? 'fracht', x + D.dx + (i - (n - 1) / 2) * 190, y + D.dy + (i % 2) * 50, { haltbar: true }),
       );
       L.zug = {};
       G.auftrag = { st: 'arm', text: D.text, was: 'bergen', x: x + D.dx, y: y + D.dy - 330 };
@@ -211,6 +225,7 @@ export const ARTEN = {
       if (entfernung(G, G.auftrag.x, G.auftrag.y) < 900) G.schub = 0.6;
       const da = G.funde.filter((f) => L.kisten.includes(f.id));
       G.auftrag.fortschritt = 1 - da.length / L.kisten.length;
+      anker(G, dt);
       for (const f of da) {
         if (!gehalten(G, f.id)) continue;
         L.zug[f.id] = (L.zug[f.id] ?? 0) + (dt / 3.2) * (beleuchtet(G, f.x, f.y, 60) ? 1 : 0.35);
@@ -218,14 +233,86 @@ export const ARTEN = {
         if (L.zug[f.id] >= 1) {
           weg(G, f.id);
           G.genommen.push(f.id);
-          melde(G, 'fund', { art: 'fracht', x: f.x, y: f.y });
+          melde(G, 'fund', { art: f.art, x: f.x, y: f.y });
         }
       }
       if (da.length) return false;
-      G.fracht = 'fracht';
+      if (!D.art) G.fracht = 'fracht';
       G.meldung = { text: D.fertig, bis: G.zeit + 4, art: 'gut' };
       G.auftrag = null;
       melde(G, 'geschafft');
+      return true;
+    },
+  },
+  /** Fels versperrt den Weg: Das Licht zeigt ihn, der Arm zertrümmert ihn mit Schallstössen */
+  riegel: {
+    auftrag: true,
+    start(G, L, D, karte) {
+      const p = karte.wegPunkt(karte.stelle(D.bei) + 780);
+      L.kraft = L.von = G.stufe <= 3 ? 2 : G.stufe <= 7 ? 3 : 5;
+      L.id = fund(G, 'brocken', p.x, p.y, { fest: true, heil: 1, ort: karte.D.ort });
+      L.stoesse = G.statistik.stoesse;
+      G.stoss.munition = Math.max(1, G.stoss.munition);
+      const v = karte.wegPunkt(karte.stelle(D.bei));
+      G.auftrag = { st: 'arm', text: D.text, was: 'riegel', x: v.x, y: v.y, ort: p };
+    },
+    schritt(G, L, D) {
+      const f = G.funde.find((q) => q.id === L.id);
+      if (!f) return true;
+      const d = entfernung(G, f.x, f.y);
+      const w = Math.atan2(f.y - G.boot.y, f.x - G.boot.x);
+      if (d < 600) {
+        const v = G.boot.vx * Math.cos(w) + G.boot.vy * Math.sin(w);
+        G.boot.vx -= Math.cos(w) * (Math.max(0, v) + 6);
+        G.boot.vy -= Math.sin(w) * (Math.max(0, v) + 6);
+      }
+      if (G.statistik.stoesse > L.stoesse) {
+        L.stoesse = G.statistik.stoesse;
+        if (d < 1050 && Math.abs(winkelDiff(G.zielen.w, w)) < 0.45) {
+          if (beleuchtet(G, f.x, f.y, 90)) {
+            L.kraft--;
+            melde(G, 'bums', { x: f.x, y: f.y });
+          } else G.meldung = { text: 'Zu dunkel zum Zielen!', bis: G.zeit + 3, art: 'gefahr' };
+        }
+      }
+      f.heil = L.kraft / L.von;
+      G.auftrag.fortschritt = 1 - f.heil;
+      if (L.kraft > 0 && L.t < 150) return false;
+      weg(G, L.id);
+      melde(G, 'ranke', { x: f.x, y: f.y });
+      G.meldung = { text: D.fertig, bis: G.zeit + 4, art: 'gut' };
+      G.auftrag = null;
+      melde(G, 'geschafft');
+      return true;
+    },
+  },
+  /** Etwas Riesiges zieht vorbei: Alle müssen leise sein */
+  stille: {
+    gefahr: true,
+    auftrag: true,
+    start(G, L, D) {
+      L.laut = 0;
+      L.dauer = 16;
+      const x = G.boot.x;
+      const y = G.boot.y;
+      G.auftrag = { st: 'maschine', text: D.text, was: 'stille', x, y };
+      melde(G, 'grossruf', { x: x - 1200, y });
+    },
+    schritt(G, L, D, karte, dt) {
+      // Zuerst Zeit zum Abdrehen, dann zählt der Lärm
+      if (L.t > 5 && G.laerm > 0.5) L.laut += dt;
+      G.schub = 0.35;
+      G.schatten = { x: L.t / L.dauer };
+      G.auftrag.fortschritt = klemme(L.t / L.dauer, 0, 1);
+      const gehoert = L.laut > 2.5;
+      if (L.t < L.dauer && !gehoert) return false;
+      G.schatten = null;
+      G.auftrag = null;
+      G.meldung = gehoert
+        ? { text: 'Es hat uns gehört!', bis: G.zeit + 4, art: 'gefahr' }
+        : { text: D.fertig, bis: G.zeit + 4, art: 'gut' };
+      if (gehoert) rufeRammer(G, karte, 1);
+      else melde(G, 'geschafft');
       return true;
     },
   },
@@ -240,6 +327,12 @@ export const ARTEN = {
       const ende = karte.stelle(D.bis);
       G.flucht = { front: L.front, art: D.art };
       G.schub = D.hilfe ? 1.35 : 1.15;
+      // Auch der Arm hat zu tun: Vor dem Boot treibt immer wieder etwas vorbei
+      if (L.t > (L.wurf ?? 2)) {
+        L.wurf = L.t + 7;
+        const p = freierPunkt(G, karte, 620);
+        fund(G, 'perle', p.x, p.y);
+      }
       if (L.t > 3) L.front += (G.hilfe ? 70 : 95) * dt;
       if (L.front > G.s - 330) {
         L.front = G.s - 1000;
@@ -263,7 +356,7 @@ export const ARTEN = {
       L.wesen = neuesWesen(G, 'riese', L.x, L.y, { zust: 'schlaf', wach: 0 }).id;
       const paar = ['licht', 'maschine', 'steuer', 'arm'];
       L.folge = G.stufe <= 3 ? paar : G.stufe <= 7 ? [...paar, 'ping', 'arm'] : [...paar, 'ping', 'licht', 'maschine', 'arm'];
-      L.i = 0;
+      L.nr = 0;
       L.n = 0;
       L.seit = 0;
       melde(G, 'grossruf', { x: L.x, y: L.y });
@@ -277,7 +370,7 @@ export const ARTEN = {
         steuer: { st: 'steuer', text: 'Steuer: Schwimm in den Ring!' },
         arm: { st: 'arm', text: 'Arm: Antworte mit Schallstoss!' },
       };
-      if (L.i >= L.folge.length) {
+      if (L.nr >= L.folge.length) {
         G.auftrag = null;
         G.halt = true;
         L.ende = (L.ende ?? 0) + dt;
@@ -286,7 +379,7 @@ export const ARTEN = {
         if (L.ende < 11) return false;
         return true;
       }
-      const was = L.folge[L.i];
+      const was = L.folge[L.nr];
       if (!L.ruf) {
         // Zwischen zwei Antworten kurz Luft holen
         L.seit += dt;
@@ -312,7 +405,7 @@ export const ARTEN = {
         was: `finale-${was}`,
         x: was === 'steuer' ? L.ring.x : L.x - 260,
         y: was === 'steuer' ? L.ring.y : L.y,
-        fortschritt: L.i / L.folge.length,
+        fortschritt: L.nr / L.folge.length,
         ring: was === 'steuer' ? L.ring : null,
       };
       G.schub = 0.6;
@@ -323,11 +416,11 @@ export const ARTEN = {
       if (was === 'steuer') L.n += entfernung(G, L.ring.x, L.ring.y) < 200 ? dt / 1.2 : 0;
       if (was === 'arm') L.n = G.statistik.stoesse > L.stoesse ? 1 : 0;
       if (L.n >= 1 || L.seit > 50) {
-        L.i++;
+        L.nr++;
         L.ruf = false;
         L.seit = 0;
-        if (w) w.wach = (L.i / L.folge.length) * 0.5;
-        melde(G, 'antwort', { i: L.i, x: laterne(G).x, y: laterne(G).y });
+        if (w) w.wach = (L.nr / L.folge.length) * 0.5;
+        melde(G, 'antwort', { i: L.nr, x: laterne(G).x, y: laterne(G).y });
       }
       return false;
     },
@@ -339,6 +432,7 @@ export function schrittLagen(G, karte, dt) {
   G.schub = 1;
   G.halt = false;
   G.auftragLaeuft = false;
+  G.schatten = null;
   const D = karte.D.lagen;
   let belegt = G.lagen.some((L) => L.z === 'laeuft');
   for (const L of G.lagen) {

@@ -77,7 +77,7 @@ export class Bot {
       steuer: tv.flucht ? 9 : 5,
       licht: 4 + (tv.auftrag && a !== 'licht' && !tv.lehre ? 1 : 0),
       maschine: 3 + (tv.herz === 0 ? 3.5 : 0) + (tv.flucht ? 2 : 0),
-      arm: 2 + (wach ? 6 : ['befreien', 'bergen', 'holen', 'greifen'].includes(tv.auftrag?.was) ? 5.5 : 0),
+      arm: 2 + (wach ? 6 : ['befreien', 'bergen', 'holen', 'greifen', 'riegel'].includes(tv.auftrag?.was) ? 5.5 : 0),
       leck: klein && wach ? 3 : 6.5,
       laden: 1.8,
       fenster: 1.7,
@@ -135,7 +135,8 @@ export class Bot {
         (tv.auftrag?.st !== 'licht' || tv.auftrag.was === 'befreien') &&
         this.gezielt > t - 3
       );
-    if (i.st === 'steuer') return tv.auftrag && ['befreien', 'bergen', 'holen'].includes(tv.auftrag.was) && i.fern < 5;
+    if (i.st === 'steuer')
+      return tv.auftrag && ['befreien', 'bergen', 'holen', 'riegel', 'stille'].includes(tv.auftrag.was) && i.fern < 5;
     return false;
   }
 
@@ -144,12 +145,13 @@ export class Bot {
     let k = 1;
     const ruf = tv.ruf;
     const auftrag = tv.auftrag;
-    const arbeit = auftrag && ['befreien', 'bergen', 'holen'].includes(auftrag.was);
+    const arbeit = auftrag && ['befreien', 'bergen', 'holen', 'riegel'].includes(auftrag.was);
     if (auftrag?.ring) {
       const d = Math.hypot(auftrag.ring.x, auftrag.ring.y);
       w = Math.atan2(auftrag.ring.y, auftrag.ring.x);
       k = klemme(d / 400, 0, 1);
     } else if (arbeit && i.fern < 9) k = i.fern <= 3 ? 0 : 0.6;
+    else if (auftrag?.was === 'stille') k = 0;
     else if (auftrag?.was === 'finale-licht' || auftrag?.was === 'finale-arm') k = 0;
     else if (auftrag?.was === 'greifen') k = 0.15;
     else if (ruf && ruf.typ !== 'fund' && ruf.alt < 11) w = ruf.w;
@@ -174,7 +176,7 @@ export class Bot {
     }
     if (i.darfRuder && Math.abs(x - i.ruder) > 0.06) this.aus.push({ a: 'ruder', x });
     if (i.darfTiefe && Math.abs(y - i.tiefe) > 0.06) this.aus.push({ a: 'tiefe', y });
-    if (t - (this.zielGesagt ?? -99) > 22) {
+    if (i.darfRuder && tv.auftrag?.was !== 'stille' && t - (this.zielGesagt ?? -99) > 22) {
       this.zielGesagt = t;
       this.sage('ziel', t, i.ziel);
     }
@@ -183,7 +185,7 @@ export class Bot {
   licht(i, v, tv, t) {
     for (const b of Object.values(tv.blasen)) if (b.s === 'ziel') this.zielrichtung = { w: b.w, t };
     const was = tv.auftrag?.was;
-    if (i.darfPing && i.bereit) {
+    if (i.darfPing && i.bereit && was !== 'stille') {
       const alt = i.ping ? i.alter : 99;
       if (
         (was === 'finale-ping' && this.lange('fping', true, 1.5, t)) ||
@@ -198,7 +200,7 @@ export class Bot {
       this.pingN = i.ping.n;
       const w = this.freieRichtung(i.ping.strahlen);
       this.gesagt = -9;
-      if (!tv.auftrag || tv.lehre) this.sage('frei', t, w);
+      if (i.darfPing && (!tv.auftrag || tv.lehre)) this.sage('frei', t, w);
     }
     if (!i.darfKegel) return;
     const rel = (p) => {
@@ -210,6 +212,7 @@ export class Bot {
     const naechst = (arten, max) => punkte.filter((p) => arten.includes(p.art) && p.d < max).sort((a, b) => a.d - b.d)[0];
     let ziel = null;
     if (tv.riese && tv.auftrag) ziel = tv.riese.w;
+    else if (tv.auftrag?.ort && !tv.wach.length) ziel = tv.auftrag.ort.w;
     else if (tv.wach.length) {
       if (this.lange('wach', true, 0.8, t)) ziel = [...tv.wach].sort((a, b) => a.d - b.d)[0].w;
     } else {
@@ -256,6 +259,8 @@ export class Bot {
   maschine(i, v, tv, t) {
     this.kurbelt = i.druck < 0.72 || (this.kurbelt && i.druck < 0.97);
     if (tv.auftrag?.was === 'finale-maschine' || tv.auftrag?.was === 'strom') this.kurbelt = this.lange('strom', true, 1.5, t);
+    if (tv.auftrag?.was === 'stille' && this.lange('leise', true, 2, t)) return;
+    if (tv.auftrag?.was !== 'stille') delete this.seit.leise;
     if (i.darfKurbel && this.kurbelt && !i.heiss && i.hitze < 0.8) this.aus.push({ a: 'kurbel', n: 0.3 + this.zufall() * 0.1 });
     if (i.extra?.typ === 'rohre' && this.zufall() < 0.3) {
       const n = i.extra.offen.indexOf(true);
@@ -266,7 +271,7 @@ export class Bot {
     let soll = { antrieb: 2, licht: 1, arm: 1 };
     if (tv.flucht) soll = { antrieb: 3, licht: 1, arm: 0 };
     else if (tv.wach.length) soll = { antrieb: 1, licht: 1, arm: 2 };
-    else if (['befreien', 'bergen', 'holen', 'greifen'].includes(was)) soll = { antrieb: 1, licht: 2, arm: 1 };
+    else if (['befreien', 'bergen', 'holen', 'greifen', 'riegel'].includes(was)) soll = { antrieb: 1, licht: 2, arm: 1 };
     else if (tv.schlaf.length) soll = { antrieb: 1, licht: 1, arm: 2 };
     else if (!tv.auftrag) soll = { antrieb: 3, licht: 1, arm: 0 };
     const z = Object.keys(soll).find((k) => i.kabel[k] < soll[k]);
@@ -282,11 +287,15 @@ export class Bot {
     const wach = [...tv.wach].sort((a, b) => a.d - b.d)[0];
     if (was === 'finale-arm' && tv.riese) return this.stoss(i, tv.riese.w, t, 1.5);
     if (wach) return this.stoss(i, wach.w, t, 1.8);
+    if (was === 'riegel' && tv.auftrag.ort) return this.stoss(i, tv.auftrag.ort.w, t, 1.6);
+    if (was === 'stille') return;
     delete this.seit.stoss;
     if (i.haelt || !i.frei || i.arm !== 'ruhe') return;
     if (i.laden > 0) this.aus.push({ a: 'stoss', an: false });
     const z = i.dinge
-      .filter((d) => !['wach', 'schlaf'].includes(d.art) && (d.art !== 'ranke' || d.richtig) && Math.hypot(d.x, d.y) < 780)
+      .filter(
+        (d) => !['wach', 'schlaf', 'brocken'].includes(d.art) && (d.art !== 'ranke' || d.richtig) && Math.hypot(d.x, d.y) < 780,
+      )
       .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
     if (!z) {
       delete this.seit.greif;

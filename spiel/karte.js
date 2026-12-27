@@ -4,7 +4,9 @@ import { klemme, misch } from './hilfen.js';
 const ZELLE = 800;
 
 export function baueKarte(D) {
-  const K = D.knoten;
+  // Alle Strecken etwas länger, damit zwischen den Lagen Zeit zum Reden bleibt
+  const DEHNE = 1.16;
+  const K = Object.fromEntries(Object.entries(D.knoten).map(([k, [x, y, r]]) => [k, [x * DEHNE, y * DEHNE, r]]));
   /** @type {number[][]} */
   const kanten = [];
   const kette = (ids) => {

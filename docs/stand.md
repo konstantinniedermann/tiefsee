@@ -21,9 +21,9 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 | # | Etappe | Stand |
 |---|---|---|
 | 1 | Verbindung und Spielstand | fertig, `npm run abnahme` |
-| 2 | Level 1 spielbar, Einführung, Computer-Mitspieler | offen |
-| 3 | Alle Stationen und Aufgaben | offen |
-| 4 | Vier Levels, Hafen, Ausbauten, Speichern | offen |
+| 2 | Level 1 spielbar, Einführung, Computer-Mitspieler | fertig, `test/reise.test.js` |
+| 3 | Alle Stationen und Aufgaben | fertig, `test/levels.test.js` |
+| 4 | Vier Levels, Hafen, Ausbauten, Speichern | fertig, `test/levels.test.js` |
 | 5 | Grafik | offen |
 | 6 | Ton | offen |
 | 7 | Feinschliff | offen |

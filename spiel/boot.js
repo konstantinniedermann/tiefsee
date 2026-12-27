@@ -180,7 +180,7 @@ function schrittArm(G, a, dt) {
   const f = a.id && G.funde.find((q) => q.id === a.id);
   if (a.phase === 'strecken' && a.t >= W.arm.strecken) {
     const z = G.funde
-      .filter((q) => Math.hypot(q.x - a.x, q.y - a.y) < W.arm.treffer && !G.arme.some((o) => o.id === q.id))
+      .filter((q) => !q.fest && Math.hypot(q.x - a.x, q.y - a.y) < W.arm.treffer && !G.arme.some((o) => o.id === q.id))
       .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
     if (!z) {
       a.phase = 'ruhe';

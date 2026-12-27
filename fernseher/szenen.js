@@ -222,7 +222,7 @@ const WERTE = [
 ];
 function leistungen(g, stat, x, y, farbe = F.creme) {
   WERTE.filter(([k]) => stat[k] > 0)
-    .slice(0, 5)
+    .slice(0, 4)
     .forEach(([k, name], i) => {
       text(g, String(Math.round(stat[k])), x + 120, y + i * 62, 56, { mitte: 'right', farbe: F.gold, rand: 13 });
       text(g, name, x + 142, y + i * 62, 48, { mitte: 'left', farbe, rand: 13 });
@@ -233,7 +233,7 @@ export function hafen(g, G, t) {
   const h = G.hafen;
   g.drawImage(hafenGrund(), 0, 0);
   const waechst = h.zustand === 'waechst' ? klemme(h.t / 1.6, 0, 1) : 1;
-  an(g, 640, 570, 0.78 * (h.zustand === 'waechst' ? 1 + Math.sin(waechst * Math.PI) * 0.06 : 1), 0, () => {
+  an(g, 720, 580, 0.74 * (h.zustand === 'waechst' ? 1 + Math.sin(waechst * Math.PI) * 0.06 : 1), 0, () => {
     krake(g, {
       t,
       gross: G.gross,

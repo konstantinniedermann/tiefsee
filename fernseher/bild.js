@@ -120,6 +120,14 @@ export class LevelBild {
     for (const { q, p } of D) ding(g, q, p[0], p[1], t, false);
     for (const { w, p } of W) if (w.typ !== 'qualle' && w.typ !== 'riese') wesen(g, w, p[0], p[1], false, f.fels, t);
     g.drawImage(welt.grund.loch, 0, 0);
+    if (G.schatten) {
+      // Etwas Riesiges zieht hinter der Krake vorbei
+      const w = { typ: 'gross', blick: 1, zust: 'frei', saat: 3, t };
+      an(g, -1300 + G.schatten.x * 4500, 430 + Math.sin(t * 0.6) * 30, 2.6, 0, () => {
+        wesen(g, w, 0, 0, false, '#0b0a26', t);
+        augen(g, w, 0, 0, t);
+      });
+    }
     this.leuchtendes(g, G, W, kx, ky, t);
 
     // Lichtkegel: harte Kante, helle Fassung der Welt dahinter
@@ -234,7 +242,7 @@ export class LevelBild {
       }
       g.globalAlpha = 1;
     }
-    this.ansagen(g, G, sx, sy, t);
+    if (!G.halt) this.ansagen(g, G, sx, sy, t);
     this.anzeige(g, G, t, dt);
   }
 
@@ -285,10 +293,12 @@ export class LevelBild {
       g.fill();
     }
     g.restore();
-    g.globalAlpha = G.gold * 0.35;
-    g.fillStyle = '#ff9d3f';
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = G.gold * 0.8;
+    g.fillStyle = '#e8842c';
     g.fillRect(0, 0, 1920, 1080);
-    g.globalAlpha = 1;
+    g.restore();
   }
   /** Was von hinten kommt: reissender Kelp oder kippendes Wrack */
   front(g, G, kx, ky, t) {

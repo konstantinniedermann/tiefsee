@@ -107,7 +107,7 @@ export class Mensch {
   }
   async arm(i) {
     const z = this.mitte('ziel');
-    const wach = i.dinge.find((d) => d.art === 'wach');
+    const wach = i.dinge.find((d) => d.art === 'wach' || d.art === 'brocken');
     const ding =
       wach ??
       i.dinge

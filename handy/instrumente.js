@@ -548,6 +548,10 @@ function arm(bl, i, o) {
     } else if (d.art === 'schlaf') {
       kreis(g, x, y, 15, K);
       strich(g, new Path2D(`M${x - 7} ${y - 1}q7 7 14 0`), 4, F.schlaf);
+    } else if (d.art === 'brocken') {
+      const s = 1 + Math.sin(t * 5) * 0.08;
+      fuell(g, viel(eck(x, y, 30 * s, 7, 0.3)), K);
+      strich(g, `M${Math.round(x - 8)} ${Math.round(y - 20)}l12 14l-12 10l10 16`, 6, F.gold);
     } else {
       const s = d.art === 'perle' ? 0.7 : d.richtig ? 1.15 + Math.sin(t * 6) * 0.15 : 1;
       const grau = d.art === 'ranke' && !d.richtig;
@@ -645,13 +649,13 @@ function arm(bl, i, o) {
     { k: 'ziel', an: i.darfZiel, satz: 'Zieh das Kreuz aufs Ziel', weg: (u) => [cx + 30 + u * 70, cy + 40 - u * 90] },
     {
       k: 'greif',
-      an: i.darfGreif && i.dinge.some((d) => !['wach', 'schlaf'].includes(d.art)),
+      an: i.darfGreif && i.dinge.some((d) => !['wach', 'schlaf', 'brocken'].includes(d.art)),
       satz: 'Greif Türkises',
       weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 7],
     },
     {
       k: 'stoss',
-      an: i.darfGreif && i.dinge.some((d) => d.art === 'wach'),
+      an: i.darfGreif && i.dinge.some((d) => d.art === 'wach' || d.art === 'brocken'),
       satz: 'Halten vertreibt Wesen',
       weg: () => [285, y + 32],
     },
@@ -777,7 +781,17 @@ export function aufgabe(bl, j, o) {
       an(g, x, y, 1.1, 0, () => z(g));
       bl.flaeche(x - 50, y - 46, 100, 92, { id: `z${k}`, ab: () => sende({ a: 'job', s: 'zutat', i: k }) });
     });
-    return [{ k: 'kueche', an: true, satz: 'Koch nach: von links nach rechts', weg: (u) => [(j.rezept[j.n] ?? 0) < 3 ? 78 + (j.rezept[j.n] ?? 0) * 117 : 137 + ((j.rezept[j.n] ?? 0) - 3) * 117, oben + 170 + ((j.rezept[j.n] ?? 0) < 3 ? 0 : 96) + Math.sin(u * TAU * 2) * 7] }];
+    return [
+      {
+        k: 'kueche',
+        an: true,
+        satz: 'Koch nach: von links nach rechts',
+        weg: (u) => [
+          (j.rezept[j.n] ?? 0) < 3 ? 78 + (j.rezept[j.n] ?? 0) * 117 : 137 + ((j.rezept[j.n] ?? 0) - 3) * 117,
+          oben + 170 + ((j.rezept[j.n] ?? 0) < 3 ? 0 : 96) + Math.sin(u * TAU * 2) * 7,
+        ],
+      },
+    ];
   }
   if (j.typ === 'fenster') {
     const N = 7;

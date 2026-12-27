@@ -1,4 +1,6 @@
-[hidden] { display: none !important; }
+[hidden] {
+  display: none !important;
+}
 @font-face {
   font-family: Tief;
   src: url("/schrift/GrenzeGotisch.ttf");

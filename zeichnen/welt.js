@@ -199,8 +199,8 @@ export class Welt {
     const b = leinwand(1300, 900);
     const z = rnd(41);
     const t = UNTEN[this.ort];
-    an(b.g, 560, 900, 1, 0, () => t[0](b.g, 470, '#07061a', z, 1.7));
-    an(b.g, 800, 910, 1, 0, () => t[1 % t.length](b.g, 340, '#07061a', z, 1.6));
+    an(b.g, 560, 900, 1, 0, () => t[0](b.g, this.ort === 'riff' ? 330 : 430, '#07061a', z, 1.7));
+    an(b.g, 800, 910, 1, 0, () => t[1 % t.length](b.g, this.ort === 'riff' ? 210 : 320, '#07061a', z, 1.6));
     return b.c;
   }
   kachel(cx, cy, hell) {
