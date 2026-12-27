@@ -48,3 +48,15 @@ export const sonar = {
 };
 export const page = (w, h, font, body, css = '') => `<!doctype html><meta charset="utf-8"><style>${font}*{margin:0}body{width:${w}px;height:${h}px;overflow:hidden}svg{display:block}${css}</style><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 export const face = (name, file, weight = 400) => `@font-face{font-family:"${name}";src:url("fonts/${file}");font-weight:${weight}}`;
+export const st = (w, c, a = '') => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${a}`;
+export const fi = (c, a = '') => `fill="${c}" ${a}`;
+let cid = 0;
+export const clip = (d, inner, a = '') => `<clipPath id="z${++cid}"><path d="${d}" ${a}/></clipPath><g clip-path="url(#z${cid})">${inner}</g>`;
+export const spiral = (x, y, r, dir = 1, a0 = 0, turns = 1.6) => curve(Array.from({ length: 16 }, (_, i) => { const t = i / 15, a = a0 + dir * t * turns * Math.PI * 2, R = r * (1 - t * .88); return [x + Math.cos(a) * R, y + Math.sin(a) * R]; }), false);
+export const shield = (x, y, k = 1) => curve([[0, -22], [20, -15], [18, 8], [0, 25], [-18, 8], [-20, -15]].map(([a, b]) => [x + a * k, y + b * k]));
+export const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+export const voronoi = (pts, [x0, y0, x1, y1]) => pts.map((p, i) => { let c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  for (let j = 0; j < pts.length && c.length; j++) { if (j === i) continue; const q = pts[j], nx = q[0] - p[0], ny = q[1] - p[1]; if (nx * nx + ny * ny > 4e5) continue; const m = nx * (p[0] + q[0]) / 2 + ny * (p[1] + q[1]) / 2, s = v => v[0] * nx + v[1] * ny - m, o = [];
+    for (let k = 0; k < c.length; k++) { const a = c[k], b = c[(k + 1) % c.length], A = s(a), B = s(b); if (A <= 0) o.push(a); if (A * B < 0) { const t = A / (A - B); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } c = o; } return c; });
+export const bbox = d => { const n = d.match(/-?\d*\.?\d+/g).map(Number), x = n.filter((_, i) => !(i % 2)), y = n.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+export const cells = (d, n, seed, jitter = .75) => { const [x0, y0, x1, y1] = bbox(d), q = rnd(seed), w = x1 - x0, h = y1 - y0, c = Math.max(1, Math.round(Math.sqrt(n * w / h))), r = Math.max(1, Math.round(n / c)), p = []; for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) p.push([x0 + (i + .5 + (q() - .5) * jitter + (j % 2) * .25) * w / c, y0 + (j + .5 + (q() - .5) * jitter) * h / r]); return voronoi(p, [x0 - 4, y0 - 4, x1 + 4, y1 + 4]).map((v, i) => ({ v, p: p[i], r: q() })).filter(c => c.v.length > 2); };
