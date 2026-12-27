@@ -94,7 +94,21 @@ export async function starteServer({
       return antworte(404, 'text/plain', 'Nicht gefunden');
     try {
       if (!(await stat(datei)).isFile()) throw new Error('kein File');
-      antworte(200, ARTEN[path.extname(datei)], await readFile(datei));
+      const inhalt = await readFile(datei);
+      // Safari spielt Videos nur ab, wenn der Server Teilabrufe beantwortet
+      const bereich = /^bytes=(\d+)-(\d*)$/.exec(String(req.headers.range ?? ''));
+      if (bereich && Number(bereich[1]) < inhalt.length) {
+        const von = Number(bereich[1]);
+        const bis = Math.min(bereich[2] ? Number(bereich[2]) : inhalt.length - 1, inhalt.length - 1);
+        res.writeHead(206, {
+          'content-type': ARTEN[path.extname(datei)],
+          'content-range': `bytes ${von}-${bis}/${inhalt.length}`,
+          'accept-ranges': 'bytes',
+          'cache-control': 'no-cache',
+        });
+        return res.end(inhalt.subarray(von, bis + 1));
+      }
+      antworte(200, ARTEN[path.extname(datei)], inhalt);
     } catch {
       antworte(404, 'text/plain', 'Nicht gefunden');
     }

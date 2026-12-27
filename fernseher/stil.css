@@ -1,0 +1,133 @@
+[hidden] { display: none !important; }
+@font-face {
+  font-family: Tief;
+  src: url("/schrift/GrenzeGotisch.ttf");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Klar;
+  src: url("/schrift/Grandstander.ttf");
+  font-weight: 100 900;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body {
+  height: 100%;
+  background: #0b0920;
+  overflow: hidden;
+  font:
+    800 2.6vmin Tief,
+    serif;
+  color: #fff0c4;
+}
+body.klar {
+  font-family: Klar, sans-serif;
+}
+#bild {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, 177.78vh);
+  height: min(100vh, 56.25vw);
+  display: block;
+}
+button,
+input {
+  font: inherit;
+  border: 0;
+  border-radius: 1.6vmin;
+  background: #ffc45c;
+  color: #0b0920;
+  padding: 0.7vmin 2.2vmin;
+  cursor: pointer;
+}
+button:hover {
+  background: #ffe3a0;
+}
+#leiste {
+  position: absolute;
+  left: 50%;
+  bottom: 3.2vmin;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2vmin;
+  align-items: center;
+  background: #0b0920;
+  padding: 1.6vmin 2.6vmin;
+  border-radius: 2.4vmin;
+  white-space: nowrap;
+}
+#leiste[hidden] {
+  display: none;
+}
+#bots {
+  display: flex;
+  align-items: center;
+  gap: 1.2vmin;
+}
+#bots b {
+  min-width: 1.4em;
+  text-align: center;
+  font-size: 3.6vmin;
+}
+#los,
+#weiter {
+  font-size: 4vmin;
+  padding: 0.5vmin 4vmin;
+}
+#code {
+  width: 9em;
+  background: #292a70;
+  color: #fff0c4;
+  text-transform: uppercase;
+  text-align: center;
+}
+.klein {
+  background: #34337a;
+  color: #fff0c4;
+}
+#menuknopf {
+  position: absolute;
+  right: 1vmin;
+  bottom: 1vmin;
+  opacity: 0.25;
+  background: #0b0920;
+  color: #fff0c4;
+  padding: 0.4vmin 1.4vmin;
+}
+#menuknopf:hover {
+  opacity: 1;
+}
+#menu {
+  position: absolute;
+  right: 2vmin;
+  top: 2vmin;
+  bottom: 2vmin;
+  width: 52vmin;
+  overflow: auto;
+  background: #0b0920f2;
+  border: 0.3vmin solid #34337a;
+  border-radius: 2vmin;
+  padding: 2vmin;
+  font-size: 2.2vmin;
+}
+#menu h2 {
+  font-size: 3vmin;
+  margin: 1.4vmin 0 0.8vmin;
+  color: #ffc45c;
+}
+#menu div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8vmin;
+}
+#menu button {
+  padding: 0.5vmin 1.4vmin;
+  border-radius: 1vmin;
+}
+#menu button.an {
+  background: #58d6c0;
+}

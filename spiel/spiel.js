@@ -395,6 +395,7 @@ const zahl = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? klemme(
 const RUFE = {
   frei: 'ist frei',
   dahin: 'Dorthin!',
+  ziel: 'Dort müssen wir hin',
   strom: 'Strom!',
   stromarm: 'Strom für den Arm!',
   stromlicht: 'Mehr Licht!',

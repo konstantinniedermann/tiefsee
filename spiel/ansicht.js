@@ -2,7 +2,7 @@
 import { AUSBAUTEN } from './ausbau.js';
 import { entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
 import { aufteilung, darf, doppelOffen, inhaber, JOBS, muedeStufe, STATIONEN, sitzt, stationVon } from './crew.js';
-import { rund, winkelDiff } from './hilfen.js';
+import { rund } from './hilfen.js';
 import { ziel } from './lagen.js';
 import { karteVon, kurs } from './spiel.js';
 import { W } from './werte.js';
@@ -36,7 +36,7 @@ const STATION = {
       strom: [Math.round(b.sx / 8), Math.round(b.sy / 8)],
       ziel: rund(kurs(G, karte, z), 1),
       art: z.art,
-      nah: entfernung(G, z.x, z.y) < 900,
+      fern: Math.round(entfernung(G, z.x, z.y) / 100),
       extra: e ? { typ: e.typ, w: rund(e.w, 1), n: rund(e.n, 1) } : null,
       still: hat(G, 'still'),
     };
@@ -227,6 +227,7 @@ export function ansicht(G, id) {
     hafen: null,
     crew: n,
     helfer: aufteilung(G.stufe)[1],
+    klar: !!G.klar,
   };
   if (G.phase === 'level') {
     if (G.aufstieg) v.aufstieg = { t: Math.ceil(G.aufstieg.t), n: rund(Math.min(1, G.aufstieg.zuege / G.aufstieg.noetig), 2) };
@@ -295,4 +296,3 @@ export function fernsehbild(G) {
     v: [G.boot.vx, G.boot.vy],
   };
 }
-export { winkelDiff };

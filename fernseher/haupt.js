@@ -1,0 +1,371 @@
+// Fernsehseite: führt den einzigen Spielstand, zeichnet und verbindet die Handys.
+import { BotCrew } from '../bots/bot.js';
+import { AUSBAUTEN, liesCode } from '../spiel/ausbau.js';
+import { leckAuf } from '../spiel/jobs.js';
+import { LEVELS } from '../spiel/levels/alle.js';
+import { karteVon, neuesSpiel, oeffneHafen, schritt, setzeBots, setzeLevel, sichere, starte } from '../spiel/spiel.js';
+import { SCHRITT } from '../spiel/werte.js';
+import { rufeRammer } from '../spiel/wesen.js';
+import { Ton } from '../ton/ton.js';
+import { F, fuell, schild, setzeSchrift, text } from '../zeichnen/stift.js';
+import { LevelBild } from './bild.js';
+import { Leitung } from './leitung.js';
+import { hafen, qrBild, schluss, warteraum } from './szenen.js';
+
+/** @type {any} */
+const $ = (id) => document.getElementById(id);
+const leinwand = /** @type {HTMLCanvasElement} */ ($('bild'));
+const g = /** @type {CanvasRenderingContext2D} */ (leinwand.getContext('2d', { alpha: false }));
+const MERK = 'tiefsee-stand';
+const saat = () => (Math.random() * 2 ** 31) | 0;
+
+let G = neuesSpiel({ saat: saat() });
+let bots = new BotCrew(saat());
+let gemerkt = liesStand();
+let info = null;
+let qr = null;
+let ws = null;
+let getrennt = false;
+let ersetzt = false;
+let menuOffen = false;
+let bildzeit = false;
+let raffer = 1;
+const bild = new LevelBild();
+const ton = new Ton();
+const leitung = new Leitung({ spiel: G, sende: (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m)) });
+
+/* ---------- Speichern ---------- */
+function liesStand() {
+  try {
+    const s = JSON.parse(localStorage.getItem(MERK) ?? 'null');
+    return s?.v === 1 && Date.now() - s.wann < 12 * 3600e3 ? s : null;
+  } catch {
+    return null;
+  }
+}
+function merke() {
+  if (G.phase !== 'level' && G.phase !== 'hafen') return;
+  try {
+    localStorage.setItem(MERK, JSON.stringify({ ...G, wann: Date.now(), ereignisse: [], blasen: {} }));
+  } catch {
+    // Ohne Speicher bleibt der Crew-Code
+  }
+}
+function setzeSpiel(neu) {
+  const da = [...leitung.da];
+  G = neu;
+  leitung.spiel = G;
+  leitung.bekannt.clear();
+  leitung.da.clear();
+  for (const id of da) leitung.empfange({ t: 'da', id });
+  letztes = G.ereignisNr;
+  bots = new BotCrew(saat());
+  if (G.phase === 'level') bild.setze(G.level);
+}
+/** Beim letzten Leuchtfeuer weiter */
+function setzeFort() {
+  const s = gemerkt;
+  gemerkt = null;
+  if (!s) return;
+  delete s.wann;
+  if (s.phase === 'level') {
+    Object.assign(s, structuredClone(s.sicherung), {
+      aufstieg: null,
+      gefahr: false,
+      auftrag: null,
+      flucht: null,
+      lecks: [null, null, null],
+      wasser: 0,
+      ping: null,
+    });
+    s.arme.forEach((a) => Object.assign(a, { phase: 'ruhe', id: null }));
+  }
+  for (const f of Object.values(s.figuren)) if (!f.bot) f.da = false;
+  setzeSpiel(s);
+}
+function neueReise(reise = null) {
+  const alte = Object.values(G.figuren);
+  const neu = neuesSpiel({ saat: saat(), reise });
+  for (const f of alte)
+    neu.figuren[f.id] = {
+      ...f,
+      platz: null,
+      lauf: null,
+      letzter: null,
+      stimme: null,
+      bereit: false,
+      schlaf: false,
+      muede: { maschine: 0, steuer: 0, licht: 0, arm: 0 },
+    };
+  localStorage.removeItem(MERK);
+  gemerkt = null;
+  setzeSpiel(neu);
+}
+
+/* ---------- Verbindung ---------- */
+function verbinde() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?rolle=fernseher`);
+  ws.onopen = () => {
+    getrennt = false;
+    leitung.da.clear();
+    leitung.bekannt.clear();
+    fetch('/info')
+      .then((r) => r.json())
+      .then((d) => {
+        info = d;
+        qr = qrBild(d);
+      });
+  };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'ersetzt') ersetzt = true;
+    else leitung.empfange(m);
+  };
+  ws.onclose = () => {
+    getrennt = true;
+    for (const id of [...leitung.da]) leitung.empfange({ t: 'weg', id });
+    if (!ersetzt) setTimeout(verbinde, 1000);
+  };
+}
+
+/* ---------- Takt ---------- */
+let vorher = performance.now();
+let rest = 0;
+let letztes = 0;
+let zeit = 0;
+let langsam = 0;
+const dauer = [];
+function runde(jetzt) {
+  requestAnimationFrame(runde);
+  const dt = Math.max(0, Math.min(0.25, (jetzt - vorher) / 1000));
+  vorher = jetzt;
+  if (ersetzt) return hinweis('Das Spiel läuft auf einem anderen Bildschirm');
+  rest += dt * raffer;
+  zeit += dt;
+  while (rest >= SCHRITT) {
+    bots.takt(G);
+    schritt(G);
+    rest -= SCHRITT;
+  }
+  for (const e of G.ereignisse) {
+    if (e.n <= letztes) continue;
+    letztes = e.n;
+    if (e.typ === 'levelstart') bild.setze(G.level);
+    bild.ereignis(e);
+    ton.ereignis(e);
+    if (e.typ === 'gesichert' || e.typ === 'ausbau') merke();
+    if (e.typ === 'ankunft') G.level >= LEVELS.length ? localStorage.removeItem(MERK) : merke();
+  }
+  leitung.takt(jetzt);
+  ton.lage(G, dt);
+  const t0 = performance.now();
+  zeichne(dt);
+  if (bildzeit) {
+    dauer.push(performance.now() - t0);
+    if (dauer.length > 60) dauer.shift();
+    text(
+      g,
+      `${(dauer.reduce((a, b) => a + b, 0) / dauer.length).toFixed(1)} ms, ${Math.round(1 / Math.max(dt, 0.001))} Bilder/s`,
+      1880,
+      180,
+      44,
+      { rand: 10, mitte: 'right' },
+    );
+  }
+  sparen(dt);
+  leiste();
+}
+function zeichne(dt) {
+  if (G.phase === 'warten') warteraum(g, G, zeit, info, qr, gemerkt);
+  else if (G.phase === 'level') {
+    if (!bild.welt) bild.setze(G.level);
+    bild.zeichne(g, G, zeit, dt, rest);
+  } else if (G.phase === 'hafen') hafen(g, G, zeit);
+  else schluss(g, G, zeit);
+  if (G.pausiert) {
+    g.fillStyle = 'rgba(11,9,32,.72)';
+    g.fillRect(0, 0, 1920, 1080);
+    text(g, 'Pause', 960, 300, 150, { rand: 20 });
+    text(g, 'Handy entsperren oder neu scannen', 960, 390, 60);
+    if (qr) g.drawImage(qr, 780, 440, 360, 360);
+  }
+  if (getrennt && G.phase !== 'warten') text(g, 'Verbindung unterbrochen …', 960, 1050, 50, { rand: 12 });
+}
+function hinweis(s) {
+  g.fillStyle = F.tiefe[3];
+  g.fillRect(0, 0, 1920, 1080);
+  fuell(g, schild(360, 460, 1200, 160), F.schwarz);
+  text(g, s, 960, 560, 60, { breit: 1120 });
+}
+/** Unter 50 Bildern pro Sekunde zuerst weniger Teilchen, dann weniger Auflösung */
+let stufe = 0;
+function sparen(dt) {
+  langsam += ((dt > 1 / 50 ? 1 : 0) - langsam) * 0.01;
+  if (langsam > 0.6 && document.visibilityState === 'visible' && stufe < 2) {
+    stufe++;
+    langsam = 0;
+    if (stufe === 1) bild.teile = 0.3;
+    else {
+      leinwand.width = 1440;
+      leinwand.height = 810;
+      g.setTransform(0.75, 0, 0, 0.75, 0, 0);
+    }
+  }
+}
+
+/* ---------- Bedienung am Laptop ---------- */
+let leisteStand = '';
+function leiste() {
+  const n = Object.values(G.figuren).filter((f) => f.bot).length;
+  const alle = Object.keys(G.figuren).length;
+  const zustand = [G.phase, n, alle, !!gemerkt, G.pausiert].join();
+  if (zustand === leisteStand) return;
+  leisteStand = zustand;
+  $('leiste').hidden = !(G.phase === 'warten' || G.phase === 'schluss');
+  $('botzahl').textContent = n;
+  $('los').hidden = G.phase !== 'warten';
+  $('los').disabled = alle < 1;
+  $('los').style.opacity = alle < 1 ? 0.4 : 1;
+  $('weiter').hidden = !gemerkt || G.phase !== 'warten';
+  $('weiter').textContent = gemerkt
+    ? `Weiter: ${LEVELS[Math.min(3, gemerkt.level - (gemerkt.phase === 'hafen' ? 0 : 1))].name}`
+    : '';
+  $('bots').hidden = G.phase !== 'warten';
+  $('code').hidden = G.phase !== 'warten';
+  $('neu').hidden = G.phase !== 'schluss';
+}
+const anzahlBots = () => Object.values(G.figuren).filter((f) => f.bot).length;
+document.addEventListener('click', (e) => {
+  ton.start();
+  const b = /** @type {HTMLElement} */ (e.target).closest('button');
+  if (b?.dataset.b) setzeBots(G, anzahlBots() + Number(b.dataset.b));
+});
+$('los').onclick = () => {
+  if (G.phase === 'warten' && Object.keys(G.figuren).length) starte(G);
+};
+$('weiter').onclick = setzeFort;
+$('neu').onclick = () => neueReise();
+$('code').oninput = () => {
+  const r = liesCode($('code').value);
+  if (!r) return;
+  neueReise(r);
+  $('code').value = '';
+  $('code').blur();
+};
+$('menuknopf').onclick = () => menu(!menuOffen);
+document.addEventListener('keydown', (e) => {
+  ton.start();
+  if (e.target === $('code')) return;
+  if (e.key === 't' || e.key === 'T') menu(!menuOffen);
+  if (e.key === '+') setzeBots(G, anzahlBots() + 1);
+  if (e.key === '-') setzeBots(G, anzahlBots() - 1);
+  if (e.key === 'Enter' && G.phase === 'warten' && Object.keys(G.figuren).length) starte(G);
+  if (e.key === 'f') document.documentElement.requestFullscreen?.();
+});
+
+/* ---------- Testmenü ---------- */
+function springe(nr, feuer) {
+  G.einfuehrung = nr === 1 && !feuer;
+  setzeLevel(G, nr);
+  if (feuer) {
+    const karte = karteVon(nr);
+    const [x, y] = karte.knoten[feuer];
+    Object.assign(G.boot, { x, y });
+    G.s = karte.stelle(feuer);
+    G.feuer = karte.D.feuer.slice(0, karte.D.feuer.indexOf(feuer) + 1);
+    for (const L of G.lagen) if (karte.stelle(karte.D.lagen[L.i].bei) <= G.s) L.z = 'fertig';
+  }
+  G.phase = 'warten';
+  starte(G, nr);
+}
+function menu(offen) {
+  menuOffen = offen;
+  const m = $('menu');
+  m.hidden = !offen;
+  if (!offen) return;
+  m.replaceChildren();
+  const teil = (titel, knoepfe) => {
+    const h = document.createElement('h2');
+    h.textContent = titel;
+    const d = document.createElement('div');
+    for (const [name, tu, an] of knoepfe) {
+      const b = document.createElement('button');
+      b.textContent = name;
+      if (an) b.className = 'an';
+      b.onclick = () => {
+        tu();
+        menu(true);
+      };
+      d.append(b);
+    }
+    m.append(h, d);
+  };
+  teil(
+    'Computer-Mitspieler',
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [String(n), () => setzeBots(G, n), anzahlBots() === n]),
+  );
+  LEVELS.forEach((L) => {
+    teil(`${L.nr} ${L.name}`, [
+      ['Anfang', () => springe(L.nr, null)],
+      ...L.feuer.map((k, i) => [`Feuer ${i + 1}`, () => springe(L.nr, k)]),
+    ]);
+  });
+  teil(
+    'Ausbauten',
+    Object.entries(AUSBAUTEN).map(([k, a]) => [
+      a.name,
+      () => (G.ausbau = G.ausbau.includes(k) ? G.ausbau.filter((q) => q !== k) : [...G.ausbau, k]),
+      G.ausbau.includes(k),
+    ]),
+  );
+  teil('Auslösen', [
+    ['Wesen', () => G.phase === 'level' && rufeRammer(G, karteVon(G.level), 1)],
+    ['Leck', () => G.phase === 'level' && leckAuf(G)],
+    ['Hülle fast weg', () => (G.huelle = 0.05)],
+    ['Alle müde', () => Object.values(G.figuren).forEach((f) => Object.keys(f.muede).forEach((s) => (f.muede[s] = 130)))],
+    ['Hafen', () => G.phase === 'level' && oeffneHafen(G)],
+    ['Schlussbild', () => (G.phase = 'schluss')],
+    ['Grosse Krake', () => (G.gross = !G.gross), G.gross],
+  ]);
+  teil('Anzeige', [
+    ['Zeitraffer', () => (raffer = raffer > 1 ? 1 : 4), raffer > 1],
+    ['Bildzeit', () => (bildzeit = !bildzeit), bildzeit],
+    ['Klare Schrift', () => schriftart(!G.klar), G.klar],
+    ['Vollbild', () => document.documentElement.requestFullscreen?.()],
+  ]);
+  teil('Spiel', [
+    ['Neue Reise', () => neueReise()],
+    ['Schliessen', () => setTimeout(() => menu(false))],
+  ]);
+}
+function schriftart(klar) {
+  G.klar = klar;
+  setzeSchrift(klar);
+  document.body.classList.toggle('klar', klar);
+}
+
+/** Für Prüfungen im Browser: Zeit je Bild, gemessen über 40 Bilder */
+/** @type {any} */ (window).tiefsee = {
+  spiel: () => G,
+  springe,
+  merke,
+  sichere: () => sichere(G),
+  setzeBots: (n) => setzeBots(G, n),
+  oeffneHafen: () => oeffneHafen(G),
+  zeichne: () => zeichne(0),
+  raffer: (n) => (raffer = n),
+  tempo(n = 40) {
+    g.getImageData(0, 0, 1, 1);
+    const a = performance.now();
+    for (let i = 0; i < n; i++) {
+      zeit += 1 / 60;
+      zeichne(1 / 60);
+    }
+    g.getImageData(0, 0, 1, 1);
+    return +((performance.now() - a) / n).toFixed(2);
+  },
+};
+document.fonts.load('800 40px Tief').then(() => {
+  verbinde();
+  requestAnimationFrame(runde);
+});

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Tiefsee</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/fernseher/stil.css">
+<canvas id="bild" width="1920" height="1080"></canvas>
+<div id="leiste">
+  <div id="bots"><span>Computer-Mitspieler</span><button data-b="-1" aria-label="weniger">−</button><b id="botzahl">0</b><button data-b="1" aria-label="mehr">+</button></div>
+  <button id="los">Los!</button>
+  <button id="weiter" hidden>Weiterspielen</button>
+  <input id="code" maxlength="4" placeholder="Crew-Code" autocomplete="off" spellcheck="false">
+  <button id="neu" class="klein" hidden>Neue Reise</button>
+</div>
+<button id="menuknopf" title="Menü (T)">☰</button>
+<div id="menu" hidden></div>
+<script type="module" src="/fernseher/haupt.js"></script>
+</html>

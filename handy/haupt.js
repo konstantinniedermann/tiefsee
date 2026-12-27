@@ -1,0 +1,481 @@
+// Handyseite: beitreten, Verbindung halten, Ansicht der Station zeichnen.
+import { GRIFFE } from '../spiel/crew.js';
+import { Handyton } from '../ton/handyton.js';
+import { bildnis, figur } from '../zeichnen/figur.js';
+import { an, band, F, fuell, kreis, leinwand, schild, setzeSchrift, strich, text } from '../zeichnen/stift.js';
+import { AUSBAUBILD, NAMEN, symbol } from '../zeichnen/symbole.js';
+import { B, Blatt } from './blatt.js';
+import { aufgabe, gedrosselt, INSTRUMENT, L, pumpe, TITEL, uebernimm, vergiss } from './instrumente.js';
+
+/** @type {any} */
+const $ = (id) => document.getElementById(id);
+const K = F.schwarz;
+const bl = new Blatt($('blatt'));
+const g = bl.g;
+const ton = new Handyton();
+/** @type {any} Ansicht, wie der Fernseher sie schickt */
+let v = {};
+let ws = null;
+let verbunden = false;
+let fernseher = true;
+let ersetzt = false;
+let puls = Date.now();
+let hilfe = false;
+let zustand = 'verbinden';
+const merk = (k, w) => {
+  try {
+    if (w === undefined) return localStorage.getItem(k);
+    localStorage.setItem(k, w);
+  } catch {
+    // Privater Modus ohne Speicher
+  }
+  return w ?? null;
+};
+const kennung =
+  merk('kennung') ??
+  merk('kennung', Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
+let raum = (new URLSearchParams(location.search).get('r') ?? merk('raum') ?? '').toUpperCase();
+let hut = Number(merk('hut') ?? -1);
+const bekannt = (merk('gelernt') ?? '').split(',').filter(Boolean);
+
+const sende = (m) => {
+  if (ws?.readyState === 1) ws.send(JSON.stringify(m));
+};
+
+/* ---------- Verbindung ---------- */
+let versuch = 0;
+function verbinde() {
+  clearTimeout(versuch);
+  if (ersetzt || (ws && ws.readyState < 2)) return;
+  if (!raum) return zeigeBeitritt();
+  const s = new WebSocket(
+    `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?raum=${encodeURIComponent(raum)}&kennung=${kennung}`,
+  );
+  ws = s;
+  const zuLang = setTimeout(() => s.readyState === 0 && s.close(), 2500);
+  s.onopen = () => {
+    clearTimeout(zuLang);
+    verbunden = true;
+    puls = Date.now();
+    merk('raum', raum);
+    vergiss();
+  };
+  s.onmessage = (e) => {
+    puls = Date.now();
+    const m = JSON.parse(e.data);
+    if (m.t === 'fernseher') fernseher = m.an;
+    if (m.t === 'ersetzt') ersetzt = true;
+    if (m.t === 'v') empfange(m.d);
+  };
+  s.onclose = (e) => {
+    clearTimeout(zuLang);
+    if (ws !== s) return;
+    verbunden = false;
+    ws = null;
+    if (e.code === 4001) {
+      raum = '';
+      merk('raum', '');
+      return zeigeBeitritt('Raumcode stimmt nicht');
+    }
+    versuch = window.setTimeout(verbinde, 400);
+  };
+}
+/** Nach dem Entsperren sofort neu verbinden, statt auf die alte Leitung zu warten */
+function aufwachen() {
+  if (document.hidden) return;
+  if (!ws || Date.now() - puls > 4000) {
+    const alt = ws;
+    ws = null;
+    alt?.close();
+    verbinde();
+  }
+  wachhalten();
+}
+document.addEventListener('visibilitychange', aufwachen);
+addEventListener('pageshow', aufwachen);
+addEventListener('online', aufwachen);
+setInterval(() => {
+  if (verbunden && Date.now() - puls > 9000) aufwachen();
+}, 1500);
+
+function empfange(d) {
+  if (d.alles) v = {};
+  if (d.voll) {
+    zustand = 'voll';
+    return;
+  }
+  const alt = { platz: v.platz, st: v.i?.st, klang: v.klang?.n, dran: v.hinweis?.art, lauft: v.laeuft, job: v.job?.typ };
+  for (const k in d) if (k !== 'alles') v[k] = d[k];
+  if (v.neu) {
+    // Kennt der Fernseher uns schon vom letzten Mal, geht es ohne Eingabe weiter
+    if (merk('name') !== null && merk('an') === raum) return sende({ a: 'hallo', name: merk('name'), hut });
+    return zeigeBeitritt();
+  }
+  if (!v.ich) return;
+  zustand = 'spiel';
+  $('beitritt').hidden = true;
+  document.body.classList.toggle('klar', !!v.klar);
+  setzeSchrift(!!v.klar);
+  if (v.i && (alt.st !== v.i.st || alt.lauft)) uebernimm(v.i);
+  if (v.job?.typ !== alt.job) L.wasch = null;
+  if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
+  if (v.hinweis?.art === 'dran' && alt.dran !== 'dran' && alt.dran) {
+    ton.spiele('dran');
+    navigator.vibrate?.(60);
+  }
+  if (v.gefahr && d.gefahr) navigator.vibrate?.([50, 60, 50]);
+}
+
+/* ---------- Beitritt ---------- */
+function zeigeBeitritt(grund = '') {
+  zustand = 'beitritt';
+  $('beitritt').hidden = false;
+  $('raum').hidden = !!raum;
+  if (grund) $('raum').placeholder = grund;
+  if (!$('name').value) $('name').value = merk('name') ?? '';
+  const weg = v.huete ?? [];
+  if (hut < 0 || weg.includes(hut)) hut = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find((h) => !weg.includes(h)) ?? 0;
+  const kiste = $('huete');
+  kiste.replaceChildren();
+  for (let h = 0; h < 10; h++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', `Hut ${h + 1}`);
+    b.disabled = weg.includes(h);
+    b.className = h === hut ? 'an' : '';
+    const q = leinwand(120, 166);
+    figur(q.g, h, { x: 60, y: 156, s: 1.05, arm: 1.5 });
+    b.append(q.c);
+    b.onclick = () => {
+      hut = h;
+      ton.start();
+      for (const [i, c] of [...kiste.children].entries()) c.className = i === h ? 'an' : '';
+    };
+    kiste.append(b);
+  }
+}
+$('beitritt').onsubmit = (e) => {
+  e.preventDefault();
+  ton.start();
+  wachhalten();
+  if (!raum) {
+    raum = $('raum').value.trim().toUpperCase();
+    if (raum.length !== 4) return $('raum').focus();
+  }
+  merk('name', $('name').value.trim());
+  merk('hut', String(hut));
+  merk('an', raum);
+  /** @type {HTMLElement} */ (document.activeElement)?.blur();
+  if (verbunden) sende({ a: 'hallo', name: $('name').value.trim(), hut });
+  else verbinde();
+};
+
+/* ---------- Wach bleiben: ein winziges, unhörbares Video nach dem ersten Tippen ---------- */
+const film = /** @type {HTMLVideoElement} */ ($('wach'));
+// Safari hält den Bildschirm nicht wach, wenn «loop» gesetzt ist. Darum springt es selbst zurück.
+film.ontimeupdate = () => {
+  if (film.currentTime > Math.max(1, film.duration - 1.5)) film.currentTime = 0;
+};
+film.onended = () => {
+  film.currentTime = 0;
+  film.play().catch(() => {});
+};
+let darfWach = false;
+function wachhalten() {
+  if (!darfWach && !navigator.userActivation?.hasBeenActive) return;
+  darfWach = true;
+  if (film.paused) film.play().catch(() => {});
+}
+bl.beiTipp = () => {
+  ton.start();
+  wachhalten();
+};
+
+/* ---------- Zeichnen ---------- */
+const o = { oben: 0, unten: 0, t: 0, dt: 0, sende, ort: [0, 0], pingN: 0, pingT: 0, klang: (k) => ton.spiele(k), gelernt };
+function gelernt(k, wahr) {
+  if (!wahr || bekannt.includes(k)) return;
+  bekannt.push(k);
+  merk('gelernt', bekannt.join(','));
+  sende({ a: 'gelernt', k });
+}
+let vorher = performance.now();
+function runde(jetzt) {
+  requestAnimationFrame(runde);
+  if (zustand === 'beitritt') return;
+  const dt = Math.max(0, Math.min(0.1, (jetzt - vorher) / 1000));
+  vorher = jetzt;
+  o.t = jetzt / 1000;
+  o.dt = dt;
+  bl.beginne();
+  grund();
+  const H = bl.h;
+  if (ersetzt) return meldung('Schon offen', 'Das Spiel läuft in einem anderen Tab.');
+  if (zustand === 'voll') return meldung('Volle Krake', 'Zehn Personen sind an Bord.');
+  if (!v.ich) return meldung('Tiefsee', verbunden && !fernseher ? 'Der Fernseher fehlt noch' : 'Verbinde …');
+  kopf();
+  if (v.phase === 'hafen') hafen(H);
+  else if (v.phase === 'schluss') meldung('Geschafft!', 'Danke fürs Mitreisen.', 200);
+  else if (v.phase === 'pause') meldung('Pause', 'Gleich geht es weiter.', 200);
+  else {
+    spiel(H, jetzt);
+    plan(H);
+  }
+  if (v.anfrage) anfrage(H);
+  if (hilfe) hilfekarte(H);
+  if (!verbunden || !fernseher) {
+    fuell(g, band(20, H / 2 - 24, 350, 48), K);
+    text(g, verbunden ? 'Der Fernseher ist weg …' : 'Verbinde neu …', 195, H / 2 + 9, 27, { farbe: F.gold });
+  }
+}
+function grund() {
+  g.fillStyle = F.tiefe[3];
+  g.fillRect(0, 0, B, bl.h);
+  [430, 330, 230].forEach((r, i) => kreis(g, 195, bl.h * 0.42, r, F.tiefe[2 - i]));
+}
+function meldung(titel, satz, y = bl.h / 2 - 40) {
+  text(g, titel, 195, y, 58, { breit: 350 });
+  text(g, satz, 195, y + 46, 26, { farbe: F.gold, breit: 350 });
+}
+function kopf() {
+  bildnis(g, v.ich.hut, 40, 42, 25);
+  const st = v.platz && NAMEN[v.platz.slice(0, -1)];
+  text(g, v.ich.name, 80, 40, 32, { mitte: 'left', breit: 150 });
+  text(g, v.job ? TITEL[v.job.typ] : (st ?? (v.platz ? 'An Bord' : 'Kein Platz')), 80, 64, 20, {
+    mitte: 'left',
+    farbe: F.gold,
+    breit: 160,
+  });
+  // Wach oder müde: offene Schlitze
+  fuell(g, schild(244, 20, 92, 42, 4), K);
+  fuell(g, v.muede >= 2 ? 'M252 42Q266 50 280 42Q266 47 252 42Z' : 'M252 41Q266 26 280 41Q266 56 252 41Z', F.creme);
+  if (v.muede < 2) kreis(g, 266, 41, 5, K);
+  for (let i = 0; i < 3; i++) fuell(g, `M${294 + i * 14} 30q6 11 0 22q-6 -11 0 -22Z`, i < 3 - v.muede ? F.gold : F.tiefe[1]);
+  kreis(g, 364, 41, 20, K);
+  kreis(g, 364, 41, 15, F.creme);
+  text(g, '?', 364, 50, 27, { farbe: K });
+  bl.flaeche(338, 14, 52, 54, { id: 'hilfe', tipp: () => (hilfe = !hilfe) });
+  const h = v.hinweis;
+  if (!h?.text) return;
+  fuell(g, band(16, 78, 358, 42), K);
+  text(g, h.text, 195, 108, 25, {
+    breit: 326,
+    farbe:
+      h.art === 'gefahr'
+        ? '#ff8a7d'
+        : h.art === 'dran'
+          ? F.gold
+          : h.art === 'gut'
+            ? '#a5f0e2'
+            : h.art === 'extra'
+              ? F.schlaf
+              : F.creme,
+  });
+}
+function spiel(H, jetzt) {
+  o.oben = 132;
+  o.unten = H - 258;
+  gedrosselt(sende, jetzt);
+  if (v.aufstieg) {
+    const cy = (o.oben + H - 180) / 2;
+    text(g, String(v.aufstieg.t), 60, cy, 70, { farbe: F.creme });
+    pumpe(
+      bl,
+      o,
+      220,
+      cy,
+      Math.min(150, (H - 190 - o.oben) / 2),
+      () => {
+        sende({ a: 'pumpen', n: 1 });
+        ton.spiele('kurbel');
+      },
+      v.aufstieg.n,
+    );
+    if (v.aufstieg.n < 0.3)
+      vormachen([{ k: 'auf', an: true, immer: true, satz: 'Rauf und runter!', weg: (u) => [270, cy + Math.sin(u * 12) * 70] }]);
+    return;
+  }
+  if (v.schlaf) {
+    kreis(g, 195, (o.oben + o.unten) / 2, 104, K);
+    kreis(g, 195, (o.oben + o.unten) / 2, 92 + Math.sin(o.t * 4) * 4, F.gold);
+    an(g, 195, (o.oben + o.unten) / 2 + 74, 1.25, 0, () => figur(g, v.ich.hut, { schlaf: true }));
+    bl.flaeche(40, o.oben, 310, o.unten - o.oben, { id: 'wach', ab: () => sende({ a: 'wecken' }) });
+    return;
+  }
+  if (v.i) vormachen(INSTRUMENT[v.i.st](bl, v.i, o));
+  else if (v.job) vormachen(aufgabe(bl, v.job, o));
+  else {
+    const y = (o.oben + o.unten) / 2 + 84;
+    figur(g, v.ich.hut, { x: 195, y, s: 1.45, geht: v.laeuft ? o.t : 0, arm: 0.5 });
+    if (v.phase === 'warten')
+      bl.knopf('los', 85, o.unten + 2, 220, 74, { wort: 'Los!', px: 44, tu: { tipp: () => sende({ a: 'los' }) } });
+  }
+}
+/** Beim ersten Besuch macht eine Hand die Bewegung vor. Sie geht weg, sobald es einmal gelungen ist. */
+function vormachen(liste) {
+  const h = liste.find((q) => q.an && (q.immer || !bekannt.includes(q.k)));
+  if (!h || (bl.finger.size && !h.immer)) return;
+  if (h.immer && bl.finger.size) return;
+  const u = (o.t / 2.2) % 1;
+  const [x, y] = h.weg(u);
+  // Der Satz ersetzt für kurze Zeit den Hinweis darüber, damit nichts vom Instrument verdeckt ist
+  if (v.hinweis?.art !== 'gefahr' || h.immer) {
+    fuell(g, band(16, 78, 358, 42), F.creme);
+    text(g, h.satz, 195, 108, 25, { farbe: K, breit: 320 });
+  }
+  bl.hand(x, y, 1);
+}
+
+const REIHE = ['maschine', 'arm', 'licht', 'steuer'];
+function plan(H) {
+  const p = v.plan;
+  if (!p) return;
+  const y0 = H - 172;
+  fuell(
+    g,
+    new Path2D(
+      `M195 ${y0 - 8}Q172 ${y0 + 14} 110 ${y0 + 20}Q8 ${y0 + 28} 4 ${y0 + 88}Q6 ${y0 + 150} 60 ${y0 + 166}H330Q384 ${y0 + 150} 386 ${y0 + 88}Q382 ${y0 + 28} 280 ${y0 + 20}Q218 ${y0 + 14} 195 ${y0 - 8}Z`,
+    ),
+    K,
+  );
+  const jobs = Object.entries(p.jobs);
+  const bogen = (x, b, h) =>
+    `M${x} ${y0 + 162}V${y0 + 162 - h + 18}Q${x + 4} ${y0 + 162 - h + 4} ${x + b / 2} ${y0 + 162 - h}Q${x + b - 4} ${y0 + 162 - h + 4} ${x + b} ${y0 + 162 - h + 18}V${y0 + 162}Z`;
+  const hoch = jobs.length ? 92 : 124;
+  REIHE.forEach((st, i) => {
+    const q = p.stationen[st];
+    const b = 78;
+    const x = 27 + i * 86;
+    const n = q.p.length;
+    q.p.forEach((wer, k) => {
+      const id = st + (k + 1);
+      const bb = b / n - (n > 1 ? 2 : 0);
+      const xx = x + k * (b / n + 1);
+      const ich = v.platz === id;
+      const ruf = q.dran && !wer;
+      fuell(
+        g,
+        new Path2D(bogen(xx, bb, hoch)),
+        ich ? F.creme : wer ? '#c2682c' : ruf ? (Math.sin(o.t * 6) > 0 ? F.creme : F.gold) : F.gold,
+      );
+      if (wer)
+        figur(g, wer.hut, { x: xx + bb / 2, y: y0 + 138, s: hoch > 100 ? 0.66 : 0.46, schlaf: wer.schlaf || wer.weg, arm: 1.5 });
+      if (q.dran && !ich) strich(g, new Path2D(bogen(xx, bb, hoch)), 4, F.creme);
+      bl.flaeche(xx - 2, y0 + 162 - hoch, bb + 4, hoch + 10, { id, tipp: () => id !== v.platz && sende({ a: 'platz', p: id }) });
+      if (n > 1)
+        symbol(
+          g,
+          {
+            kurbel: 'herz',
+            kabel: 'maschine',
+            ruder: 'steuer',
+            tiefe: 'frei',
+            kegel: 'licht',
+            ping: 'ping',
+            ziel: 'fund',
+            greif: 'arm',
+          }[GRIFFE[st][k][0]],
+          xx + bb / 2,
+          y0 + 150,
+          0.42,
+          K,
+          GRIFFE[st][k][0] === 'tiefe' ? Math.PI / 2 : 0,
+        );
+    });
+    if (n === 1) symbol(g, st, x + b / 2, y0 + 150, 0.5, K);
+  });
+  jobs.forEach(([j, wer], i) => {
+    const x = 195 + (i - (jobs.length - 1) / 2) * 52;
+    const y = y0 + 40;
+    const ich = v.platz === j;
+    const not = j.startsWith('leck');
+    kreis(g, x, y, 23, not && Math.sin(o.t * 6) > 0 ? F.gefahr : ich ? F.creme : wer ? '#c2682c' : F.gold);
+    symbol(g, j.replace(/\d/, ''), x, y, 0.95, K);
+    if (!wer) bl.flaeche(x - 26, y - 26, 52, 50, { id: j, tipp: () => sende({ a: 'platz', p: j }) });
+  });
+}
+function anfrage(H) {
+  const y = H / 2 - 90;
+  g.fillStyle = 'rgba(11,9,32,.6)';
+  g.fillRect(0, 0, B, H);
+  bl.flaechen = [];
+  fuell(g, schild(24, y, 342, 190, 10), K);
+  bildnis(g, v.anfrage.hut, 74, y + 54, 27);
+  symbol(g, 'tausch', 130, y + 54, 1.4, F.gold);
+  text(g, `${v.anfrage.name} will tauschen`, 160, y + 62, 27, { mitte: 'left', breit: 195 });
+  bl.knopf('ja', 40, y + 104, 150, 68, { wort: 'Ja!', tu: { tipp: () => sende({ a: 'tausch', ja: true }) } });
+  bl.knopf('nein', 200, y + 104, 150, 68, {
+    wort: 'Später',
+    farbe: F.creme,
+    px: 28,
+    tu: { tipp: () => sende({ a: 'tausch', ja: false }) },
+  });
+}
+function hafen(H) {
+  const h = v.hafen;
+  if (h.zustand === 'wahl') {
+    text(g, h.runde === 2 ? 'Noch einer dank Material!' : 'Was soll wachsen?', 195, 122, 32, { breit: 350 });
+    const hoch = Math.min(168, (H - 150) / 3 - 10);
+    h.wahl.forEach((a, i) => {
+      const y = 140 + i * (hoch + 10);
+      const meins = h.stimme === a;
+      fuell(g, schild(18, y, 354, hoch, 8), K);
+      fuell(g, schild(26, y + 8, 338, hoch - 16, 6), meins ? F.creme : F.gold);
+      an(g, 92, y + hoch / 2, 0.88, 0, () => AUSBAUBILD[a](g));
+      text(g, h.namen[i], 160, y + hoch / 2 - 4, 27, { mitte: 'left', farbe: K, breit: 194 });
+      text(g, h.texte[i], 160, y + hoch / 2 + 22, 18, { mitte: 'left', farbe: '#4a2a1a', breit: 194 });
+      bl.flaeche(18, y, 354, hoch, { id: a, tipp: () => sende({ a: 'stimme', k: a }) });
+    });
+    return;
+  }
+  if (h.zustand === 'bereit') {
+    an(g, 195, 230, 1.6, 0, () => AUSBAUBILD[h.sieger]?.(g));
+    text(g, h.namen[h.wahl.indexOf(h.sieger)] ?? '', 195, 340, 36, { breit: 340 });
+    text(g, `Crew-Code ${h.code}`, 195, 384, 26, { farbe: F.gold });
+    bl.knopf('bereit', 75, H - 190, 240, 86, {
+      wort: h.bereit ? 'Warte …' : 'Weiter!',
+      px: 42,
+      an: !h.bereit,
+      tu: { tipp: () => sende({ a: 'bereit' }) },
+    });
+    return;
+  }
+  meldung('Schaut hoch!', 'Gleich wächst etwas.', H / 2 - 30);
+}
+
+const HILFE = {
+  steuer: ['Dreh das Rad, schieb die Tiefe', 'Nur du siehst Ziel und Strömung', 'Frag das Licht, wo frei ist'],
+  licht: ['Ping zeigt Wände, Zieh das Licht', 'Nur du siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
+  maschine: ['Kurble und verteile den Strom', 'Nur du siehst Strom und Lärm', 'Frag, wer Strom braucht'],
+  arm: ['Greif Türkises, Stoss vertreibt', 'Nur du siehst die Munition', 'Du brauchst Licht auf dem Ziel'],
+  sonst: ['Tippe unten auf einen Platz', 'Runde Knöpfe sind kleine Aufgaben', 'Müde? Wechsle den Platz'],
+};
+function hilfekarte(H) {
+  const st = v.i?.st ?? 'sonst';
+  g.fillStyle = 'rgba(11,9,32,.75)';
+  g.fillRect(0, 0, B, H);
+  bl.flaechen = [];
+  const y = Math.max(70, H / 2 - 190);
+  fuell(g, schild(20, y, 350, 350, 10), F.creme);
+  symbol(g, st === 'sonst' ? 'frei' : st, 60, y + 46, 1.6, K);
+  text(g, NAMEN[st] ?? 'An Bord', 98, y + 57, 36, { mitte: 'left', farbe: K, breit: 250 });
+  [
+    ['Du', 'greif'],
+    ['Nur du', 'fund'],
+    ['Ihr', 'tausch'],
+  ].forEach(([wort, sym], i) => {
+    const yy = y + 108 + i * 76;
+    kreis(g, 58, yy, 23, K);
+    symbol(g, sym, 58, yy, 0.9, F.gold);
+    text(g, wort, 94, yy - 8, 20, { mitte: 'left', farbe: '#8a4a26' });
+    text(g, HILFE[st][i], 94, yy + 17, 23, { mitte: 'left', farbe: K, breit: 262 });
+  });
+  text(g, 'Tippen zum Schliessen', 195, y + 332, 19, { farbe: '#8a4a26' });
+  bl.flaeche(0, 0, B, H, { id: 'zu', tipp: () => (hilfe = false) });
+}
+
+/** @type {any} */ (window).handy = { ansicht: () => v, blatt: bl, sende, dreh: () => L.dreh };
+document.fonts.load('800 40px Tief').finally(() => {
+  verbinde();
+  requestAnimationFrame(runde);
+});

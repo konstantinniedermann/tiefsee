@@ -145,8 +145,7 @@ export function wechsle(G, f, platz) {
     geh(G, f, platz);
     return true;
   }
-  if (f.bot && !wer.schlaf) return false;
-  if (wer.bot || wer.schlaf || !wer.da) {
+  if ((wer.bot && !f.bot) || wer.schlaf || !wer.da) {
     geh(G, wer, null);
     geh(G, f, platz);
     if (wer.bot) wer.gestoert = G.zeit;

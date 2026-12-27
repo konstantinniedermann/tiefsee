@@ -6,13 +6,13 @@ import { geh } from '../spiel/crew.js';
 import { beitreten, handle, neuesSpiel, schritt, starte } from '../spiel/spiel.js';
 
 const ERLAUBT = {
-  steuer: 'st ruder tiefe darfRuder darfTiefe v tempo meter strom ziel art nah extra still',
+  steuer: 'st ruder tiefe darfRuder darfTiefe v tempo meter strom ziel art fern extra still',
   licht: 'st w ziel halb weit kraft trueb darfKegel darfPing bereit ping alter ort extra',
   maschine: 'st druck hitze heiss laerm kabel darfKurbel darfKabel batterie extra',
   arm: 'st w d dinge munition laden kraft frei haelt arm darfZiel darfGreif extra',
 };
 const GEMEINSAM =
-  'phase ich platz laeuft muede schlaf klang hinweis plan anfrage gefahr lehre gelernt i job aufstieg hafen crew helfer';
+  'phase ich platz laeuft muede schlaf klang hinweis plan anfrage gefahr lehre gelernt i job aufstieg hafen crew helfer klar';
 
 test('jede Station sieht nur ihr eigenes Wissen', () => {
   const G = neuesSpiel({ saat: 3 });

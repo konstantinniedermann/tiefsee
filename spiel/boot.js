@@ -98,7 +98,7 @@ export function schrittBoot(G, karte, dt) {
     }
   }
   // Lärm
-  const fahrt = Math.hypot(b.vx, b.vy) / 260;
+  const fahrt = Math.hypot(b.vx, b.vy) / 125;
   const laut = (hat(G, 'still') ? 0.12 : 1) * (fahrt * 0.75 + (s.kurbelt > 0 ? 0.12 : 0)) * (G.rohreBis > G.zeit ? 0.6 : 1);
   G.laermStoss = Math.max(0, G.laermStoss - dt * 0.5);
   G.laerm += (klemme(laut + G.laermStoss, 0, 1) - G.laerm) * Math.min(1, dt * 2);
@@ -248,8 +248,17 @@ export function schrittArme(G, dt) {
         const dy = q.y - G.boot.y;
         if (Math.hypot(dx, dy) > W.stoss.weite || Math.abs(winkelDiff(Math.atan2(dy, dx), w)) > W.stoss.halb) continue;
         if (['wach', 'anzeige', 'vorstoss', 'zurueck'].includes(q.zust)) {
-          q.zust = 'flucht';
+          // Ein zähes Wesen weicht erst nur zurück und kommt nochmals
+          q.getroffen = (q.getroffen ?? 0) + 1;
           q.t = 0;
+          if (q.getroffen < (q.neugierig || G.hilfe ? 1 : W.wesen.zaeh)) {
+            q.zust = 'zurueck';
+            q.vx = (dx / Math.hypot(dx, dy)) * 480;
+            q.vy = (dy / Math.hypot(dx, dy)) * 380;
+            melde(G, 'weicht', { x: q.x, y: q.y });
+            continue;
+          }
+          q.zust = 'flucht';
           q.fluchtW = Math.atan2(dy, dx);
           G.statistik.vertrieben++;
           melde(G, 'flucht', { x: q.x, y: q.y });
