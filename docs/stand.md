@@ -6,8 +6,10 @@
 
 - Toon (A) und Modellwelt aus Blender (C) sind ausgeschieden: zu wenig Charakter, zu bekannt. Der Linolschnitt (B) gefiel als
   ungewohnte Idee. Der Nutzer sucht eine Grafik, die sich klar von gängigen Mustern abhebt und die Geschichte mitträgt.
-- **Entschieden: Lebendes Boot im Schattenmärchen** (Nr. 4 der Umfrage). Das Boot soll noch deutlicher nach Fisch oder
-  Tentakeltier aussehen; drei Fassungen in `stilproben/bilder/boot-*-tv.png`.
+- **Entschieden: Lebendes Boot im Schattenmärchen** (Nr. 4 der Umfrage). Seitlich gezeichnete Tiere sind verworfen, weil sie
+  beim Richtungswechsel rückwärts schwimmen würden. Das Boot wird ein von vorne gezeichnetes, zentrales Tier: Der Innenraum
+  bleibt aufrecht, Arme, Blick und Laterne folgen der Richtung. Zur Wahl: Krake, Qualle, Kugelfisch
+  (`stilproben/bilder/tier-*-tv.png`, Bewegung in `stilproben/clips/tiere.mp4`).
 - Umfrage mit fünf Antworten, breit gestreut: je zwei Stimmen für Schattenmärchen, Seekarte, Lebendes Boot im Schattenmärchen
   und Modellwelt, je eine für Lebendes Boot, Glasfenster, Gesticktes Meer, Linolschnitt und Toon.
 - Zur Wahl standen Schattenmärchen, Seekarte, Lebendes Boot, Glasfenster, Gesticktes Meer und Linolschnitt (streng oder bunt).
