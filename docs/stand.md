@@ -1,6 +1,6 @@
 # Stand
 
-**Sessions 1 (Definition) und 2 (Look) sind erarbeitet, 27.12.2026.** Offen aus Session 2: Freigabe von `docs/stil.md` und
+**Sessions 1 (Definition) und 2 (Look) sind erarbeitet, 27.12.2026.** Der Stil ist freigegeben, offen ist die Freigabe von
 `docs/audio.md`. Danach folgt Session 3 (Klärung).
 
 ## Entscheide des Nutzers in Session 2
@@ -28,7 +28,7 @@ gewählten Stil aber nicht gebraucht.
 | `docs/spec.md` | Spezifikation, vom Nutzer freigegeben |
 | `docs/techniktest.md` | Anleitung für den Techniktest |
 | `docs/techniktest-ergebnisse.md` | Messwerte und offene Prüfungen |
-| `docs/stil.md`, `docs/stil/` | Stil mit Referenzbildern und Bewegungsclip, **zur Freigabe** |
+| `docs/stil.md`, `docs/stil/` | Stil mit Referenzbildern und Bewegungsclip, vom Nutzer freigegeben |
 | `docs/audio.md` | 52 Klänge mit Prompts, **zur Freigabe** |
 | `stilproben/` | Wegwerfcode der Stilsuche, kein Grundstein für das Spiel. Referenzbilder: `node finalbilder.mjs`, Zeichnung der Tiere in `flotte.mjs` |
 | `techniktest/` | Wegwerfprogramm, kein Grundstein für das Spiel. Start: `npm start` |

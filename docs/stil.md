@@ -1,6 +1,7 @@
 # Stil «Tiefsee»
 
-Status: **zur Freigabe.** [N] hat der Nutzer entschieden, alles andere ist ein Vorschlag, der mit der Freigabe gilt.
+Status: **vom Nutzer freigegeben am 27.12.2026.** [N] hat der Nutzer ausdrücklich so entschieden, alles andere ist ein
+Vorschlag, der mit der Freigabe gilt.
 
 **In einem Satz:** Ein Schattentheater unter Wasser. Schwarze Scherenschnitte vor leuchtendem Papier, und die Crew lebt im
 Bauch einer Krake [N].
@@ -49,9 +50,9 @@ sind mögliche spätere Gefährte mit eigener Stärke [N]. Sie gehören nicht zu
 
 ![Ausbauten](stil/ausbau.png)
 
-Ausbauten wachsen am Tier und sind an der Silhouette, am Licht oder im Bauch erkennbar. Mit der Freigabe ersetzt dieses
-Bild die Spalte «Am Boot sichtbar» in Abschnitt 9 der Spezifikation: Die Schraube wird zur Haut zwischen den Armen, Platten
-und Nieten werden zu Schuppen.
+Ausbauten wachsen am Tier und sind an der Silhouette, am Licht oder im Bauch erkennbar. Der Stille Antrieb ist ein
+**dezenter** Flaum [N]: kurz, licht, dunkelviolett, nur auf der Rückseite der Arme. Weil er so fein ist, zeigt auch das
+Handy an, dass er wirkt.
 
 ## 4. Crew
 

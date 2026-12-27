@@ -241,12 +241,12 @@ sichtbar am Fernseher. Der Hafen dauert höchstens etwa 2 Minuten.
 
 | Ausbau | Verändert das Spiel | Am Boot sichtbar |
 |---|---|---|
-| Weiter Lichtkegel | Doppelte Breite, weckt aber leichter | Grosser Scheinwerfer |
-| Zweiter Greifarm | Zwei Dinge gleichzeitig halten | Zweiter Arm |
-| Stiller Antrieb | Volle Fahrt ohne Lärm | Neue Schraube |
-| Panzerhülle | Ein Rammstoss pro Abschnitt bleibt folgenlos | Platten und Nieten |
-| Batterie | Strom auf Vorrat, auch ohne Kurbeln | Leuchtende Zellen |
-| Hängematten | Müdigkeit steigt langsamer, Erholung geht schneller | Matten im Querschnitt |
+| Weiter Lichtkegel | Doppelte Breite, weckt aber leichter | Grosse Laterne |
+| Zweiter Greifarm | Zwei Dinge gleichzeitig halten | Zweiter türkiser Arm mit Zange |
+| Stiller Antrieb | Volle Fahrt ohne Lärm | Feiner Flaum an den Armen |
+| Panzerhülle | Ein Rammstoss pro Abschnitt bleibt folgenlos | Schuppenplatten am Mantel |
+| Batterie | Strom auf Vorrat, auch ohne Kurbeln | Leuchtzellen am Mantelrand |
+| Hängematten | Müdigkeit steigt langsamer, Erholung geht schneller | Matten im Bauch |
 
 **Material** aus Abstechern schaltet einmal pro Reise einen zweiten Ausbau im selben Hafen frei. So hat eine Crew am Ende
 3 bis 4 von 6 Ausbauten, und die Wahl bleibt bis zuletzt echt. Kein Level setzt einen bestimmten Ausbau voraus.
