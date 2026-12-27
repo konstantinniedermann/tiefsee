@@ -8,8 +8,12 @@
   ungewohnte Idee. Der Nutzer sucht eine Grafik, die sich klar von gängigen Mustern abhebt und die Geschichte mitträgt.
 - **Entschieden: Lebendes Boot im Schattenmärchen** (Nr. 4 der Umfrage). Seitlich gezeichnete Tiere sind verworfen, weil sie
   beim Richtungswechsel rückwärts schwimmen würden. Das Boot wird ein von vorne gezeichnetes, zentrales Tier: Der Innenraum
-  bleibt aufrecht, Arme, Blick und Laterne folgen der Richtung. Zur Wahl: Krake, Qualle, Kugelfisch
-  (`stilproben/bilder/tier-*-tv.png`, Bewegung in `stilproben/clips/tiere.mp4`).
+  bleibt aufrecht, Arme, Blick und Laterne folgen der Richtung. Die erste Runde (Krake, Qualle, Kugelfisch,
+  `stilproben/tier.mjs`) war zu kindlich: keine Kulleraugen, kein Lächeln, weniger runde Formen. Zweite Runde, strenger:
+  Krake, Vampirkrake, Anglerfisch, Manta (`stilproben/bilder/flotte-*-tv.png`, Bewegung in `stilproben/clips/flotte.mp4`).
+- Idee des Nutzers, noch offen: mehrere Gefährte mit eigenen Stärken, pro Level wählbar. Alle vier Tiere teilen darum
+  denselben Innenraum. In der Spezifikation (Abschnitt 3) ist zudem «wendet nur nach links oder rechts» überholt, sobald das
+  Tier feststeht.
 - Umfrage mit fünf Antworten, breit gestreut: je zwei Stimmen für Schattenmärchen, Seekarte, Lebendes Boot im Schattenmärchen
   und Modellwelt, je eine für Lebendes Boot, Glasfenster, Gesticktes Meer, Linolschnitt und Toon.
 - Zur Wahl standen Schattenmärchen, Seekarte, Lebendes Boot, Glasfenster, Gesticktes Meer und Linolschnitt (streng oder bunt).
