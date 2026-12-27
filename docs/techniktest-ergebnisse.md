@@ -11,7 +11,7 @@
 | Licht direkt | Verzögerung stört | verworfen |
 | Licht träge | Verzögerung etwas bemerkt, besser als direkt | besser, Ziel «nicht bemerkt» noch nicht erreicht |
 | Rückkehr nach Sperren | 0,2 / 0,3 / 0,1 s | genügt bisher, 3 von 3 |
-| Wach mit Video | nach 0,8 min unterbrochen | unklar, ob von selbst oder von Hand gesperrt |
+| Wach mit Video | nach 0,8 min von Hand beendet | keine Aussage, 10 Minuten unberührt wiederholen |
 
 Nicht aussagekräftig: Die Spielzeiten des Laufs. Die Runde lief während des geführten Tests weiter (behoben).
 
