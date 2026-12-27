@@ -3,3 +3,6 @@ node_modules/
 .env
 .claude/worktrees/
 techniktest/protokolle/
+.werkzeuge/
+stilproben/*.html
+stilproben/teile/
