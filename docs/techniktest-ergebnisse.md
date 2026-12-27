@@ -15,7 +15,8 @@
 
 Nicht aussagekräftig: Die Spielzeiten des Laufs. Die Runde lief während des geführten Tests weiter (behoben).
 
-**Vermutung zu den Ausreissern:** Das Funkmodul des Handys schläft zwischen seltenen Nachrichten kurz ein. Der nächste
-geführte Test prüft das mit dicht gesendeten Messungen.
+**Vermutung zu den Ausreissern:** Das Funkmodul des Handys schläft zwischen seltenen Nachrichten kurz ein. Der geführte
+Test enthält dafür eine Gegenprobe, sie ist noch nicht gelaufen.
 
-**Noch offen:** AirPlay, Testbild, Android, Wachbleiben, Runde mit Crew samt Gefahr, Spass mit mindestens 4 Personen.
+**Noch offen:** AirPlay, Testbild, Android, Wachbleiben, Runde mit Crew samt Gefahr, Spass mit mindestens 4 Personen. Wann was davon nötig wird,
+steht in `docs/stand.md`.

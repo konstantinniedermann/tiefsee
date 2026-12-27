@@ -1,0 +1,60 @@
+# Stand
+
+**Session 1 (Definition) ist abgeschlossen, 27.12.2026.** Als Nächstes: Session 2 (Look).
+
+## Was vorliegt
+
+| Datei | Inhalt |
+|---|---|
+| `docs/startprompt.md` | Auftrag und Ablauf aller Sessions |
+| `docs/spec.md` | Spezifikation, vom Nutzer freigegeben |
+| `docs/techniktest.md` | Anleitung für den Techniktest |
+| `docs/techniktest-ergebnisse.md` | Messwerte und offene Prüfungen |
+| `techniktest/` | Wegwerfprogramm, kein Grundstein für das Spiel. Start: `npm start` |
+
+## Entscheide des Nutzers nach dem Test
+
+- Die Bedienung per Handy und Laptop funktioniert grundsätzlich. Es geht ohne weitere Tests weiter.
+- Lange Tests allein und ohne Spielinhalt macht der Nutzer nicht. Was sich simulieren oder automatisch prüfen lässt, prüft
+  Claude.
+- Braucht ein Schritt wirklich eine Prüfung durch den Nutzer, fragt Claude **vor** diesem Schritt danach, kurz und gebündelt.
+- Entscheidungen legt Claude immer mit Auswahl und Empfehlung vor, eine nach der anderen.
+
+## Was noch den Nutzer braucht, und wann
+
+| Prüfung | Aufwand | Spätestens vor | Bis dahin gilt |
+|---|---|---|---|
+| Testbild über AirPlay ansehen | 2 Minuten | Abnahme des Stils in Session 2, nur falls AirPlay wichtig ist | Harte Lichtstufen, wie im Stil vorgeschlagen |
+| Bleibt das iPhone 10 Minuten wach, ohne Berühren? | nebenbei | Wahl des Verbindungswegs in Session 3 | Offen, entscheidet mit über Laptop-Programm oder Cloudflare |
+| Verzögerung über AirPlay (geführter Test) | 4 Minuten | Session 3, nur falls AirPlay unterstützt werden soll | HDMI ist der Weg, AirPlay nicht zugesagt |
+| Macht das Zusammenspiel Spass, mit mindestens 4 Personen? | ein Abend | **offen, Entscheid in Session 3** | Grösstes Restrisiko, nicht simulierbar |
+
+**Zum Spasstest:** Startprompt und Spec verlangen ihn vor Session 4. Der Nutzer kann ihn derzeit nicht machen. Session 3 legt
+ihm deshalb die Wahl vor. Empfehlung: Session 4 zweiteilen, zuerst ein spielbares Level mit Inhalt, dann ein Abend mit
+Leuten, danach der autonome Rest.
+
+## Was Claude selbst prüfen kann
+
+- Spielbarkeit mit 2 bis 10 simulierten Personen, Leerlauf, Rundendauer, Kommen und Gehen.
+- Verbindung, Wiedereinstieg und Nachrichtenmenge mit simulierten Handys.
+- Aussehen von Fernseh- und Handyseite in WebKit per Bildschirmfoto. `requestAnimationFrame` und Zeitgeber werden in
+  verdeckten Testfenstern gedrosselt; ohne Gegenmassnahme sieht das wie ein Fehler im Spiel aus.
+
+Nicht ersetzbar: echte Verzögerung am Fernseher, Verhalten gesperrter Handys, Spass.
+
+## Prompt für die nächste Session
+
+```
+Wir starten Session 2 (Look) des Tiefsee-Spiels. Lies zuerst docs/stand.md, docs/startprompt.md, docs/spec.md und
+docs/techniktest-ergebnisse.md vollständig.
+
+Zeige mir drei klar verschiedene Stilrichtungen, eine davon Toon, je mit einem Bild vom Fernseher und einem vom Handy,
+gleiche Spielszene zum Vergleichen. Dazu je Farbwelt, Formensprache, Licht, Schrift und Bewegung. Sag offen, wie die
+Grafik entsteht und ob sich die Qualität über das ganze Spiel halten lässt.
+
+Lege mir jede Entscheidung einzeln vor, mit Auswahl und Empfehlung. Prüfe und simuliere selbst, was geht. Brauchst du
+einen Test von mir, sag es vor dem betroffenen Schritt und halte ihn unter 5 Minuten.
+
+Ergebnis: docs/stil.md mit Referenzbildern und docs/audio.md mit Audio-Prompts, beides zur Freigabe. Kein Spielcode.
+Führe am Ende docs/stand.md nach und gib mir den Prompt für Session 3.
+```
