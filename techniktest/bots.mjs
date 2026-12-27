@@ -47,9 +47,9 @@ function light(v, t, talk) {
     talk.foe = foe ? { a: Math.atan2(foe.y - v.me.sonar.y, foe.x - v.me.sonar.x) * 180 / Math.PI, t } : null;
   }
   const want = v.danger && talk.foe ? Math.round(talk.foe.a) : 0;
-  talk.lit = v.danger && talk.foe && Math.abs(want - v.me.angle) < 2 ? t : talk.lit;
+  talk.lit = v.danger && talk.foe && Math.abs(want - v.me.to) < 2 ? t : talk.lit;
   if (v.me.wait <= 0 && (talk.wantPing || v.danger || !v.me.sonar)) { talk.wantPing = false; talk.pinged = t; return { ping: true }; }
-  return want === v.me.angle ? null : { angle: want };
+  return want === v.me.to ? null : { angle: want };
 }
 
 function engine(v, t, talk) {
@@ -62,9 +62,10 @@ function engine(v, t, talk) {
 }
 
 function arm(v) {
+  if (v.me.load) return v.me.load.part < 1 ? { charge: 3 } : null;
   const foe = v.me.targets.find((o) => o.k === 'awake');
   if (!foe || !v.me.ready) return null;
-  return Math.abs(foe.a - v.me.aim) > 4 ? { aim: foe.a } : { fire: true };
+  return Math.abs(foe.a - v.me.to) > 4 ? { aim: foe.a } : { lock: 'fire' };
 }
 
 // Was braucht die Crew gerade am dringendsten?

@@ -1,5 +1,7 @@
 import { connect, figure, ICONS, NAMES, rad } from './crew.mjs';
 import { setupDiag } from './diag.mjs';
+import { setupGuide } from './guide.mjs';
+import { slew } from './sim.mjs';
 
 const $ = (id) => document.getElementById(id);
 let token = localStorage.getItem('token');
@@ -9,16 +11,17 @@ if (!token) {
 }
 let view = null, hostOn = false, replaced = false, down = true, touching = false;
 // Eigene Werte zeigen sofort, was die Finger tun; der Gastgeber bestätigt später.
-const mine = { x: 0, y: 0, angle: 0, aim: 0, turn: 0, pump: 0 };
+const mine = { x: 0, y: 0, angle: 0, angleNow: 0, aim: 0, aimNow: 0, turn: 0, pump: 0 };
 let pending = {}, sentAt = 0;
 
-let diag = null;
+let diag = null, guide = null;
 const link = connect(`role=phone&token=${token}`, {
-  onOpen: () => { down = false; replaced = false; render(); },
+  onOpen: () => { down = false; replaced = false; diag?.flush(); render(); },
   onTry: () => diag?.attempt(),
   onDown: () => { down = true; render(); },
   onMessage(m) {
-    if (m.t === 'view') { if (view?.station !== m.d.station) { touching = false; pending = {}; } view = m.d; sync(); diag?.back(); render(); }
+    if (m.t === 'view' && m.d.test) return guide?.fromHost(m.d);
+    if (m.t === 'view') { if (view?.station !== m.d.station || !!view?.me?.load !== !!m.d.me?.load) { touching = false; pending = {}; } view = m.d; sync(); diag?.back(); guide?.survey(view.phase); render(); }
     if (m.t === 'host') { hostOn = m.on; render(); }
     if (m.t === 'pong') diag?.pong(m.n);
     if (m.t === 'replaced') { replaced = true; link.stop(); render(); }
@@ -26,6 +29,8 @@ const link = connect(`role=phone&token=${token}`, {
 });
 const act = (d) => link.send({ t: 'in', d });
 diag = setupDiag(link);
+guide = setupGuide({ link, diag });
+$('yes').onclick = () => act({ swap: true });
 
 // Nach Entsperren oder neuem Netz immer frisch verbinden: Eine alte Leitung sieht oft heil aus und ist tot.
 const resume = () => { if (!replaced) { diag.resumed(); link.open(); } };
@@ -35,20 +40,25 @@ addEventListener('pageshow', (e) => { if (e.persisted) resume(); });
 
 function sync() {
   const me = view.me;
+  // Die Anzeige läuft mit demselben Motor wie am Fernseher und wird nur bei grosser Abweichung nachgestellt.
+  const off = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  if (me && view.station === 'light' && off(me.angle, mine.angleNow) > 40) mine.angleNow = me.angle;
+  if (me && view.station === 'arm' && off(me.aim, mine.aimNow) > 40) mine.aimNow = me.aim;
   if (!me || touching || Object.keys(pending).length) return;
   if (view.station === 'steer') { mine.x = me.x; mine.y = me.y; }
-  if (view.station === 'light') mine.angle = me.angle;
-  if (view.station === 'arm') mine.aim = me.aim;
+  if (view.station === 'light') mine.angle = me.to;
+  if (view.station === 'arm') mine.aim = me.to;
 }
 
 // Gesammelt senden: Kurbeln und Pumpen höchstens 2-mal, Richtungen höchstens 4-mal pro Sekunde und nur bei Änderung.
+const WORK = ['crank', 'pump', 'charge'];
 function queue(d) {
-  for (const [k, v] of Object.entries(d)) pending[k] = k === 'crank' || k === 'pump' ? (pending[k] ?? 0) + v : v;
+  for (const [k, v] of Object.entries(d)) pending[k] = WORK.includes(k) ? (pending[k] ?? 0) + v : v;
 }
 function flush(now = performance.now()) {
-  const work = pending.crank !== undefined || pending.pump !== undefined;
+  const work = WORK.some((k) => pending[k] !== undefined);
   if (!Object.keys(pending).length || now - sentAt < (work ? 500 : 250)) return;
-  const whole = pending.crank === undefined || pending.crank >= 0.5;
+  const whole = WORK.every((k) => k === 'pump' || pending[k] === undefined || pending[k] >= 0.5);
   if (whole && act(pending)) { pending = {}; sentAt = now; }
 }
 setInterval(flush, 50);
@@ -71,10 +81,10 @@ function drag(p, first) {
     mine.x = c(p.x); mine.y = c(p.y); queue({ x: mine.x, y: mine.y });
   }
   if (st === 'light') { mine.angle = Math.round(p.a); queue({ angle: mine.angle }); }
-  if (st === 'arm') { mine.aim = Math.round(p.a); queue({ aim: mine.aim }); }
-  if (st === 'engine' && !first) {
+  if (st === 'arm' && !view.me.load) { mine.aim = Math.round(p.a); queue({ aim: mine.aim }); }
+  if ((st === 'engine' || (st === 'arm' && view.me.load)) && !first) {
     const turn = ((p.a - lastA + 540) % 360) - 180; lastA = p.a;
-    mine.turn += turn; queue({ crank: Math.abs(turn) / 180 });
+    mine.turn += turn; queue({ [st === 'engine' ? 'crank' : 'charge']: Math.abs(turn) / 180 });
   }
   if (st === 'pump' && !first) {
     const way = Math.abs(p.y - lastY) / (p.r * 1.2); lastY = p.y;
@@ -82,8 +92,11 @@ function drag(p, first) {
   }
 }
 
-function paint() {
+let painted = 0;
+function paint(t) {
   requestAnimationFrame(paint);
+  const dt = Math.min(0.1, (t - painted) / 1000); painted = t;
+  mine.angleNow = slew(mine.angleNow, mine.angle, dt); mine.aimNow = slew(mine.aimNow, mine.aim, dt);
   const w = pad.clientWidth * devicePixelRatio, h = pad.clientHeight * devicePixelRatio;
   if (!w || !h) return;
   if (pad.width !== w || pad.height !== h) { pad.width = w; pad.height = h; }
@@ -94,6 +107,9 @@ function paint() {
   const ring = (rr, color, lw = r * 0.02) => { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.stroke(); };
   const text = (t, x, y, size) => { g.font = `${size}px sans-serif`; g.fillText(t, x, y); };
   const wedge = (a, half, len, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, len, rad(a - half), rad(a + half)); g.closePath(); g.fill(); };
+  const hand = (a) => { g.strokeStyle = '#ffb454'; g.lineWidth = r * 0.025; g.beginPath(); g.moveTo(Math.cos(rad(a)) * r * 0.12, Math.sin(rad(a)) * r * 0.12); g.lineTo(Math.cos(rad(a)) * r, Math.sin(rad(a)) * r); g.stroke(); };
+  const crank = () => { g.save(); g.rotate(rad(mine.turn)); g.strokeStyle = '#b8c7d9'; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(0, 0); g.lineTo(r * 0.6, 0); g.stroke(); g.fillStyle = '#ffb454'; g.beginPath(); g.arc(r * 0.6, 0, r * 0.18, 0, 7); g.fill(); g.restore(); };
+  const gauge = (part, color) => { g.strokeStyle = '#17324f'; g.lineWidth = r * 0.12; g.beginPath(); g.arc(0, 0, r * 0.9, 0, 7); g.stroke(); if (part > 0) { g.strokeStyle = color; g.beginPath(); g.arc(0, 0, r * 0.9, -Math.PI / 2, -Math.PI / 2 + part * Math.PI * 2); g.stroke(); } };
   const boat = () => { g.fillStyle = '#ffd9a0'; g.beginPath(); g.ellipse(0, 0, r * 0.09, r * 0.056, 0, 0, 7); g.fill(); };
   g.fillStyle = '#e8f3ff';
   if (view.station === 'steer') {
@@ -105,7 +121,7 @@ function paint() {
   }
   if (view.station === 'light') {
     const k = r / 45;
-    wedge(mine.angle, 18, r, '#6a5a2a');
+    wedge(mine.angleNow, 18, r, '#6a5a2a'); hand(mine.angle);
     const s = me.sonar;
     if (s) {
       g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip();
@@ -120,20 +136,18 @@ function paint() {
     }
     ring(r, '#3a6796'); boat();
   }
-  if (view.station === 'arm') {
+  if (view.station === 'arm' && me.load) {
+    gauge(me.load.part, '#8fe3ff');
+    if (me.load.part < 1) crank(); else text('📺', 0, 0, r * 0.5);
+  } else if (view.station === 'arm') {
     const k = r / 36;
-    wedge(mine.aim, 14, r, me.ready ? '#2d6a92' : '#26384d'); ring(r, '#3a6796'); boat();
+    wedge(mine.aimNow, 14, r, me.ready ? '#2d6a92' : '#26384d'); hand(mine.aim); ring(r, '#3a6796'); boat();
     for (const o of me.targets) text(o.k === 'awake' ? '⚠️' : '📦', Math.cos(rad(o.a)) * o.d * k, Math.sin(rad(o.a)) * o.d * k, r * 0.2);
     g.fillStyle = '#e8f3ff';
     if (!me.ready) text('⚡ fehlt', 0, r * 0.4, r * 0.15);
     else if (!me.targets.length) text('🔦 ?', 0, r * 0.4, r * 0.15);
   }
-  if (view.station === 'engine') {
-    g.strokeStyle = '#17324f'; g.lineWidth = r * 0.12; g.beginPath(); g.arc(0, 0, r * 0.9, 0, 7); g.stroke();
-    g.strokeStyle = '#ffe66d'; g.beginPath(); g.arc(0, 0, r * 0.9, -Math.PI / 2, -Math.PI / 2 + me.power * Math.PI * 2); g.stroke();
-    g.rotate(rad(mine.turn)); g.strokeStyle = '#b8c7d9'; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(0, 0); g.lineTo(r * 0.6, 0); g.stroke();
-    g.fillStyle = '#ffb454'; g.beginPath(); g.arc(r * 0.6, 0, r * 0.18, 0, 7); g.fill();
-  }
+  if (view.station === 'engine') { gauge(me.power, '#ffe66d'); crank(); }
   if (view.station === 'pump') {
     g.fillStyle = '#17324f'; g.fillRect(-r * 0.3, -r, r * 0.6, r * 2);
     g.fillStyle = '#4da3d9'; const f = view.leaks ? 1 - me.pumped / 10 : 0; g.fillRect(-r * 0.3, r - f * r * 2, r * 0.6, f * r * 2);
@@ -186,7 +200,8 @@ function render() {
   })));
   const me = v.me, list = [];
   if (me && v.station === 'light') list.push({ html: '📡<small>Ping</small>', cls: me.wait > 0 ? 'off' : '', run: () => act({ ping: true }) });
-  if (me && v.station === 'arm') list.push({ html: '💥<small>Schallstoss</small>', cls: me.ready ? '' : 'off', run: () => shoot({ fire: true }) }, { html: '✊<small>Greifen</small>', cls: me.ready ? '' : 'off', run: () => shoot({ grab: true }) });
+  if (me && v.station === 'arm' && me.load) list.push({ html: '✕<small>Lösen</small>', cls: me.load.part < 1 ? '' : 'off', run: () => act({ unlock: true }) });
+  else if (me && v.station === 'arm') list.push({ html: '💥<small>Schallstoss laden</small>', cls: me.ready ? '' : 'off', run: () => shoot({ lock: 'fire' }) }, { html: '✊<small>Greifen laden</small>', cls: me.ready ? '' : 'off', run: () => shoot({ lock: 'grab' }) });
   if (me && v.station === 'engine') for (const [k, icon, name] of [['drive', '🌀', 'Antrieb'], ['light', '🔦', 'Licht'], ['arm', '🦾', 'Arm']]) {
     list.push({ html: `${icon}<small>${name}</small>`, cls: me.plugs.includes(k) ? 'on' : '', run: () => { const p = view.me?.plugs; if (p && !p.includes(k)) act({ plugs: [...p.slice(-1), k] }); } });
   }

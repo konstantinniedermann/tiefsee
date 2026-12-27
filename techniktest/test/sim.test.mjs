@@ -157,14 +157,67 @@ test('Schallstoss trifft nur mit Licht, Strom und Richtung', () => {
     const s = crew(4);
     run(s, 3);
     s.creatures = [{ id: 'c', x: s.boat.x + 18, y: s.boat.y, state: 'awake', big: true }];
-    s.power = 1; s.plugs = ['light', 'arm']; s.light = 0; s.aim = 0;
+    s.power = 1; s.plugs = ['light', 'arm']; s.light = s.lightTo = 0; s.aim = s.aimTo = 0;
     return s;
   };
-  const fire = (s) => { const id = at(s, 'arm'); step(s, 0.01); input(s, id, { fire: true }); return s.creatures[0].state; };
+  const fire = (s) => {
+    const id = at(s, 'arm');
+    step(s, 0.01); input(s, id, { lock: 'fire' });
+    for (let i = 0; i < 4; i++) input(s, id, { charge: 2 });
+    run(s, 1);
+    return s.creatures[0].state;
+  };
   assert.equal(fire(setup()), 'fled');
-  let s = setup(); s.light = 180; assert.equal(fire(s), 'awake');
+  let s = setup(); s.light = s.lightTo = 180; assert.equal(fire(s), 'awake');
   s = setup(); s.plugs = ['light', 'drive']; assert.equal(fire(s), 'awake');
-  s = setup(); s.aim = 90; assert.equal(fire(s), 'awake');
+  s = setup(); s.aim = s.aimTo = 90; assert.equal(fire(s), 'awake');
+});
+
+test('Scheinwerfer schwenkt auf kürzestem Weg weich zum Zielwinkel', () => {
+  const s = calm(crew(4));
+  run(s, 3);
+  s.light = s.lightTo = 170;
+  input(s, at(s, 'light'), { angle: -170 });
+  assert.equal(s.light, 170, 'springt nicht');
+  let before = s.light;
+  for (let i = 0; i < 60; i++) {
+    step(s, 1 / 60);
+    const jump = Math.abs(((s.light - before + 540) % 360) - 180);
+    assert.ok(jump <= 2.5, `Sprung ${jump}`);
+    before = s.light;
+  }
+  assert.ok(Math.abs(((s.light + 170 + 540) % 360) - 180) < 2, `steht bei ${s.light}`);
+});
+
+test('Schuss braucht Festlegen und Aufladen, erst danach wirkt er', () => {
+  const s = calm(crew(4));
+  run(s, 3);
+  s.power = 1; s.plugs = ['light', 'arm'];
+  const id = at(s, 'arm');
+  input(s, id, { charge: 6 });
+  assert.equal(s.load, null, 'ohne Festlegen lädt nichts');
+  input(s, id, { lock: 'fire' });
+  input(s, id, { aim: 90 });
+  assert.equal(s.aimTo, 0, 'festgelegt heisst fest');
+  input(s, id, { charge: 2 });
+  assert.equal(s.shots, 0);
+  for (let i = 0; i < 4; i++) input(s, id, { charge: 2 });
+  assert.equal(s.shots, 0, 'Vorankündigung am Fernseher');
+  run(s, 1);
+  assert.equal(s.shots, 1);
+  assert.equal(s.load, null);
+});
+
+test('Festlegen lässt sich lösen', () => {
+  const s = calm(crew(4));
+  run(s, 3);
+  s.power = 1; s.plugs = ['light', 'arm'];
+  const id = at(s, 'arm');
+  input(s, id, { lock: 'grab' });
+  input(s, id, { unlock: true });
+  assert.equal(s.load, null);
+  input(s, id, { aim: 90 });
+  assert.equal(s.aimTo, 90);
 });
 
 test('Wände stoppen das Boot', () => {

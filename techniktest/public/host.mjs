@@ -1,5 +1,6 @@
 import { createSession } from './session.mjs';
-import { T, STATIONS, lightRange } from './sim.mjs';
+import { T, STATIONS, createSim, lightRange, slew } from './sim.mjs';
+import { beatOffset, summary } from './measure.mjs';
 import { connect, figure, ICONS, rad } from './crew.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +11,7 @@ link = connect('role=host', {
   // Nach einer Lücke meldet der Server alle Verbundenen neu, der Rest gilt als weg.
   onOpen: () => { linked = true; Object.keys(ses.sim.players).forEach((id) => ses.onMessage({ t: 'leave', id })); },
   onDown: () => { linked = false; },
-  onMessage: (m) => { if (m.t === 'replaced') { link.stop(); linked = false; banner = ['Fernseher läuft in einem anderen Fenster', Infinity]; } else ses.onMessage(m); },
+  onMessage: (m) => { if (m.t === 'replaced') { link.stop(); linked = false; banner = ['Fernseher läuft in einem anderen Fenster', Infinity]; } else if (m.t === 'in' && m.d?.test) handleTest(m.id, m.d); else ses.onMessage(m); },
 });
 
 function beep(freq, len, type = 'sine') {
@@ -22,17 +23,67 @@ function beep(freq, len, type = 'sine') {
   o.connect(v).connect(sound.destination); o.start(); o.stop(sound.currentTime + len);
 }
 
+const report = (grund) => link.send({ t: 'log', d: { was: 'runde', grund, ...ses.metrics.result(ses.sim) } });
+const ACTIONS = {
+  start() { if (testing) return; if (ses.sim.phase === 'lobby') ses.start(); else if (ses.sim.phase === 'done') ses.restart(); },
+  again() { if (ses.sim.phase === 'play') report('neustart'); ses.restart(); },
+  full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); },
+  end() { if (ses.sim.phase === 'play') report('beendet'); link.send({ t: 'log', d: { was: 'beendet' } }); testing = null; linked = false; link.stop(); hum(0); $('ended').hidden = false; },
+  resume() { $('ended').hidden = true; link.open(); },
+  clock() { clockOn = !clockOn; $('clock').hidden = !clockOn; },
+};
+const KEYS = { ' ': 'start', r: 'again', f: 'full', q: 'end', u: 'clock' };
 addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (e.repeat || e.metaKey || e.ctrlKey) return;
   sound ??= new AudioContext();
-  if (e.code === 'Space' && ses.sim.phase === 'lobby') ses.start();
-  else if (e.code === 'Space' && ses.sim.phase === 'done') ses.restart();
-  const key = e.key.toLowerCase();
-  if (key === 'r') ses.restart();
-  if (key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-  if (key === 'u') { clockOn = !clockOn; $('clock').hidden = !clockOn; }
-  if (e.code === 'Space') e.preventDefault();
+  const action = KEYS[e.key.toLowerCase()];
+  if (action && $('ended').hidden) { e.preventDefault(); ACTIONS[action](); }
 });
+document.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => { sound ??= new AudioContext(); b.blur(); ACTIONS[b.dataset.do](); }; });
+// Zwischenstand sichern, falls das Fenster einfach geschlossen wird.
+setInterval(() => { if (ses.sim.phase === 'play') report('zwischenstand'); }, 20000);
+
+// Leises Brummen, solange ein Motor schwenkt: macht das Nachlaufen hörbar.
+let motor = null;
+function hum(level) {
+  if (!sound) return;
+  if (!motor) { const o = sound.createOscillator(); motor = sound.createGain(); motor.gain.value = 0; o.type = 'triangle'; o.frequency.value = 95; o.connect(motor).connect(sound.destination); o.start(); }
+  motor.gain.setTargetAtTime(level, sound.currentTime, 0.05);
+}
+
+// Geführter Test: Taktring und Lichtvergleich, gesteuert vom Handy.
+const PERIOD = 1200;
+let testing = null;
+const beats = {};
+function handleTest(id, d) {
+  if (testing && testing.id !== id) return;
+  if (d.test === 'takt') testing = { id, kind: 'takt', where: String(d.wo).slice(0, 20), from: performance.now(), taps: [] };
+  if (d.test === 'tipp' && testing?.kind === 'takt') testing.taps.push(beatOffset(performance.now(), testing.from, PERIOD));
+  if (d.test === 'taktende' && testing?.kind === 'takt') {
+    const r = beats[testing.where] = summary(testing.taps, 4);
+    link.send({ t: 'log', d: { was: 'takt', wo: testing.where, ...r } });
+    if (testing.where === 'Fernseher' && r && beats.Laptop) {
+      const takt = { differenz: r.mitte - beats.Laptop.mitte };
+      link.send({ t: 'log', d: { was: 'bildverzoegerung', ...takt } });
+      link.send({ t: 'out', to: { [id]: { test: true, takt } } });
+    }
+    testing = null;
+  }
+  if (d.test === 'licht') {
+    const demo = createSim({ seed: 1 });
+    demo.boat.x = 100; demo.treasure.taken = true;
+    Object.assign(demo, { segs: [], power: 0.6, creatures: [[14, -9], [18, 6], [-15, -8], [-17, 7], [2, 14], [1, -14]].map(([x, y], i) => ({ id: i, x: demo.boat.x + x, y: demo.boat.y + y, state: 'asleep' })) });
+    testing = { id, kind: 'licht', slow: d.art === 'traege', demo };
+  }
+  if (d.test === 'winkel' && testing?.kind === 'licht' && Number.isFinite(d.a)) testing.demo.lightTo = d.a;
+  if (d.test === 'ende') testing = null;
+}
+function drawBeat(now) {
+  const W = canvas.width = innerWidth, H = canvas.height = innerHeight, k = ((now - testing.from) % PERIOD) / PERIOD, r = H * 0.07;
+  g.fillStyle = k < 0.08 && now - testing.from > PERIOD / 2 ? '#2f7f95' : '#0b1f38'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffe66d'; g.beginPath(); g.arc(W / 2, H / 2, r, 0, 7); g.fill();
+  g.strokeStyle = '#e8f3ff'; g.lineWidth = H * 0.012; g.beginPath(); g.arc(W / 2, H / 2, r + (1 - k) * H * 0.38, 0, 7); g.stroke();
+}
 
 const EVENTS = {
   awake: () => { banner = ['⚠️ Etwas ist aufgewacht!', 3]; beep(110, 1, 'sawtooth'); },
@@ -40,15 +91,15 @@ const EVENTS = {
   fire: () => { shot = performance.now(); beep(320, 0.25); }, ping: () => beep(1200, 0.7),
   fixed: () => beep(520, 0.3), beacon: () => { banner = ['Leuchtfeuer erreicht', 3]; beep(780, 0.8); },
   treasure: () => { banner = ['Fundstück an Bord!', 3]; beep(880, 0.8); },
-  reset: () => { banner = ['Zurück zum Leuchtfeuer', 3]; beep(90, 1); }, done: () => beep(990, 1.5),
+  reset: () => { banner = ['Zurück zum Leuchtfeuer', 3]; beep(90, 1); }, done: () => (beep(990, 1.5), report('geschafft')), charged: () => beep(180, 0.7, 'sawtooth'),
 };
 
 const NEAR = 8, ROOM = { light: [2.4, -0.6], steer: [0.8, -0.6], arm: [-0.8, -0.6], engine: [-2.4, -0.6], pump: [0, 1.1] };
 const spots = new Map();
 let camY = 20;
 
-function draw(dt) {
-  const s = ses.sim, b = s.boat, W = canvas.width = innerWidth * devicePixelRatio, H = canvas.height = innerHeight * devicePixelRatio;
+function draw(dt, s = ses.sim) {
+  const b = s.boat, W = canvas.width = innerWidth * devicePixelRatio, H = canvas.height = innerHeight * devicePixelRatio;
   const u = W / 54, half = H / u / 2;
   camY += (Math.max(half - 1, Math.min(T.height - half + 1, b.y)) - camY) * Math.min(1, dt * 3);
   if (half * 2 >= T.height + 2) camY = T.height / 2;
@@ -135,7 +186,14 @@ function draw(dt) {
     if (p.asleep) { g.font = `${0.7 * u}px sans-serif`; g.fillText('💤', (x + 0.4) * u, (y - 0.7) * u); }
     g.globalAlpha = 1;
   }
+  if (s.load) {
+    // Aufladen und Vorankündigung an der Spitze des Arms
+    const p = s.load.part, wild = p >= 1 ? 1 + Math.sin(performance.now() / 40) * 0.25 : 1;
+    g.rotate(rad(s.aim)); g.fillStyle = '#8fe3ff'; g.beginPath(); g.arc(5.2 * u, 0, (0.25 + p * 0.75) * wild * u, 0, 7); g.fill();
+    g.strokeStyle = '#ffffff'; g.lineWidth = u * 0.15; g.stroke(); g.rotate(-rad(s.aim));
+  }
   g.restore();
+  if (s !== ses.sim) return;
 
   // Anzeigen: Hülle, Weg, Crew
   const bar = (x, w, part, color, icon) => {
@@ -156,10 +214,18 @@ function frame(now) {
   if (linked) ses.tick(now);
   else banner ??= ['Verbindung verloren, das Spiel wartet', 0.5];
   ses.sim.events.splice(0).forEach((e) => EVENTS[e]?.());
-  if (clockOn) $('clock').textContent = Math.floor(performance.now()) % 100000;
+  const turning = (s) => Math.abs(((s.lightTo - s.light + 540) % 360) - 180) + Math.abs(((s.aimTo - s.aim + 540) % 360) - 180);
+  hum(ses.sim.phase === 'play' ? Math.min(0.05, turning(ses.sim) / 600) : 0);
+  if (testing?.kind === 'takt') drawBeat(performance.now());
+  else if (testing) {
+    const d = testing.demo;
+    d.light = testing.slow ? slew(d.light, d.lightTo, dt) : d.lightTo;
+    draw(dt, d);
+  } else if (clockOn) $('clock').textContent = Math.floor(performance.now()) % 100000;
   else draw(dt);
   const { phase, players, time, resets } = ses.sim;
-  $('lobby').hidden = phase === 'play';
+  $('lobby').hidden = phase === 'play' || !!testing;
+  $('corner').hidden = phase !== 'play';
   if (phase !== 'play') {
     $('title').textContent = phase === 'done' ? `Geschafft in ${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}${resets ? `, ${resets}× zurück` : ''}` : 'Alle an Bord';
     const crew = Object.values(players).filter((p) => p.connected).map((p) => figure(p.n)[0]).join('');

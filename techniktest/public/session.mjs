@@ -1,5 +1,6 @@
 // Verbindet Spiellogik und Nachrichten. Läuft auf der Fernsehseite.
 import { createSim, start, join, leave, input, step, viewFor } from './sim.mjs';
+import { createMetrics } from './measure.mjs';
 
 export function createSession({ send, seed = 1 }) {
   let last = null, sentAt = -Infinity, pongs = [];
@@ -7,21 +8,28 @@ export function createSession({ send, seed = 1 }) {
   const ses = {
     sim: createSim({ seed }),
     seed,
+    metrics: createMetrics(),
     start: () => start(ses.sim),
     restart() {
       const ids = Object.values(ses.sim.players).filter((p) => p.connected).map((p) => p.id);
       ses.sim = createSim({ seed: ++ses.seed });
       ids.forEach((id) => join(ses.sim, id));
       known = new Map();
+      ses.metrics = createMetrics();
     },
     onMessage(m) {
       if (m.t === 'join') { join(ses.sim, m.id); known.delete(m.id); }
       if (m.t === 'leave') leave(ses.sim, m.id);
-      if (m.t === 'in') input(ses.sim, m.id, m.d);
+      if (m.t === 'in') { ses.metrics.input(m.id, m.d); input(ses.sim, m.id, m.d); }
       if (m.t === 'ping') pongs.push({ t: 'pong', id: m.id, n: m.n });
     },
     tick(now) {
-      if (last !== null) step(ses.sim, Math.min(0.25, (now - last) / 1000));
+      if (last !== null) {
+        const dt = Math.min(0.25, (now - last) / 1000);
+        step(ses.sim, dt);
+        ses.metrics.tick(dt, ses.sim);
+        if (ses.sim.phase === 'play') ses.metrics.frame(now - last);
+      }
       last = now;
       if (now - sentAt < 200) return;
       const to = {};

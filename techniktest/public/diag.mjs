@@ -6,7 +6,13 @@ const time = (d = new Date()) => d.toLocaleTimeString('de-CH');
 
 export function setupDiag(link) {
   let log = JSON.parse(localStorage.getItem('log') ?? '[]');
-  const note = (t) => { log = [`${time()}  ${t}`, ...log].slice(0, 60); localStorage.setItem('log', JSON.stringify(log)); $('log').textContent = log.join('\n'); };
+  // Was gerade nicht hinausgeht, folgt nach der nächsten Verbindung.
+  const outbox = [];
+  const flush = () => { while (outbox.length && link.send({ t: 'log', d: outbox[0] })) outbox.shift(); };
+  const report = (d) => { outbox.push(d); flush(); };
+  if (log.length && !localStorage.getItem('logSent')) report({ was: 'fruehere-notizen', zeilen: log });
+  localStorage.setItem('logSent', '1');
+  const note = (t) => { report({ was: 'notiz', text: t }); log = [`${time()}  ${t}`, ...log].slice(0, 60); localStorage.setItem('log', JSON.stringify(log)); $('log').textContent = log.join('\n'); };
   $('log').textContent = log.join('\n');
   $('clear').onclick = () => { log = []; localStorage.removeItem('log'); $('log').textContent = ''; };
   $('info').onclick = () => { $('diag').hidden = false; };
@@ -14,9 +20,12 @@ export function setupDiag(link) {
 
   const clock = returnClock();
   let seen = Date.now(), awakeFrom = null, awakeKind = '', first = true;
-  let n = 0, want = 0, sent = 0, values = [], late;
+  let n = 0, want = 0, sent = 0, values = [], late, measured = () => {}, returned = () => {};
   const next = () => { clearTimeout(late); late = setTimeout(next, 3000); sent = performance.now(); if (!link.send({ t: 'ping', n: ++n })) { clearTimeout(late); want = 0; $('latOut').textContent = 'Keine Verbindung, bitte nochmals.'; } };
-  $('lat').onclick = () => { values = []; want = 30; $('latOut').textContent = 'misst …'; next(); };
+  const latency = () => new Promise((done) => {
+    measured = done; values = []; want = 30; $('latOut').textContent = 'misst …'; next();
+  });
+  $('lat').onclick = latency;
 
   const broken = (at) => {
     if (!awakeFrom) return;
@@ -54,6 +63,8 @@ export function setupDiag(link) {
   };
 
   return {
+    report, flush, latency,
+    nextReturn: () => new Promise((done) => { returned = done; }),
     resumed: () => clock.resumed(performance.now()),
     attempt: () => clock.attempt(performance.now()),
     back() {
@@ -61,6 +72,7 @@ export function setupDiag(link) {
       if (first || ms === null) { first = false; return; }
       const sec = (ms / 1000).toFixed(1);
       $('back').textContent = `${sec} s`; note(`wieder verbunden nach ${sec} s`);
+      returned(Number(sec));
     },
     pong(k) {
       if (k !== n || !want) return;
@@ -72,6 +84,7 @@ export function setupDiag(link) {
       const at = (p) => Math.round(values[Math.min(values.length - 1, Math.floor(values.length * p))]);
       $('latOut').textContent = `meist ${at(0.5)} ms, fast immer unter ${at(0.95)} ms`;
       note(`Verzögerung: ${at(0.5)} / ${at(0.95)} ms`);
+      measured({ mitte: at(0.5), oben: at(0.95), hoechstens: Math.round(values.at(-1)) });
     },
   };
 }

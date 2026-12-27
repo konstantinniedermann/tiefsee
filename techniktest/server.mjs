@@ -2,6 +2,7 @@
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -19,13 +20,22 @@ export function lanAddress() {
   return all[0]?.address ?? '127.0.0.1';
 }
 
-export async function startServer({ port, pingMs = 4000 }) {
+export async function startServer({ port, pingMs = 4000, logDir = null }) {
   let host = null;
   let nextId = 1;
   const ids = new Map(); // token -> id
   const phones = new Map(); // id -> ws
   const count = { inPhone: 0, inHost: 0 };
   let recent = [];
+
+  // Protokoll: eine Zeile je Ereignis, ohne Adressen und ohne Kennung der Handys.
+  const stamp = new Date().toLocaleString('sv-SE').replace(' ', '_').replaceAll(':', '-');
+  const logFile = logDir && path.join(logDir, `${stamp}.jsonl`);
+  if (logDir) mkdirSync(logDir, { recursive: true });
+  const log = (von, d) => {
+    if (!logFile) return;
+    try { appendFileSync(logFile, JSON.stringify({ zeit: new Date().toLocaleString('sv-SE'), von, ...d }) + '\n'); } catch (e) { console.error('Protokoll nicht geschrieben:', e.message); }
+  };
 
   const send = (ws, m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
   const tellPhones = (m) => phones.forEach((ws) => send(ws, m));
@@ -60,27 +70,29 @@ export async function startServer({ port, pingMs = 4000 }) {
 
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
 
-  function onHost(ws) {
+  function onHost(ws, agent) {
+    log('fernseher', { was: 'verbunden', geraet: agent });
     if (host) { send(host, { t: 'replaced' }); host.close(); }
     host = ws;
     phones.forEach((_, id) => send(host, { t: 'join', id }));
     tellPhones({ t: 'host', on: true });
-    ws.on('close', () => { if (host === ws) { host = null; tellPhones({ t: 'host', on: false }); } });
+    ws.on('close', () => { if (host === ws) { host = null; log('fernseher', { was: 'getrennt', ...stats() }); tellPhones({ t: 'host', on: false }); } });
     return (m) => {
       if (m.t === 'out') for (const [id, d] of Object.entries(m.to ?? {})) send(phones.get(id), { t: 'view', d });
       if (m.t === 'pong') send(phones.get(m.id), { t: 'pong', n: m.n });
     };
   }
 
-  function onPhone(ws, token) {
+  function onPhone(ws, token, agent) {
     if (!ids.has(token)) ids.set(token, `p${nextId++}`);
     const id = ids.get(token);
+    log(id, { was: 'verbunden', geraet: agent });
     const old = phones.get(id);
     phones.set(id, ws);
     if (old) { send(old, { t: 'replaced' }); old.close(); }
     send(host, { t: 'join', id });
     send(ws, { t: 'host', on: !!host });
-    ws.on('close', () => { if (phones.get(id) === ws) { phones.delete(id); send(host, { t: 'leave', id }); } });
+    ws.on('close', () => { if (phones.get(id) === ws) { phones.delete(id); log(id, { was: 'getrennt' }); send(host, { t: 'leave', id }); } });
     return (m) => {
       if (m.t === 'in') send(host, { t: 'in', id, d: m.d });
       if (m.t === 'ping') send(host, { t: 'ping', id, n: m.n });
@@ -95,12 +107,18 @@ export async function startServer({ port, pingMs = 4000 }) {
     ws.alive = true;
     ws.on('pong', () => { ws.alive = true; });
     ws.on('error', () => {});
-    const handle = isHost ? onHost(ws) : onPhone(ws, token);
+    const agent = String(req.headers['user-agent'] ?? '').slice(0, 200);
+    const handle = isHost ? onHost(ws, agent) : onPhone(ws, token, agent);
+    const who = isHost ? 'fernseher' : ids.get(token);
     ws.on('message', (raw) => {
+      let m;
+      try { m = JSON.parse(raw); } catch { m = null; }
+      if (m?.t === 'log') {
+        if (m.d && typeof m.d === 'object' && !Array.isArray(m.d) && raw.length < 20000) { log(who, { ...m.d, von: who }); send(ws, { t: 'saved' }); }
+        return;
+      }
       count[isHost ? 'inHost' : 'inPhone']++;
       recent.push(Date.now());
-      let m;
-      try { m = JSON.parse(raw); } catch { return; }
       if (m && typeof m === 'object') handle(m);
     });
   });
@@ -130,7 +148,8 @@ export async function startServer({ port, pingMs = 4000 }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { port } = await startServer({ port: Number(process.env.PORT ?? 8080), pingMs: 2000 });
+  const logDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'protokolle');
+  const { port } = await startServer({ port: Number(process.env.PORT ?? 8080), pingMs: 2000, logDir });
   console.log(`Fernseher (Laptop):  http://${lanAddress()}:${port}/host`);
   console.log(`Handys:              http://${lanAddress()}:${port}/`);
   console.log(`Testbild (Laptop):   http://${lanAddress()}:${port}/testbild`);

@@ -88,6 +88,10 @@ sondern nur Kurs, Tiefe, Strömung und Zielrichtung.
 
 - Vorgegeben wird Absicht, nicht Reaktion: Kurs statt Ausweichreflex. Genaues Zielen läuft lokal auf dem Handy, der
   Gastgeber erhält das Ergebnis.
+- **Verzögerung verstecken [N]**, solange der Techniktest zeigt, dass man sie so nicht wahrnimmt:
+  - **Licht und Steuer** folgen als träge Motoren: Das Handy zeigt den Zielwinkel, der schwere Scheinwerfer schwenkt hörbar
+    nach. Handy und Fernseher zeigen dieselbe Bewegung.
+  - **Schallstoss und Greifarm** laufen in Schritten: zielen, festlegen, aufkurbeln, Vorankündigung am Fernseher, Wirkung.
 - Der Schallstoss vertreibt Wesen, er tötet nie.
 - **Unbesetzte Station:** behält ihre letzte Einstellung. Der Generator liefert dann Grundstrom, das Boot fährt
   langsam geradeaus und stoppt vor Wänden.
@@ -282,6 +286,7 @@ mit Wechseln und Müdigkeit.
 |---|---|---|
 | Tippen bis Fernsehbild, HDMI | meist unter 150 ms, fast immer unter 250 ms | Steuerung träger auslegen, mehr Vorankündigung |
 | Dasselbe über AirPlay | fast immer unter 250 ms | AirPlay nicht unterstützen |
+| Licht direkt gegen träge, im Blindvergleich | träge: Verzögerung nicht bemerkt, nicht schlechter bewertet | Trägheit anpassen oder auch beim Licht erst bestätigen |
 | Sperren, App wechseln, WLAN verlieren | nach Rückkehr in 5 Sekunden wieder dabei, 10 von 10 Mal | Wiedereinstieg überarbeiten, erneut testen |
 | Bildschirm bleibt 10 Minuten wach, ohne HTTPS | auf allen getesteten Handys | Spricht für Cloudflare |
 | 10 Verbindungen, fehlende simuliert | 10 Minuten ohne Abbruch, Sendebudget eingehalten | Weniger senden |

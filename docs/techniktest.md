@@ -25,84 +25,73 @@ bestimmt, wie viele simulierte Personen mitspielen.
 
 ## 2. Messen, allein
 
-### A. Verzögerung
+Alle Ergebnisse landen von selbst in einer Datei auf dem Mac mini (`techniktest/protokolle/`). Du musst nichts abschreiben.
+Sag Claude danach nur: «Der Test ist gemacht.»
 
-1. Am Handy oben rechts auf **ⓘ**, dann **Verzögerung messen**. Beide Werte notieren.
-2. Am Laptop Taste **U**: Eine grosse Uhr läuft, auf Laptop und Fernseher gleichzeitig.
-3. Mit einem Handy **5 Fotos** machen, auf denen beide Bildschirme zu sehen sind. Die Differenz der Zahlen ist die
-   Verzögerung des Fernsehers in Millisekunden. Verwischte Fotos weglassen.
-4. Dasselbe über **AirPlay** statt HDMI wiederholen (Bildschirm synchronisieren).
-5. Handywert und Fotowert zusammenzählen. Am Fernseher den Spielmodus einschalten, falls vorhanden, und vergleichen.
+### A. Geführter Test, etwa 4 Minuten
 
-Die Messung gilt für einzelne Tipps. Beim **Ziehen** am Steuer, am Licht oder beim Zielen sendet das Handy höchstens viermal
-pro Sekunde, das kann bis zu 250 ms dazugeben. Fühlt sich nur das Ziehen träge an, liegt es daran und nicht am WLAN.
+Laptop am Fernseher, Bildschirm synchronisiert, beide Bildschirme im Blick. Am Handy **ⓘ** und dann **Geführter Test**. Er führt
+durch vier Schritte:
+1. **Leitung:** misst von selbst, nichts tun.
+2. **Takt:** erst zum Laptop, dann zum Fernseher im Takt tippen. Der Unterschied ist die Verzögerung des Fernsehers.
+3. **Licht A und B:** zwei Arten, wie der Scheinwerfer folgt, ohne Angabe, welche welche ist. Ehrlich antworten.
+4. **Rückkehr:** das Handy dreimal sperren und entsperren.
 
-### B. Wachbleiben
+Danach **einmal mit AirPlay wiederholen**.
+
+### B. Wachbleiben, freiwillig, zweimal 10 Minuten
 
 1. Handy vom Strom nehmen, automatische Sperre auf den üblichen Wert lassen.
-2. Unter **ⓘ** auf **Wachtest ohne Hilfe starten** tippen, das Handy 10 Minuten liegen lassen, nicht berühren.
-3. Danach **Video vorbereiten** tippen, 8 Sekunden warten, dann **Wachtest mit Video starten**. Das farbige Feld muss
-   sichtbar bleiben, daneben keine Musik abspielen.
-4. Das Protokoll darunter zeigt, ob und wann das Handy eingeschlafen ist.
+2. Unter **ⓘ** auf **Wachtest ohne Hilfe starten** tippen, das Handy 10 Minuten nicht berühren.
+3. Danach **Video vorbereiten**, 8 Sekunden warten, **Wachtest mit Video starten**. Das farbige Feld muss sichtbar bleiben.
 
-### C. Aussteigen und zurückkommen
+### C. Eine Runde mit simulierter Crew
 
-Während einer laufenden Runde, je Handy insgesamt 10 Mal, gemischt:
-- Handy sperren, 10 Sekunden warten, entsperren.
-- In eine andere App wechseln und zurück.
-- WLAN aus, 20 Sekunden warten, wieder ein.
+Auf dem Mac mini in einem zweiten Terminal im selben Ordner `node bots.mjs --n 3`, dann am Laptop **Start**. Spiele eine Runde und
+wechsle durch alle Stationen, vor allem **Licht** und **Greifarm**. Am Schluss stellt das Handy vier kurze Fragen.
 
-Danach muss das Spiel ohne Zutun weitergehen, mit demselben Zeichen. Unter **ⓘ** steht die Dauer der letzten Rückkehr,
-gemessen ab dem Entsperren oder ab dem Moment, in dem das Handy das WLAN wieder meldet.
-Nach mehr als 15 Sekunden kann die Station neu vergeben sein, das ist gewollt.
-
-### D. Zehn Verbindungen
-
-Mit `node bots.mjs --n 9` und deinem Handy 10 Minuten laufen lassen, Runden mit der Leertaste neu starten. Ruckelt etwas?
-Unten rechts am Fernseher steht die Zahl der Nachrichten pro Minute.
-
-### E. Testbild
+### D. Testbild
 
 Am Laptop die Adresse bei **Testbild** öffnen, über AirPlay und über HDMI, bei Abendlicht. Zeigen **A** oder **D** Streifen oder
-Klötzchen? Sind die Kanten bei **B** und **C** sauber? Am besten je ein Foto.
+Klötzchen? Sind die Kanten bei **B** und **C** sauber? Das ist das Einzige, was du mir selbst schreiben musst.
+
+### Beenden
+
+Am Laptop **Beenden** (oder Taste **Q**), dann das Fenster schliessen. Auf dem Mac mini im Terminal Ctrl+C. Auch wenn du
+das Fenster einfach schliesst, ist fast alles gespeichert.
 
 ## 3. Spielen, mit mindestens 4 Personen
 
 **Nichts erklären.** Nur sagen: «Bringt das U-Boot nach rechts ins Ziel.» Beobachten, was passiert. Mindestens drei
-Runden spielen, eine dauert 3 bis 4 Minuten. Leertaste startet, **R** beginnt neu.
+Runden spielen, eine dauert 3 bis 4 Minuten. **Start** beginnt, **Neustart** unten links bricht ab.
 
 | Station | Was man tut |
 |---|---|
 | ⚙️ Maschine | Kurbel drehen, zwei von drei Kabeln stecken |
 | 🧭 Steuer | Griff ziehen, er bleibt stehen |
 | 🔦 Licht | Kegel ziehen, 📡 zeigt Umrisse |
-| 🦾 Greifarm | Zielen, Schallstoss oder Greifen. Braucht Strom und Licht auf dem Ziel |
+| 🦾 Greifarm | Zielen, laden, kurbeln. Braucht Strom und Licht auf dem Ziel |
 | 💧 Pumpe | Auf und ab ziehen |
 
 Unten am Handy tippt man auf eine Station, um zu wechseln. Figuren werden im Test absichtlich schon nach 45 Sekunden müde.
 
-**Danach alle fragen:**
-1. Wollt ihr noch eine Runde? (Die wichtigste Frage.)
-2. Wann hattest du nichts zu tun?
-3. Wann musstest du mit jemandem reden?
-4. Hast du verstanden, was du tun sollst, und wie schnell?
-5. Müde werden und wechseln: lustig oder lästig?
-6. Wohin hast du geschaut, mehr aufs Handy oder auf den Fernseher?
+Der Greifarm arbeitet in Schritten: zielen, Schallstoss oder Greifen wählen, kurbeln, dann folgt die Wirkung am Fernseher.
 
-## 4. Ergebnisse eintragen
+Nach jeder Runde stellt jedes Handy vier Fragen. **Zusätzlich beobachten:** Wird in der Gefahr geredet? Versteht man die
+Stationen ohne Erklärung? Schauen alle nur aufs Handy?
 
-| Prüfung | Genügt, wenn | Dein Ergebnis |
+## 4. Was genügen muss
+
+| Prüfung | Genügt, wenn | Kommt aus |
 |---|---|---|
-| Verzögerung HDMI (Handy + Foto) | meist unter 150 ms, fast immer unter 250 ms | |
-| Verzögerung AirPlay (Handy + Foto) | fast immer unter 250 ms | |
-| Wach ohne Hilfe, je Handy | 10 Minuten | |
-| Wach mit Video, je Handy | 10 Minuten | |
-| Rückkehr | 10 von 10 Mal, höchstens 5 Sekunden | |
-| Zehn Verbindungen | 10 Minuten ohne Abbruch | |
-| Testbild AirPlay | Kanten sauber, Verläufe ohne störende Streifen | |
-| In der Gefahr wird geredet | alle | |
-| Spürbares Warten | niemand | |
-| Noch eine Runde? | die Mehrheit | |
+| Verzögerung HDMI, Leitung plus Bild | meist unter 150 ms, fast immer unter 250 ms | Protokoll |
+| Verzögerung AirPlay, Leitung plus Bild | fast immer unter 250 ms | Protokoll |
+| Träges Licht | Verzögerung nicht bemerkt und nicht schlechter als direkt | Protokoll |
+| Wach ohne Hilfe oder mit Video | 10 Minuten | Protokoll |
+| Rückkehr | jedes Mal, höchstens 5 Sekunden | Protokoll |
+| Testbild AirPlay | Kanten sauber, Verläufe ohne störende Streifen | du |
+| In der Gefahr wird geredet | alle | du |
+| Noch eine Runde? | die Mehrheit | Protokoll |
 
 Was folgt, wenn etwas nicht genügt, steht in `docs/spec.md`, Abschnitt 11. Ausgewertet wird spätestens in Session 3.
 

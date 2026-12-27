@@ -3,6 +3,8 @@
 <canvas id="c"></canvas>
 <div id="lobby"><img src="/qr.svg" alt="QR-Code zum Mitspielen"><div><h1 id="title">Alle an Bord</h1>
 <p>Mit dem Handy scannen oder öffnen:</p><p><strong id="url"></strong></p><div id="who"></div>
-<p>Leertaste: Start</p><p>F: Vollbild · R: Neustart · U: Uhr zum Messen</p></div></div>
+<div class="tvbar"><button data-do="start">▶ Start (Leertaste)</button><button data-do="full">Vollbild (F)</button><button data-do="end">Beenden (Q)</button></div><p>Messen: am Handy oben rechts auf ⓘ tippen</p></div></div>
+<div id="corner"><button data-do="again">Neustart (R)</button><button data-do="end">Beenden (Q)</button></div>
+<div id="ended" hidden><h1>Alles gespeichert</h1><p>Du kannst dieses Fenster schliessen.<br>Der Server auf dem Mac mini endet mit Ctrl+C im Terminal.</p><button data-do="resume">Weiterspielen</button></div>
 <div id="clock" hidden>0</div><div id="stats"></div>
 <script type="module" src="/host.mjs"></script></body></html>

@@ -1,12 +1,15 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import WebSocket from 'ws';
 import { startServer } from '../server.mjs';
 
 const PING = 60;
-let srv, open;
+let srv, open, dir = null;
 beforeEach(async () => { srv = await startServer({ port: 0, pingMs: PING }); open = []; });
-afterEach(async () => { open.forEach((c) => c.ws.terminate()); await srv.close(); });
+afterEach(async () => { open.forEach((c) => c.ws.terminate()); await srv.close(); await new Promise((r) => setTimeout(r, 20)); if (dir) rmSync(dir, { recursive: true }); dir = null; });
 
 function connect(query, opts) {
   const ws = new WebSocket(`ws://127.0.0.1:${srv.port}/ws?${query}`, opts);
@@ -144,4 +147,24 @@ test('auch ein zweiter Tab wird dem Gastgeber gemeldet, damit er eine Ansicht er
   const { id } = await host.next(is('join'));
   await connect('role=phone&token=aaa');
   assert.equal((await host.next(is('join'))).id, id);
+});
+
+test('Messwerte landen mit Zeit und Absender im Protokoll und zählen nicht als Spielnachricht', async () => {
+  dir = mkdtempSync(path.join(os.tmpdir(), 'protokoll-'));
+  await srv.close();
+  srv = await startServer({ port: 0, pingMs: PING, logDir: dir });
+  const host = await connect('role=host');
+  const a = await connect('role=phone&token=geheim');
+  const { id } = await host.next(is('join'));
+  a.send({ t: 'log', d: { was: 'test', wert: 5 } });
+  await a.next(is('saved'));
+  const text = readFileSync(path.join(dir, readdirSync(dir)[0]), 'utf8');
+  const lines = text.trim().split('\n').map((l) => JSON.parse(l));
+  const line = lines.find((l) => l.was === 'test');
+  assert.equal(line.von, id);
+  assert.equal(line.wert, 5);
+  assert.ok(line.zeit);
+  assert.ok(lines.some((l) => l.was === 'verbunden' && l.von === id));
+  assert.doesNotMatch(text, /geheim/);
+  assert.equal(srv.stats().inPhone, 0);
 });
