@@ -1,6 +1,6 @@
 # Audio «Tiefsee»
 
-Status: **zur Freigabe, zweite Fassung.** Der Nutzer erzeugt die Dateien mit einem Werkzeug seiner Wahl. Das Spiel wird
+Status: **vom Nutzer freigegeben am 27.12.2026.** [N] hat der Nutzer ausdrücklich so entschieden. Der Nutzer erzeugt die Dateien mit einem Werkzeug seiner Wahl. Das Spiel wird
 unabhängig davon mit Platzhaltern unter denselben Namen gebaut.
 
 ## 1. Klangwelt

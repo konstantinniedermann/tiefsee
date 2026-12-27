@@ -1,7 +1,7 @@
 # Stand
 
-**Sessions 1 (Definition) und 2 (Look) sind erarbeitet, 27.12.2026.** Der Stil ist freigegeben, offen ist die Freigabe von
-`docs/audio.md`. Danach folgt Session 3 (Klärung).
+**Sessions 1 (Definition) und 2 (Look) sind abgeschlossen, 27.12.2026.** Stil und Audio-Liste sind freigegeben. Als Nächstes:
+Session 3 (Klärung).
 
 ## Entscheide des Nutzers in Session 2
 
@@ -11,6 +11,8 @@
 - **Boot:** Eine Krake, von vorne gezeichnet, die in jede Richtung gleich schwimmt. Seitlich gezeichnete Tiere fielen weg, weil
   sie rückwärts schwimmen würden.
 - **Nicht kindlich:** keine Kulleraugen, kein Lächeln, wenig Rundes.
+- **Ausbau Stiller Antrieb:** dezenter Flaum an den Armen, nicht die Haut dazwischen.
+- **Klang:** leise und im Hintergrund, geheimnisvoll, teils New Age, teils Neue Klassik.
 - **Später möglich:** Vampirkrake, Anglerfisch und Manta als Gefährte mit eigener Stärke, pro Level wählbar. Alle teilen denselben
   Innenraum. Nicht in der ersten Fassung.
 
@@ -29,7 +31,7 @@ gewählten Stil aber nicht gebraucht.
 | `docs/techniktest.md` | Anleitung für den Techniktest |
 | `docs/techniktest-ergebnisse.md` | Messwerte und offene Prüfungen |
 | `docs/stil.md`, `docs/stil/` | Stil mit Referenzbildern und Bewegungsclip, vom Nutzer freigegeben |
-| `docs/audio.md` | 52 Klänge mit Prompts, **zur Freigabe** |
+| `docs/audio.md` | 52 Klänge mit Prompts, vom Nutzer freigegeben. Er erzeugt sie selbst, ohne Zeitdruck |
 | `stilproben/` | Wegwerfcode der Stilsuche, kein Grundstein für das Spiel. Referenzbilder: `node finalbilder.mjs`, Zeichnung der Tiere in `flotte.mjs` |
 | `techniktest/` | Wegwerfprogramm, kein Grundstein für das Spiel. Start: `npm start` |
 
