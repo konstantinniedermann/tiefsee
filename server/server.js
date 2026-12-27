@@ -1,6 +1,6 @@
 // Vermittlung: liefert die Seiten aus und reicht Nachrichten zwischen Fernseher und Handys weiter. Kennt das Spiel nicht.
 import { createHash, randomInt } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
@@ -87,6 +87,12 @@ export async function starteServer({
         Array.from({ length: n }, (_, x) => (qr.isDark(y, x) ? '1' : '0')).join(''),
       );
       return antworte(200, 'application/json', JSON.stringify({ url: url.replace('http://', ''), code, qr: punkte }));
+    }
+    if (p === '/klaenge') {
+      // Welche eigenen Aufnahmen gibt es? Alles andere kommt aus den Platzhaltern
+      const liste = await readdir(path.join(WURZEL, 'ton/eigen')).catch(() => []);
+      const eigene = liste.filter((f) => /^[a-z-]+\.m4a$/.test(f)).map((f) => f.slice(0, -4));
+      return antworte(200, 'application/json', JSON.stringify(eigene));
     }
     const datei = path.join(WURZEL, SEITEN[p] ?? p);
     const teil = path.relative(WURZEL, datei).split(path.sep);

@@ -331,6 +331,7 @@ function menu(offen) {
     ['Zeitraffer', () => (raffer = raffer > 1 ? 1 : 4), raffer > 1],
     ['Bildzeit', () => (bildzeit = !bildzeit), bildzeit],
     ['Klare Schrift', () => schriftart(!G.klar), G.klar],
+    ['Ton aus', () => ton.stumm(!ton.still), ton.still],
     ['Vollbild', () => document.documentElement.requestFullscreen?.()],
   ]);
   teil('Spiel', [
@@ -353,6 +354,7 @@ function schriftart(klar) {
   setzeBots: (n) => setzeBots(G, n),
   oeffneHafen: () => oeffneHafen(G),
   zeichne: () => zeichne(0),
+  ton,
   raffer: (n) => (raffer = n),
   tempo(n = 40) {
     g.getImageData(0, 0, 1, 1);

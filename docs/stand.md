@@ -24,8 +24,8 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 | 2 | Level 1 spielbar, Einführung, Computer-Mitspieler | fertig, `test/reise.test.js` |
 | 3 | Alle Stationen und Aufgaben | fertig, `test/levels.test.js` |
 | 4 | Vier Levels, Hafen, Ausbauten, Speichern | fertig, `test/levels.test.js` |
-| 5 | Grafik | offen |
-| 6 | Ton | offen |
+| 5 | Grafik | fertig, Bilder gegen `stil.md` geprüft, rund 1 ms je Bild in WebKit |
+| 6 | Ton | fertig mit Platzhaltern, `test/ton.test.js` |
 | 7 | Feinschliff | offen |
 
 ## Was nur der Nutzer prüfen kann
