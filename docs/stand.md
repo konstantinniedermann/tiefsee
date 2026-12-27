@@ -9,6 +9,9 @@
 - Zur Wahl stehen Schattenmärchen, Seekarte, Lebendes Boot, Glasfenster, Gesticktes Meer und Linolschnitt (streng oder bunt).
 - Vergleich mit Clips, Handybildern und Messwerten: `stilproben/vergleich.html`. Neu erzeugen, falls sie fehlt, im Ordner
   `stilproben/`: `uv run --with pillow python vergleich.py`.
+- Meinungsumfrage, öffentlich: https://konstantinniedermann.github.io/tiefsee-stilvergleich/ (eigenes Repo
+  `tiefsee-stilvergleich`, erzeugt mit `stilproben/umfrage.py`). Neu dabei: Lebendes Boot im Schattenmärchen, die Empfehlung.
+  Die Seite sammelt nichts, Rückmeldungen kommen als Nachricht an den Nutzer. Der Stilentscheid wartet darauf.
 - Neue Pakete und Werkzeuge sind für die Stilsuche freigegeben, sofern frei verfügbar und erprobt. Blender liegt in
   `.werkzeuge/` (nicht in Git).
 

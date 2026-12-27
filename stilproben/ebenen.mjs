@@ -4,7 +4,7 @@ import { crew } from './lib.mjs';
 import { gzipSync } from 'node:zlib';
 mkdirSync('ebenen', { recursive: true });
 const box = { welt: [0, 0, 1920, 1080], dreh: [1012, -402, 1200, 1800] };
-for (const s of ['toon', 'lino', 'linobunt', 'maerchen', 'karte', 'organisch', 'glas', 'stick']) {
+for (const s of ['toon', 'lino', 'linobunt', 'maerchen', 'schattenboot', 'karte', 'organisch', 'glas', 'stick']) {
   const mod = await import(`./${s}.mjs`), html = mod.tv(); crew.forEach((c, i) => { c.y += i % 2 ? -7 : 0; c.x += i === 2 ? 5 : 0; }); const b2 = mod.tv().match(/<!--L:boot-->(.*?)<!--L:vorn-->/s)[1]; crew.forEach((c, i) => { c.y -= i % 2 ? -7 : 0; c.x -= i === 2 ? 5 : 0; });
   const css = html.match(/@font-face\{.*?\}/s)[0].replace(/url\("(.*?)"\)/, (_, f) => `url("data:font/ttf;base64,${readFileSync(f).toString('base64')}")`);
   const body = html.match(/<svg[^>]*>(.*)<\/svg>/s)[1], [open, ...rest] = body.split(/(?=<!--L:\w+-->)/), out = {};
