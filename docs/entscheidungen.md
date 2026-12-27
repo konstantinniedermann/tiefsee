@@ -17,3 +17,5 @@ Was Session 4 selbst entschieden hat, mit Begründung. Freigegebene Vorgaben ste
 | Ein Raum je Server | Ein Server führt genau ein Spiel | Es steht ein Fernseher im Wohnzimmer |
 | Eigene Klänge | Landen in `ton/eigen/`, das Git nicht kennt. Platzhalter liegen in `ton/klang/` | So gelangt keine Aufnahme aus Versehen ins öffentliche Repo |
 | Platzhalterklänge | Berechnet aus Sinus und Rauschen, ohne fremde Quellen | Keine Rechtefragen |
+| Zweiter Bildschirm | Eine zweite Fernsehseite übernimmt nur nach einem Klick | Sonst verdrängt ein versehentlich geöffneter Tab das laufende Spiel |
+| Sichern | Ein Leuchtfeuer sichert erst, wenn kein Auftrag läuft | Ein halb gesicherter Auftrag war nach dem Zurücksetzen unlösbar |

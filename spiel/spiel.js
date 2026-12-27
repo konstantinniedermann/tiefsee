@@ -180,10 +180,15 @@ const GESICHERT = [
 export function sichere(G) {
   const k = {};
   for (const n of GESICHERT) k[n] = structuredClone(G[n]);
+  // Was eine laufende Lage hingelegt hat, legt sie nach dem Zurücksetzen neu hin
+  const eigen = new Set();
   k.lagen.forEach((L) => {
-    if (L.z === 'laeuft') L.z = 'wartet';
+    if (L.z !== 'laeuft') return;
+    for (const id of [L.id, L.wesen, ...(L.kisten ?? []), ...(L.ranken ?? [])]) eigen.add(id);
+    L.z = 'wartet';
   });
-  k.wesen = k.wesen.filter((w) => w.zust === 'schlaf' || w.typ === 'qualle');
+  k.funde = k.funde.filter((f) => !eigen.has(f.id));
+  k.wesen = k.wesen.filter((w) => !eigen.has(w.id) && (w.zust === 'schlaf' || w.typ === 'qualle'));
   k.boot.vx = k.boot.vy = 0;
   G.sicherung = k;
   G.scheitern = 0;
@@ -258,7 +263,7 @@ function schrittLevel(G, dt) {
   if (st.d < 760 && st.s > G.s) G.s = st.s;
   hilfeAmWeg(G, dt);
   for (const k of karte.D.feuer) {
-    if (G.feuer.includes(k) || G.gefahr || G.s < karte.stelle(k) - 450) continue;
+    if (G.feuer.includes(k) || G.gefahr || G.auftrag || G.s < karte.stelle(k) - 450) continue;
     G.feuer.push(k);
     G.huelle = Math.min(1, G.huelle + W.feuer.heilen);
     flicke(G);
@@ -282,6 +287,8 @@ const da = (G) => anwesend(G).length;
 function schrittAufstieg(G, dt) {
   const a = G.aufstieg;
   a.t -= dt;
+  // Fällt jemand aus, müssen die anderen nicht für zwei pumpen
+  a.noetig = Math.min(a.noetig, Math.max(1, da(G)) * W.aufstieg.zuegeJePerson);
   G.boot.vx *= 0.95;
   G.boot.vy *= 0.95;
   if (a.zuege >= a.noetig) {
@@ -456,7 +463,12 @@ export function entferne(G, id) {
 export function handle(G, id, m) {
   const f = G.figuren[id];
   if (!f?.da || !m || typeof m !== 'object') return;
-  if (m.a === 'los' && G.phase === 'warten') return starte(G);
+  if (m.a === 'los' && G.phase === 'warten') {
+    // Wartet eine gesicherte Reise, geht «Los!» dort weiter, statt sie zu überschreiben
+    if (G.gemerkt) G.weiter = true;
+    else starte(G);
+    return;
+  }
   if (m.a === 'platz') return void wechsle(G, f, m.p);
   if (m.a === 'tausch') return tauscheJa(G, f, m.ja === true);
   if (m.a === 'gelernt' && typeof m.k === 'string' && m.k.length < 12) {
@@ -544,3 +556,22 @@ export function setzeBots(G, n) {
   }
 }
 export { AUSBAUTEN, anwesend, besetzt, figuren, zwischen };
+
+/** Neue Reise mit derselben Crew */
+export function neueRunde(alt, { saat, reise = null }) {
+  const G = neuesSpiel({ saat, reise });
+  for (const f of figuren(alt))
+    G.figuren[f.id] = {
+      ...f,
+      platz: null,
+      lauf: null,
+      job: null,
+      anfrage: null,
+      letzter: null,
+      stimme: null,
+      bereit: false,
+      schlaf: false,
+      muede: { maschine: 0, steuer: 0, licht: 0, arm: 0 },
+    };
+  return G;
+}

@@ -251,9 +251,12 @@ export function hafen(g, G, t) {
   vordergrund(g);
   text(g, 'Im Hafen', 60, 118, 100, { rand: 18, mitte: 'left' });
   leistungen(g, G.statistik, 20, 210);
-  fuell(g, schild(40, 965, 560, 88), F.tiefe[2]);
-  text(g, 'Crew-Code', 70, 1026, 48, { mitte: 'left', farbe: F.gold });
-  text(g, h.code, 570, 1030, 66, { mitte: 'right' });
+  // Erst nach der Wahl, sonst fehlt der neue Ausbau im Code
+  if (h.zustand === 'bereit') {
+    fuell(g, schild(40, 965, 560, 88), F.tiefe[2]);
+    text(g, 'Crew-Code', 70, 1026, 48, { mitte: 'left', farbe: F.gold });
+    text(g, h.code, 570, 1030, 66, { mitte: 'right' });
+  }
   tafel(g);
   text(g, h.zustand === 'bereit' ? 'Weiter?' : h.runde === 2 ? 'Und noch einer!' : 'Was wächst?', 1644, 140, 66, {
     farbe: F.gold,

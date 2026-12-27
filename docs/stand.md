@@ -1,15 +1,16 @@
 # Stand
 
-**Sessions 1 (Definition), 2 (Look) und 3 (Klärung) sind abgeschlossen, 27.12.2026.** Session 4
-(Entwicklung) läuft auf dem Branch `spiel`.
+**Sessions 1 (Definition), 2 (Look), 3 (Klärung) und 4 (Entwicklung) sind abgeschlossen, 27.12.2026.** Das ganze Spiel liegt auf
+dem Branch `spiel`. Offen sind der Test des Nutzers und seine Freigabe für `main`.
 
 ## Was vorliegt
 
 | Datei | Inhalt |
 |---|---|
-| `docs/plan.md` | **Einstieg für Session 4:** Entscheide, Grenzen, Aufbau, Etappen, Abnahme |
+| `docs/plan.md` | Entscheide, Grenzen, Aufbau, Etappen, Abnahme |
 | `docs/spec.md`, `docs/stil.md`, `docs/audio.md` | Was gebaut wird, vom Nutzer freigegeben |
 | `docs/techniktest-ergebnisse.md` | Messwerte zu Verzögerung und Zeichenleistung |
+| `README.md`, `docs/entscheidungen.md` | Starten, Aufbau, Entscheide aus der Entwicklung |
 | `docs/startprompt.md` | Ursprünglicher Auftrag. Wo er abweicht, gilt der Plan |
 | `package.json` | Freigegebene Pakete, installiert und geprüft |
 | `stilproben/`, `techniktest/` | Wegwerfcode, kein Grundstein. Krake mit zwei und drei Decks: `stilproben/bauch.mjs` |
@@ -26,7 +27,13 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 | 4 | Vier Levels, Hafen, Ausbauten, Speichern | fertig, `test/levels.test.js` |
 | 5 | Grafik | fertig, Bilder gegen `stil.md` geprüft, rund 1 ms je Bild in WebKit |
 | 6 | Ton | fertig mit Platzhaltern, `test/ton.test.js` |
-| 7 | Feinschliff | offen |
+| 7 | Feinschliff | fertig, ganze Reise am Stück in Chromium und WebKit, Prüfung durch `merge-reviewer` eingearbeitet |
+
+## Bekannte Abweichungen
+
+- Ein Level dauert mit Computer-Mitspielern 7 bis 11 Minuten, das Ziel sind 8 bis 10. Menschen dürften länger brauchen.
+- Alle Klänge sind berechnete Platzhalter und von niemandem angehört.
+- Die Zeichenzeit ist auf dem Mac mini gemessen, nicht am Gerät, das später am Fernseher hängt.
 
 ## Was nur der Nutzer prüfen kann
 
@@ -44,25 +51,7 @@ Die Klänge erzeugt der Nutzer ohne Zeitdruck nach `docs/audio.md` und legt sie 
 Vampirkrake, Anglerfisch und Manta als Gefährte mit eigener Stärke. Die Umfrageseite zum Stil ist noch öffentlich und kann weg,
 sobald er das will (Repo `tiefsee-stilvergleich`). Blender in `.werkzeuge/` (0,9 GB, nicht in Git) wird nicht mehr gebraucht.
 
-## Prompt für die nächste Session
+## Nächster Schritt
 
-```
-Session 4 (Entwicklung) des Tiefsee-Spiels. Lies docs/stand.md und docs/plan.md, danach docs/spec.md, docs/stil.md und
-docs/audio.md vollständig. Der Plan gilt vor allen anderen Dokumenten.
-
-Baue das ganze Spiel in den sieben Etappen des Plans, ohne Halt und ohne Rückfragen. Ich bin nicht erreichbar. Spec, Stil und
-Plan sind das freigegebene Design: kein Brainstorming, kein Warten auf Freigaben, auch wenn ein Skill das verlangt.
-
-Arbeite auf dem Branch spiel. Was offen ist, entscheidest du selbst und hältst es in docs/entscheidungen.md fest. Halte die
-Grenzen aus Abschnitt 2 des Plans ein.
-
-Teste schlank: Spielbar und ohne Fehler genügt, Stichproben statt aller Kombinationen. Besteht eine Prüfung nach drei
-ernsthaften Anläufen nicht, notiere den Mangel und arbeite weiter.
-
-Wichtig sind mir eine Einführung, mit der neue Spielende schnell verstehen, was zu tun ist, und Computer-Mitspieler, damit
-ich allein testen kann.
-
-Nach jeder Etappe: Commit, docs/stand.md nachführen, Branch spiel hochladen. Steht in docs/stand.md schon eine begonnene
-Etappe, mach dort weiter. Am Ende: Bericht nach Abschnitt 11 des Plans, mit einer Anleitung für meinen Test in höchstens
-5 Minuten.
-```
+Der Nutzer testet Level 1 allein und nennt, was unklar, zu klein, zu träge oder langweilig war. Danach Korrekturen auf `spiel`,
+dann nach seiner Freigabe der Weg nach `main`.

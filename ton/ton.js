@@ -156,7 +156,12 @@ export class Ton {
   ereignis(e) {
     if (e.typ === 'grossruf' && e.x === undefined) return this.spiele('wesen-gross', 0.6, 1.1);
     const name = EREIGNIS[e.typ];
-    if (name) this.spiele(name, e.typ === 'bums' ? 0.5 : e.typ === 'kabel' ? 0.45 : e.typ === 'panzer' ? 0.7 : 1, e.typ === 'panzer' ? 1.3 : 1);
+    if (name)
+      this.spiele(
+        name,
+        e.typ === 'bums' ? 0.5 : e.typ === 'kabel' ? 0.45 : e.typ === 'panzer' ? 0.7 : 1,
+        e.typ === 'panzer' ? 1.3 : 1,
+      );
   }
   lage(G, dt) {
     if (!this.c) return;

@@ -105,6 +105,10 @@ export async function starteServer({
       const bereich = /^bytes=(\d+)-(\d*)$/.exec(String(req.headers.range ?? ''));
       if (bereich && Number(bereich[1]) < inhalt.length) {
         const von = Number(bereich[1]);
+        if (bereich[2] && Number(bereich[2]) < von) {
+          res.writeHead(416, { 'content-range': `bytes */${inhalt.length}` });
+          return res.end();
+        }
         const bis = Math.min(bereich[2] ? Number(bereich[2]) : inhalt.length - 1, inhalt.length - 1);
         res.writeHead(206, {
           'content-type': ARTEN[path.extname(datei)],
@@ -122,13 +126,22 @@ export async function starteServer({
 
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
   wss.on('connection', (ws, req) => {
+    // Nur die eigenen Seiten dürfen mitreden, nicht irgendeine Webseite im selben Browser
+    const herkunft = req.headers.origin;
+    if (herkunft && herkunft.replace(/^https?:\/\//, '') !== req.headers.host) return ws.close(4003, 'Fremde Herkunft');
     const q = new URL(req.url ?? '/', 'http://x').searchParams;
     ws.on('error', () => {});
     /** @type {any} */ (ws).lebt = true;
     ws.on('pong', () => {
       /** @type {any} */ (ws).lebt = true;
     });
-    if (q.get('rolle') === 'fernseher') return alsFernseher(ws);
+    if (q.get('rolle') === 'fernseher') {
+      if (fernseher?.readyState === 1 && !q.has('neu')) {
+        sende(ws, { t: 'besetzt' });
+        return ws.close(4003, 'besetzt');
+      }
+      return alsFernseher(ws);
+    }
     const kennung = q.get('kennung') ?? '';
     if (kennung.length < 8 || kennung.length > 80) return ws.close(4000, 'Kennung fehlt');
     if ((q.get('raum') ?? '').toUpperCase() !== code) return ws.close(4001, 'Falscher Raumcode');

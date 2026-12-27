@@ -131,7 +131,10 @@ function zeigeBeitritt(grund = '') {
   zustand = 'beitritt';
   $('beitritt').hidden = false;
   $('raum').hidden = !!raum;
-  if (grund) $('raum').placeholder = grund;
+  if (grund) {
+    $('raum').value = '';
+    $('raum').placeholder = grund;
+  }
   if (!$('name').value) $('name').value = merk('name') ?? '';
   const weg = v.huete ?? [];
   if (hut < 0 || weg.includes(hut)) hut = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find((h) => !weg.includes(h)) ?? 0;
@@ -160,7 +163,10 @@ $('beitritt').onsubmit = (e) => {
   wachhalten();
   if (!raum) {
     raum = $('raum').value.trim().toUpperCase();
-    if (raum.length !== 4) return $('raum').focus();
+    if (raum.length !== 4) {
+      raum = '';
+      return $('raum').focus();
+    }
   }
   merk('name', $('name').value.trim());
   merk('hut', String(hut));
@@ -308,7 +314,11 @@ function spiel(H, jetzt) {
     const y = (o.oben + o.unten) / 2 + 84;
     figur(g, v.ich.hut, { x: 195, y, s: 1.45, geht: v.laeuft ? o.t : 0, arm: 0.5 });
     if (v.phase === 'warten')
-      bl.knopf('los', 85, o.unten + 2, 220, 74, { wort: 'Los!', px: 44, tu: { tipp: () => sende({ a: 'los' }) } });
+      bl.knopf('los', 85, o.unten + 2, 220, 74, {
+        wort: v.weiter ? 'Weiter!' : 'Los!',
+        px: 44,
+        tu: { tipp: () => sende({ a: 'los' }) },
+      });
   }
 }
 /** Beim ersten Besuch macht eine Hand die Bewegung vor. Sie geht weg, sobald es einmal gelungen ist. */
@@ -444,10 +454,10 @@ function hafen(H) {
 }
 
 const HILFE = {
-  steuer: ['Dreh das Rad, schieb die Tiefe', 'Nur du siehst Ziel und Strömung', 'Frag das Licht, wo frei ist'],
-  licht: ['Ping zeigt Wände, Zieh das Licht', 'Nur du siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
-  maschine: ['Kurble und verteile den Strom', 'Nur du siehst Strom und Lärm', 'Frag, wer Strom braucht'],
-  arm: ['Greif Türkises, Stoss vertreibt', 'Nur du siehst die Munition', 'Du brauchst Licht auf dem Ziel'],
+  steuer: ['Dreh das Rad, schieb die Tiefe', 'Siehst Ziel und Strömung', 'Frag das Licht, wo frei ist'],
+  licht: ['Ping zeigt Wände, Zieh das Licht', 'Siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
+  maschine: ['Kurble und verteile den Strom', 'Siehst Strom und Lärm', 'Frag, wer Strom braucht'],
+  arm: ['Greif Türkises, Stoss vertreibt', 'Siehst die Munition', 'Du brauchst Licht auf dem Ziel'],
   sonst: ['Tippe unten auf einen Platz', 'Runde Knöpfe sind kleine Aufgaben', 'Müde? Wechsle den Platz'],
 };
 function hilfekarte(H) {

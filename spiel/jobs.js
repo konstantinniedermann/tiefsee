@@ -45,7 +45,18 @@ export function schrittJobs(G, karte, dt) {
   an('funk', G.zeit > G.pause.funk && (gross || ruhig) && !G.lehre);
   for (const f of figuren(G)) {
     const j = f.job;
-    if (!j || f.lauf) continue;
+    if (!j || f.lauf || !f.platz) continue;
+    // Gibt es an diesem Platz wieder etwas zu tun, beginnt die Aufgabe von vorn. Ist sie weg, ist man fertig.
+    const offen = j.typ === 'leck' ? !!G.lecks[f.platz.at(-1)] : !!J[f.platz];
+    if (j.fertig) {
+      j.ruhe = (j.ruhe ?? 0) + dt;
+      if (offen && j.ruhe > 1.5) f.job = { typ: j.typ, n: 0 };
+      continue;
+    }
+    if (!offen && j.typ === 'leck') {
+      j.fertig = true;
+      continue;
+    }
     if (j.typ === 'kueche' && !j.rezept) Object.assign(j, { rezept: rezept(G), n: 0 });
     if (j.typ === 'funk' && !j.ziel) Object.assign(j, { ziel: rezept(G).map((v) => v + 1), n: 0, zeiger: 0, da: 0 });
     if (j.typ === 'laden' && j.n === undefined) j.n = 0;

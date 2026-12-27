@@ -134,7 +134,7 @@ function steuer(bl, i, o) {
     });
   }
   // Kompass: Ziel golden, Strömung hellblau, eigene Fahrt cremeweiss
-  const kx = i.darfRuder ? cx : 120;
+  const kx = i.darfRuder ? cx : 112;
   const kr = i.darfRuder ? R * 0.52 : 78;
   kreis(g, kx, cy, kr + 7, K);
   kreis(g, kx, cy, kr, F.tiefe[1]);
@@ -156,7 +156,7 @@ function steuer(bl, i, o) {
     i.art === 'auftrag' ? F.greif : F.creme,
   );
   if (i.darfTiefe) {
-    const x = beide ? 330 : 270;
+    const x = beide ? 330 : 292;
     const b = beide ? 62 : 96;
     const h = Math.min(125, (unten - oben) / 2 - 12);
     fuell(g, schild(x - b / 2 - 8, cy - h - 8, b + 16, 2 * h + 16, 4), K);
@@ -207,7 +207,7 @@ function steuer(bl, i, o) {
       k: 'tiefe',
       an: i.darfTiefe,
       satz: 'Schieb: rauf und runter',
-      weg: (u) => [beide ? 330 : 270, cy + Math.sin(u * TAU) * 60],
+      weg: (u) => [beide ? 330 : 292, cy + Math.sin(u * TAU) * 60],
     },
   ];
 }

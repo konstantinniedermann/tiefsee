@@ -3,7 +3,7 @@ import { BotCrew } from '../bots/bot.js';
 import { AUSBAUTEN, liesCode } from '../spiel/ausbau.js';
 import { leckAuf } from '../spiel/jobs.js';
 import { LEVELS } from '../spiel/levels/alle.js';
-import { karteVon, neuesSpiel, oeffneHafen, schritt, setzeBots, setzeLevel, sichere, starte } from '../spiel/spiel.js';
+import { karteVon, neueRunde, neuesSpiel, oeffneHafen, schritt, setzeBots, setzeLevel, sichere, starte } from '../spiel/spiel.js';
 import { SCHRITT } from '../spiel/werte.js';
 import { rufeRammer } from '../spiel/wesen.js';
 import { Ton } from '../ton/ton.js';
@@ -68,6 +68,8 @@ function setzeFort() {
   gemerkt = null;
   if (!s) return;
   delete s.wann;
+  delete s.gemerkt;
+  delete s.weiter;
   if (s.phase === 'level') {
     Object.assign(s, structuredClone(s.sicherung), {
       aufstieg: null,
@@ -84,29 +86,21 @@ function setzeFort() {
   setzeSpiel(s);
 }
 function neueReise(reise = null) {
-  const alte = Object.values(G.figuren);
-  const neu = neuesSpiel({ saat: saat(), reise });
-  for (const f of alte)
-    neu.figuren[f.id] = {
-      ...f,
-      platz: null,
-      lauf: null,
-      letzter: null,
-      stimme: null,
-      bereit: false,
-      schlaf: false,
-      muede: { maschine: 0, steuer: 0, licht: 0, arm: 0 },
-    };
   localStorage.removeItem(MERK);
   gemerkt = null;
-  setzeSpiel(neu);
+  setzeSpiel(neueRunde(G, { saat: saat(), reise }));
 }
 
 /* ---------- Verbindung ---------- */
-function verbinde() {
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?rolle=fernseher`);
+let besetzt = 0;
+let puls = Date.now();
+function verbinde(neu = false) {
+  ws = new WebSocket(
+    `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?rolle=fernseher${neu ? '&neu=1' : ''}`,
+  );
+  const dieser = ws;
+  puls = Date.now();
   ws.onopen = () => {
-    getrennt = false;
     leitung.da.clear();
     leitung.bekannt.clear();
     fetch('/info')
@@ -117,16 +111,34 @@ function verbinde() {
       });
   };
   ws.onmessage = (e) => {
+    puls = Date.now();
     const m = JSON.parse(e.data);
+    if (m.t === 'besetzt') {
+      besetzt++;
+      return;
+    }
+    getrennt = false;
+    besetzt = 0;
     if (m.t === 'ersetzt') ersetzt = true;
     else leitung.empfange(m);
   };
   ws.onclose = () => {
+    if (ws !== dieser) return;
     getrennt = true;
     for (const id of [...leitung.da]) leitung.empfange({ t: 'weg', id });
     if (!ersetzt) setTimeout(verbinde, 1000);
   };
 }
+// Schlief der Laptop, merkt der Browser den Abbruch oft nicht selbst
+setInterval(() => {
+  if (ersetzt || !ws || ws.readyState !== 1 || Date.now() - puls < 9000) return;
+  const alt = ws;
+  ws = null;
+  alt.close();
+  getrennt = true;
+  for (const id of [...leitung.da]) leitung.empfange({ t: 'weg', id });
+  verbinde();
+}, 1500);
 
 /* ---------- Takt ---------- */
 let vorher = performance.now();
@@ -139,7 +151,9 @@ function runde(jetzt) {
   requestAnimationFrame(runde);
   const dt = Math.max(0, Math.min(0.25, (jetzt - vorher) / 1000));
   vorher = jetzt;
-  if (ersetzt) return hinweis('Das Spiel läuft auf einem anderen Bildschirm');
+  if (ersetzt || besetzt > 2) return hinweis('Läuft auf einem anderen Bildschirm. Klick holt es hierher');
+  G.gemerkt = !!gemerkt && G.phase === 'warten';
+  if (G.weiter) setzeFort();
   rest += dt * raffer;
   zeit += dt;
   while (rest >= SCHRITT) {
@@ -237,6 +251,12 @@ function leiste() {
 const anzahlBots = () => Object.values(G.figuren).filter((f) => f.bot).length;
 document.addEventListener('click', (e) => {
   ton.start();
+  if (ersetzt || besetzt > 2) {
+    // Den Stand des anderen Bildschirms kennt dieser nicht: Es geht beim letzten hier gesicherten weiter
+    ersetzt = false;
+    besetzt = 0;
+    return verbinde(true);
+  }
   const b = /** @type {HTMLElement} */ (e.target).closest('button');
   if (b?.dataset.b) setzeBots(G, anzahlBots() + Number(b.dataset.b));
 });

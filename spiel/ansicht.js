@@ -243,6 +243,7 @@ export function ansicht(G, id) {
     crew: n,
     helfer: aufteilung(G.stufe)[1],
     klar: !!G.klar,
+    weiter: !!G.gemerkt,
   };
   if (G.phase === 'level') {
     if (G.aufstieg) v.aufstieg = { t: Math.ceil(G.aufstieg.t), n: rund(Math.min(1, G.aufstieg.zuege / G.aufstieg.noetig), 2) };
