@@ -1,4 +1,4 @@
-# Spezifikation «Alle an Bord» (Arbeitstitel)
+# Spezifikation «Tiefsee» (Arbeitstitel)
 
 Status: vom Nutzer freigegeben am 27.12.2026. Vorläufig, bis der Techniktest mit echten Leuten ausgewertet ist
 (Session 3).
@@ -57,7 +57,8 @@ vorher an [S], mit Ton und Bild. Keine Aufgabe verlangt, beide Bildschirme gleic
 ### Sicht und Bewegung
 
 - **Seitenansicht mit freier Fahrt [N]:** Das Boot ist im Querschnitt zu sehen, die Figuren laufen darin. Es fährt träge
-  in alle Richtungen, auch zurück. Es dreht sich nicht um die eigene Achse, sondern wendet nur nach links oder rechts.
+  in alle Richtungen, auch zurück. Das Boot ist eine von vorne gezeichnete Krake. Sie wendet nie, der Innenraum bleibt
+  aufrecht, Arme, Blick und Laterne zeigen die Richtung (Session 2, siehe `docs/stil.md`).
 - **Steuern:** Das Ruder gibt Schub nach links oder rechts, der Tiefenschieber nach oben oder unten.
 - **Karte:** Höhlen und Gassen mit einem klaren Hauptweg, kurzen Abstechern und höchstens zwei Abzweigungen zugleich.
   Verirren verhindern der Hafenklang aus der Zielrichtung und ein Zielpfeil am Steuer.
@@ -317,6 +318,5 @@ Ausbauten.
 
 ## 14. Offen, mit Zeitpunkt
 
-- Stil, Aussehen der Figuren und des Boots, Name des Spiels: Session 2.
 - Verbindungsweg, Budgets für Bildzeit, Lichter, Teilchen und Ladegrösse, Repo und Veröffentlichung: Session 3.
 - Frei für die Entwicklung: genaue Karten, Werte mit [S], Gestaltung der Extrajobs, Verhalten der Wesen im Einzelnen.
