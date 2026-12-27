@@ -21,7 +21,7 @@ export function setupDiag(link) {
   const clock = returnClock();
   let seen = Date.now(), awakeFrom = null, awakeKind = '', first = true;
   let n = 0, want = 0, sent = 0, values = [], late, measured = () => {}, returned = () => {};
-  const next = () => { clearTimeout(late); late = setTimeout(next, 3000); sent = performance.now(); if (!link.send({ t: 'ping', n: ++n })) { clearTimeout(late); want = 0; $('latOut').textContent = 'Keine Verbindung, bitte nochmals.'; } };
+  const next = () => { clearTimeout(late); late = setTimeout(next, 3000); sent = performance.now(); if (!link.send({ t: 'ping', n: ++n })) { clearTimeout(late); late = setTimeout(next, 500); $('latOut').textContent = 'Warte auf Verbindung …'; } };
   let pause = 150;
   const latency = (gap = 150) => new Promise((done) => {
     pause = gap;

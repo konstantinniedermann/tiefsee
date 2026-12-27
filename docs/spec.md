@@ -275,7 +275,7 @@ Ausbauten und Material direkt enthält. Er stellt den Stand auf jedem Gastgeber 
 | WebRTC | Kaum laufende Nachrichten | Unsicher auf Safari, braucht trotzdem einen Vermittler |
 
 **Entscheid [N]:** auf Session 3 vertagt, zwischen Cloudflare gratis und Programm auf dem Laptop. WebRTC scheidet vorerst
-aus. Der Techniktest läuft auf dem Laptop, ohne Konto und Kosten.
+aus. Der Techniktest läuft als Programm im eigenen WLAN, ohne Konto und Kosten.
 
 ## 11. Techniktest
 
@@ -286,7 +286,7 @@ mit Wechseln und Müdigkeit.
 |---|---|---|
 | Tippen bis Fernsehbild, HDMI | meist unter 150 ms, fast immer unter 250 ms | Steuerung träger auslegen, mehr Vorankündigung |
 | Dasselbe über AirPlay | fast immer unter 250 ms | AirPlay nicht unterstützen |
-| Licht direkt gegen träge, im Blindvergleich | träge: Verzögerung nicht bemerkt, nicht schlechter bewertet | Trägheit anpassen oder auch beim Licht erst bestätigen |
+| Träges Licht mit seltenen und häufigen Daten, im Blindvergleich | Verzögerung bei mindestens einer Variante nicht bemerkt | Trägheit anpassen oder auch beim Licht erst bestätigen |
 | Sperren, App wechseln, WLAN verlieren | nach Rückkehr in 5 Sekunden wieder dabei, 10 von 10 Mal | Wiedereinstieg überarbeiten, erneut testen |
 | Bildschirm bleibt 10 Minuten wach, ohne HTTPS | auf allen getesteten Handys | Spricht für Cloudflare |
 | 10 Verbindungen, fehlende simuliert | 10 Minuten ohne Abbruch, Sendebudget eingehalten | Weniger senden |

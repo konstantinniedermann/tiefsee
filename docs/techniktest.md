@@ -86,7 +86,7 @@ Stationen ohne Erklärung? Schauen alle nur aufs Handy?
 |---|---|---|
 | Verzögerung HDMI, Leitung plus Bild | meist unter 150 ms, fast immer unter 250 ms | Protokoll |
 | Verzögerung AirPlay, Leitung plus Bild | fast immer unter 250 ms | Protokoll |
-| Träges Licht | Verzögerung nicht bemerkt und nicht schlechter als direkt | Protokoll |
+| Träges Licht | Verzögerung bei mindestens einer Variante nicht bemerkt | Protokoll |
 | Wach ohne Hilfe oder mit Video | 10 Minuten | Protokoll |
 | Rückkehr | jedes Mal, höchstens 5 Sekunden | Protokoll |
 | Testbild AirPlay | Kanten sauber, Verläufe ohne störende Streifen | du |

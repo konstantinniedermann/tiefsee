@@ -33,6 +33,10 @@
 ihm deshalb die Wahl vor. Empfehlung: Session 4 zweiteilen, zuerst ein spielbares Level mit Inhalt, dann ein Abend mit
 Leuten, danach der autonome Rest.
 
+**Zum Licht:** Träge war im Test besser als direkt, die Verzögerung aber noch «etwas» bemerkbar. Session 3 entscheidet, wie oft
+Handys beim Ziehen senden. Häufiger wirkt flüssiger, sprengt aber eher die Gratisgrenze von Cloudflare und spricht dann für
+das Programm auf dem Laptop.
+
 ## Was Claude selbst prüfen kann
 
 - Spielbarkeit mit 2 bis 10 simulierten Personen, Leerlauf, Rundendauer, Kommen und Gehen.

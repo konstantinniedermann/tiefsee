@@ -11,7 +11,10 @@ link = connect('role=host', {
   // Nach einer Lücke meldet der Server alle Verbundenen neu, der Rest gilt als weg.
   onOpen: () => { linked = true; Object.keys(ses.sim.players).forEach((id) => ses.onMessage({ t: 'leave', id })); },
   onDown: () => { linked = false; },
-  onMessage: (m) => { if (m.t === 'replaced') { link.stop(); linked = false; banner = ['Fernseher läuft in einem anderen Fenster', Infinity]; } else if (m.t === 'in' && m.d?.test) handleTest(m.id, m.d); else ses.onMessage(m); },
+  onMessage: (m) => {
+    // Ist das testende Handy weg, gibt der Fernseher das Testbild wieder frei.
+    if (m.t === 'leave' && testing?.id === m.id) testing = null;
+    if (m.t === 'replaced') { link.stop(); linked = false; banner = ['Fernseher läuft in einem anderen Fenster', Infinity]; } else if (m.t === 'in' && m.d?.test) handleTest(m.id, m.d); else ses.onMessage(m); },
 });
 
 function beep(freq, len, type = 'sine') {
@@ -26,7 +29,7 @@ function beep(freq, len, type = 'sine') {
 const report = (grund) => link.send({ t: 'log', d: { was: 'runde', grund, ...ses.metrics.result(ses.sim) } });
 const ACTIONS = {
   start() { if (testing) return; ses.hold = false; if (ses.sim.phase === 'lobby') ses.start(); else if (ses.sim.phase === 'done') ses.restart(); },
-  again() { ses.hold = false; if (ses.sim.phase === 'play') report('neustart'); ses.restart(); },
+  again() { testing = null; ses.hold = false; if (ses.sim.phase === 'play') report('neustart'); ses.restart(); },
   full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); },
   end() { if (ses.sim.phase === 'play') report('beendet'); link.send({ t: 'log', d: { was: 'beendet' } }); testing = null; linked = false; link.stop(); hum(0); $('ended').hidden = false; },
   resume() { $('ended').hidden = true; link.open(); },
