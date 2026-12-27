@@ -201,3 +201,12 @@ test('ohne verbundene Person pausiert die Runde', () => {
   run(s, 10);
   assert.equal(s.time, t);
 });
+
+test('wer angekommen gemeldet wird, hat auch seine Station', () => {
+  const s = calm(crew(4));
+  for (let i = 0; i < 250; i++) {
+    step(s, 0.01);
+    const v = viewFor(s, 'p1');
+    assert.equal(v.me === null, v.walk > 0, `bei ${s.time}`);
+  }
+});

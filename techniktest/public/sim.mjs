@@ -26,7 +26,7 @@ export function createSim({ seed = 1 } = {}) {
     segs: [gate(50), gate(95), { x0: 140, x1: 165, gaps: branch }, { x0: 165, x1: 171, gaps: [branch[open]] }, gate(225)],
     creatures: [
       { id: 'c1', x: 118, y: 9, state: 'asleep', noise: 0 },
-      { id: 'c2', x: 200, y: 20, state: 'asleep', noise: 0, big: true },
+      { id: 'c2', x: 200, y: 20, state: 'asleep', noise: 0, big: true, hp: 3 },
       { id: 'c3', x: 255, y: 30, state: 'asleep', noise: 0 },
     ],
     events: [],
@@ -142,7 +142,7 @@ function fire(s, e) {
   s.shots++;
   s.events.push('fire');
   const hit = s.creatures.find((c) => c.state === 'awake' && isLit(s, c) && aimed(s, c, e));
-  if (hit) { hit.state = 'fled'; s.events.push('hit'); }
+  if (hit) { hit.hp = (hit.hp ?? 1) - 1; if (hit.hp <= 0) hit.state = 'fled'; s.events.push('hit'); }
 }
 
 function grab(s, e) {
@@ -170,12 +170,12 @@ function moveBoat(s, dt) {
   const pilot = bestEff(s, 'steer');
   const tx = pilot ? b.tx * pilot : clamp(b.tx, -0.4, 0.4);
   const ty = pilot ? b.ty * pilot : 0;
-  const max = (1.2 + (s.plugs.includes('drive') ? 1.6 * s.power : 0)) * (1 - 0.12 * s.leaks);
+  const max = (0.85 + (s.plugs.includes('drive') ? 1.1 * s.power : 0)) * (1 - 0.12 * s.leaks);
   const k = 1 - Math.exp(-dt / 1.2);
   b.vx += (tx * max - b.vx) * k;
   b.vy += (ty * max - b.vy) * k;
   const bump = (v) => {
-    if (Math.abs(v) > 1.3 && s.time >= s.bumpReady) { damage(s, 6); s.bumpReady = s.time + 3; }
+    if (Math.abs(v) > 0.9 && s.time >= s.bumpReady) { damage(s, 6); s.bumpReady = s.time + 3; }
   };
   if (fits(s, b.x + b.vx * dt, b.y)) b.x += b.vx * dt; else { bump(b.vx); b.vx = 0; }
   if (fits(s, b.x, b.y + b.vy * dt)) b.y += b.vy * dt; else { bump(b.vy); b.vy = 0; }
@@ -250,7 +250,7 @@ export function viewFor(s, id) {
   const p = s.players[id];
   if (!p) return null;
   const v = {
-    id, n: p.n, phase: s.phase, station: p.station, walk: r1(p.walk), asleep: p.asleep, wakes: p.wakes,
+    id, n: p.n, phase: s.phase, station: p.station, walk: Math.ceil(p.walk * 10) / 10, asleep: p.asleep, wakes: p.wakes,
     eff: Math.round(effOf(p) * 100) / 100, danger: s.danger, hull: Math.round(s.hull), leaks: s.leaks, seats: seats(s),
     ask: p.ask ? { id: p.ask.id, n: s.players[p.ask.id]?.n } : null,
     crew: list(s).filter((o) => o.station).map((o) => ({ id: o.id, n: o.n, st: o.station, z: o.asleep, on: o.connected })),
