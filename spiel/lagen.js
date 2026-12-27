@@ -1,0 +1,393 @@
+// Lagen: was auf dem Weg geschieht. Die Levels beschreiben sie als Daten, hier steht, wie jede Art abläuft.
+import { beleuchtet, entfernung, laterne, loslassen, schaden } from './boot.js';
+import { anwesend, stationVon } from './crew.js';
+import { klang, klemme, melde } from './hilfen.js';
+import { leckAuf } from './jobs.js';
+import { feindlich, neuesWesen, rufeRammer } from './wesen.js';
+
+/** Hinweis am Fernseher, der eine Station hervorhebt */
+export const LEHREN = {
+  steuer: { st: 'steuer', text: 'Steuer: Fahr aus dem Hafen!' },
+  ping: { st: 'licht', text: 'Licht: Ping! Wo ist frei?' },
+  strom: { st: 'maschine', text: 'Maschine: Kurbeln für Strom!' },
+  greifen: { st: 'arm', text: 'Arm: Zielen und greifen!' },
+  tausch: { st: null, text: 'Jemand gähnt. Wechselt Plätze!' },
+  stoss: { st: 'arm', text: 'Arm: Ziel darauf, halt Stoss!' },
+};
+const LEHRDAUER = 70;
+
+const freierPunkt = (G, karte, d) => {
+  const vor = karte.wegPunkt(G.s + 500);
+  const w0 = Math.atan2(vor.y - G.boot.y, vor.x - G.boot.x);
+  let best = null;
+  for (let i = 0; i < 12; i++) {
+    const w = w0 + (i % 2 ? 1 : -1) * i * 0.25;
+    const p = { x: G.boot.x + Math.cos(w) * d, y: G.boot.y + Math.sin(w) * d };
+    const f = Math.min(120, karte.frei(p.x, p.y)) - i * 4;
+    if (!best || f > best.f) best = { ...p, f };
+  }
+  return best;
+};
+const fund = (G, art, x, y, mehr = {}) => {
+  const f = { id: `a${++G.laufNr}`, art, x: Math.round(x), y: Math.round(y), ...mehr };
+  G.funde.push(f);
+  return f.id;
+};
+const weg = (G, id) => {
+  G.funde = G.funde.filter((f) => f.id !== id);
+  for (const a of G.arme) if (a.id === id) loslassen(G, a);
+};
+const gehalten = (G, id) => G.arme.some((a) => a.phase === 'halten' && a.id === id);
+
+/** @type {Record<string, {start: Function, schritt: Function, gefahr?: boolean, auftrag?: boolean}>} */
+export const ARTEN = {
+  lehre: {
+    start(G, L, D, karte) {
+      const m = LEHREN[D.was];
+      G.auftrag = { ...m, was: D.was };
+      L.ping = G.ping?.n ?? 0;
+      L.x = G.boot.x;
+      L.y = G.boot.y;
+      L.wechsel = G.platzwechsel;
+      if (D.was === 'strom') G.strom.druck = Math.min(G.strom.druck, 0.35);
+      if (D.was === 'greifen') {
+        const p = freierPunkt(G, karte, 520);
+        L.id = fund(G, 'material', p.x, p.y);
+      }
+      if (D.was === 'tausch') {
+        const f = anwesend(G)
+          .filter((q) => stationVon(q.platz))
+          .sort((a, b) => b.muede[stationVon(b.platz)] - a.muede[stationVon(a.platz)])[0];
+        if (f) {
+          f.muede[stationVon(f.platz)] = 135;
+          melde(G, 'gaehnen', { hut: f.hut });
+          klang(f, 'dran');
+        }
+      }
+      if (D.was === 'stoss') {
+        G.stoss.munition = 3;
+        rufeRammer(G, karte, 1, true);
+      }
+    },
+    schritt(G, L, D, karte) {
+      G.lehre = true;
+      if (D.was === 'greifen') G.schub = 0.25;
+      let ok = false;
+      if (D.was === 'steuer') ok = Math.hypot(G.boot.x - L.x, G.boot.y - L.y) > 380;
+      if (D.was === 'ping') ok = (G.ping?.n ?? 0) > L.ping && L.t > 3;
+      if (D.was === 'strom') ok = G.strom.druck > 0.8;
+      if (D.was === 'greifen') {
+        ok = G.genommen.includes(L.id);
+        const f = G.funde.find((q) => q.id === L.id);
+        if (f && entfernung(G, f.x, f.y) > 900) Object.assign(f, freierPunkt(G, karte, 480));
+      }
+      if (D.was === 'tausch') ok = G.platzwechsel > L.wechsel;
+      if (D.was === 'stoss') ok = L.t > 1 && !G.wesen.some(feindlich);
+      if (ok) melde(G, 'gelernt', { was: D.was });
+      else if (L.t < LEHRDAUER) return false;
+      if (D.was === 'stoss')
+        for (const w of G.wesen)
+          if (w.neugierig && feindlich(w))
+            Object.assign(w, { zust: 'flucht', t: 0, fluchtW: Math.atan2(w.y - G.boot.y, w.x - G.boot.x) });
+      G.auftrag = null;
+      return true;
+    },
+  },
+  rammer: {
+    gefahr: true,
+    start(G, _L, D, karte) {
+      const n = (D.anzahl ?? 1) + (G.stufe >= 8 ? 1 : 0) - (G.hilfe ? 1 : 0);
+      rufeRammer(G, karte, Math.max(1, G.stufe <= 3 ? Math.min(1, n) : n));
+      G.meldung = { text: D.text ?? 'Es ist wach!', bis: G.zeit + 4, art: 'gefahr' };
+    },
+    schritt: (G, L) => L.t > 1 && !G.wesen.some(feindlich),
+  },
+  leck: {
+    gefahr: true,
+    start(G, _L, D) {
+      melde(G, 'warnung', { art: 'leck' });
+      G.meldung = { text: D.text ?? 'Es knackt …', bis: G.zeit + 3, art: 'gefahr' };
+    },
+    schritt(G, L, D) {
+      if (L.t < 2) return false;
+      if (!L.auf) {
+        L.auf = true;
+        for (let i = 0; i < (D.n ?? 1) + (G.stufe >= 8 ? 1 : 0); i++) leckAuf(G);
+      }
+      return true;
+    },
+  },
+  text: {
+    start(G, _L, D) {
+      G.meldung = { text: D.text, bis: G.zeit + 4, art: 'ruhig' };
+    },
+    schritt: () => true,
+  },
+  holen: {
+    auftrag: true,
+    start(G, L, D, karte) {
+      const [x, y] = karte.knoten[D.bei];
+      L.id = fund(G, D.art, x + (D.dx ?? 0), y + (D.dy ?? 0));
+      G.auftrag = { st: 'arm', text: D.text, was: 'holen', x: x + (D.dx ?? 0), y: y + (D.dy ?? 0) };
+    },
+    schritt(G, L, D) {
+      if (entfernung(G, G.auftrag?.x ?? 0, G.auftrag?.y ?? 0) < 900) G.schub = 0.55;
+      if (!G.genommen.includes(L.id)) return false;
+      G.fracht = D.art;
+      G.meldung = { text: D.fertig, bis: G.zeit + 4, art: 'gut' };
+      G.auftrag = null;
+      melde(G, 'geschafft');
+      return true;
+    },
+  },
+  befreien: {
+    auftrag: true,
+    start(G, L, D, karte) {
+      const [x, y] = karte.knoten[D.bei];
+      const n = G.stufe <= 3 ? 3 : G.stufe <= 7 ? 4 : 6;
+      L.wesen = neuesWesen(G, 'gross', x + D.dx, y + D.dy, { zust: 'fest', gesamt: n }).id;
+      L.ranken = Array.from({ length: n }, (_, i) => {
+        const w = Math.PI + (i / (n - 1) - 0.5) * 2.4;
+        return fund(G, 'ranke', x + D.dx + Math.cos(w) * 330, y + D.dy + Math.sin(w) * 300, { haltbar: true });
+      });
+      L.zug = 0;
+      L.ruhe = 0;
+      G.auftrag = { st: 'licht', text: D.text, was: 'befreien', x: x + D.dx - 300, y: y + D.dy };
+      melde(G, 'grossruf', { x, y });
+    },
+    schritt(G, L, D, _karte, dt) {
+      if (entfernung(G, G.auftrag.x, G.auftrag.y) < 900) G.schub = 0.45;
+      const da = G.funde.filter((f) => L.ranken.includes(f.id));
+      if (!da.length) {
+        const w = G.wesen.find((q) => q.id === L.wesen);
+        if (w) w.zust = 'frei';
+        G.meldung = { text: D.fertig, bis: G.zeit + 5, art: 'gut' };
+        G.auftrag = null;
+        melde(G, 'grossfrei');
+        melde(G, 'geschafft');
+        return true;
+      }
+      // Die mittlere der übrigen Ranken ist an der Reihe: Ordnung wechselt je Ranke
+      const richtig = da[(da.length * 2 + 1) % da.length];
+      for (const f of da) f.richtig = f === richtig;
+      G.auftrag.fortschritt = 1 - da.length / L.ranken.length;
+      if (gehalten(G, richtig.id)) {
+        const ruhig = Math.hypot(G.boot.vx, G.boot.vy) < 90;
+        const hell = beleuchtet(G, richtig.x, richtig.y, 60);
+        L.zug += (dt / 2.4) * (ruhig ? 1 : 0.4) * (hell ? 1 : 0.35);
+        richtig.zug = klemme(L.zug, 0, 1);
+        if (L.zug >= 1) {
+          L.zug = 0;
+          weg(G, richtig.id);
+          melde(G, 'ranke', { x: richtig.x, y: richtig.y });
+        }
+      } else L.zug = Math.max(0, L.zug - dt * 0.3);
+      for (const f of da) {
+        if (f === richtig || !gehalten(G, f.id)) continue;
+        L.ruhe += dt;
+        if (L.ruhe > 0.7) {
+          L.ruhe = 0;
+          for (const a of G.arme) if (a.id === f.id) loslassen(G, a, true);
+          G.laermStoss = 0.4;
+          G.meldung = { text: 'Falsche Ranke!', bis: G.zeit + 2, art: 'gefahr' };
+          melde(G, 'grossruf', {});
+        }
+      }
+      return false;
+    },
+  },
+  bergen: {
+    auftrag: true,
+    start(G, L, D, karte) {
+      const [x, y] = karte.knoten[D.bei];
+      const n = G.stufe >= 8 ? 4 : 3;
+      L.kisten = Array.from({ length: n }, (_, i) =>
+        fund(G, 'fracht', x + D.dx + (i - (n - 1) / 2) * 190, y + D.dy + (i % 2) * 50, { haltbar: true }),
+      );
+      L.zug = {};
+      G.auftrag = { st: 'arm', text: D.text, was: 'bergen', x: x + D.dx, y: y + D.dy - 330 };
+    },
+    schritt(G, L, D, _karte, dt) {
+      if (entfernung(G, G.auftrag.x, G.auftrag.y) < 900) G.schub = 0.6;
+      const da = G.funde.filter((f) => L.kisten.includes(f.id));
+      G.auftrag.fortschritt = 1 - da.length / L.kisten.length;
+      for (const f of da) {
+        if (!gehalten(G, f.id)) continue;
+        L.zug[f.id] = (L.zug[f.id] ?? 0) + (dt / 3.2) * (beleuchtet(G, f.x, f.y, 60) ? 1 : 0.35);
+        f.zug = klemme(L.zug[f.id], 0, 1);
+        if (L.zug[f.id] >= 1) {
+          weg(G, f.id);
+          G.genommen.push(f.id);
+          melde(G, 'fund', { art: 'fracht', x: f.x, y: f.y });
+        }
+      }
+      if (da.length) return false;
+      G.fracht = 'fracht';
+      G.meldung = { text: D.fertig, bis: G.zeit + 4, art: 'gut' };
+      G.auftrag = null;
+      melde(G, 'geschafft');
+      return true;
+    },
+  },
+  flucht: {
+    gefahr: true,
+    start(G, L, D) {
+      L.front = G.s - 900;
+      G.meldung = { text: D.text, bis: G.zeit + 4, art: 'gefahr' };
+      melde(G, 'warnung', { art: 'flucht' });
+    },
+    schritt(G, L, D, karte, dt) {
+      const ende = karte.stelle(D.bis);
+      G.flucht = { front: L.front, art: D.art };
+      G.schub = D.hilfe ? 1.35 : 1.15;
+      if (L.t > 3) L.front += (G.hilfe ? 70 : 95) * dt;
+      if (L.front > G.s - 330) {
+        L.front = G.s - 1000;
+        schaden(G, 0.08, 'flucht', { x: G.boot.x - 200, y: G.boot.y - 200 });
+        leckAuf(G);
+      }
+      if (G.s < ende - 200 && L.t < 90) return false;
+      G.flucht = null;
+      G.meldung = { text: D.fertig, bis: G.zeit + 4, art: 'gut' };
+      melde(G, 'geschafft');
+      return true;
+    },
+  },
+  finale: {
+    gefahr: true,
+    auftrag: true,
+    start(G, L, D, karte) {
+      const [x, y] = karte.knoten[D.bei];
+      L.x = x + D.dx;
+      L.y = y + D.dy;
+      L.wesen = neuesWesen(G, 'riese', L.x, L.y, { zust: 'schlaf', wach: 0 }).id;
+      const paar = ['licht', 'maschine', 'steuer', 'arm'];
+      L.folge = G.stufe <= 3 ? paar : G.stufe <= 7 ? [...paar, 'ping', 'arm'] : [...paar, 'ping', 'licht', 'maschine', 'arm'];
+      L.i = 0;
+      L.n = 0;
+      L.seit = 0;
+      melde(G, 'grossruf', { x: L.x, y: L.y });
+    },
+    schritt(G, L, D, karte, dt) {
+      const w = G.wesen.find((q) => q.id === L.wesen);
+      const RUF = {
+        licht: { st: 'licht', text: 'Licht: Leuchte ihm ins Auge!' },
+        ping: { st: 'licht', text: 'Licht: Antworte mit Ping!' },
+        maschine: { st: 'maschine', text: 'Maschine: Lass das Herz rasen!' },
+        steuer: { st: 'steuer', text: 'Steuer: Schwimm in den Ring!' },
+        arm: { st: 'arm', text: 'Arm: Antworte mit Schallstoss!' },
+      };
+      if (L.i >= L.folge.length) {
+        G.auftrag = null;
+        G.halt = true;
+        L.ende = (L.ende ?? 0) + dt;
+        if (w) w.wach = Math.min(1, w.wach + dt / 5);
+        G.gold = klemme(L.ende / 7, 0, 1);
+        if (L.ende < 11) return false;
+        return true;
+      }
+      const was = L.folge[L.i];
+      if (!L.ruf) {
+        // Zwischen zwei Antworten kurz Luft holen
+        L.seit += dt;
+        if (L.seit < 2) return false;
+        L.ruf = true;
+        L.seit = 0;
+        L.n = 0;
+        L.pingN = G.ping?.n ?? 0;
+        L.stoesse = G.statistik.stoesse;
+        if (was === 'steuer') {
+          const p = [0, 1, 2, 3, 4, 5]
+            .map((i) => ({ x: L.x - 620 + (i % 3) * 260 - (i > 2 ? 200 : 0), y: L.y + (i % 2 ? 260 : -160) }))
+            .filter((q) => karte.frei(q.x, q.y) > 380);
+          p.sort((a, b) => entfernung(G, b.x, b.y) - entfernung(G, a.x, a.y));
+          L.ring = p[0] ?? { x: G.boot.x - 200, y: G.boot.y };
+        }
+        if (was === 'maschine') G.strom.druck = Math.min(G.strom.druck, 0.5);
+        if (was === 'arm') G.stoss.munition = Math.max(1, G.stoss.munition);
+        melde(G, 'grossruf', { x: L.x, y: L.y });
+      }
+      G.auftrag = {
+        ...RUF[was],
+        was: `finale-${was}`,
+        x: was === 'steuer' ? L.ring.x : L.x - 260,
+        y: was === 'steuer' ? L.ring.y : L.y,
+        fortschritt: L.i / L.folge.length,
+        ring: was === 'steuer' ? L.ring : null,
+      };
+      G.schub = 0.6;
+      L.seit += dt;
+      if (was === 'licht') L.n += beleuchtet(G, L.x - 150, L.y - 60, 120) ? dt / 1.5 : 0;
+      if (was === 'ping') L.n = (G.ping?.n ?? 0) > L.pingN ? 1 : 0;
+      if (was === 'maschine') L.n = G.strom.druck >= 0.9 ? 1 : 0;
+      if (was === 'steuer') L.n += entfernung(G, L.ring.x, L.ring.y) < 200 ? dt / 1.2 : 0;
+      if (was === 'arm') L.n = G.statistik.stoesse > L.stoesse ? 1 : 0;
+      if (L.n >= 1 || L.seit > 50) {
+        L.i++;
+        L.ruf = false;
+        L.seit = 0;
+        if (w) w.wach = (L.i / L.folge.length) * 0.5;
+        melde(G, 'antwort', { i: L.i, x: laterne(G).x, y: laterne(G).y });
+      }
+      return false;
+    },
+  },
+};
+
+export function schrittLagen(G, karte, dt) {
+  G.lehre = false;
+  G.schub = 1;
+  G.halt = false;
+  G.auftragLaeuft = false;
+  const D = karte.D.lagen;
+  let belegt = G.lagen.some((L) => L.z === 'laeuft');
+  for (const L of G.lagen) {
+    const d = D[L.i];
+    const art = ARTEN[d.typ];
+    if (L.z === 'wartet') {
+      if (belegt || (art.gefahr && (G.gefahr || G.zeit - G.gefahrBis < 8)) || G.s < karte.stelle(d.bei) - (d.vor ?? 0)) continue;
+      L.z = 'laeuft';
+      L.t = 0;
+      art.start(G, L, d, karte);
+      belegt = true;
+    }
+    if (L.z !== 'laeuft') continue;
+    L.t += dt;
+    if (art.auftrag) G.auftragLaeuft = true;
+    if (art.schritt(G, L, d, karte, dt)) {
+      L.z = 'fertig';
+      belegt = false;
+    }
+  }
+  const laufend = G.lagen.some((L) => L.z === 'laeuft' && D[L.i].typ !== 'lehre' && ARTEN[D[L.i].typ].gefahr);
+  const vorher = G.gefahr;
+  G.gefahr = !G.lehre && (laufend || G.wesen.some(feindlich));
+  if (vorher && !G.gefahr) {
+    G.gefahrBis = G.zeit;
+    melde(G, 'ruhe');
+  }
+  if (G.gefahr) G.gefahrZeit += dt;
+}
+
+/** Nächstes grosses Ziel: Auftrag, Leuchtfeuer oder Hafen. Dorthin zeigt der Pfeil am Steuer. */
+export function ziel(G, karte) {
+  if (G.auftrag?.x !== undefined) return { x: G.auftrag.x, y: G.auftrag.y, art: 'auftrag' };
+  const D = karte.D;
+  const punkte = [
+    ...D.feuer.map((k) => ({ k, art: 'feuer' })),
+    ...D.lagen.filter((l) => ARTEN[l.typ].auftrag).map((l) => ({ k: l.bei, art: 'auftrag' })),
+    { k: D.weg.at(-1), art: 'hafen' },
+  ]
+    .map((q) => ({ ...q, s: karte.stelle(q.k) }))
+    .filter((q) => q.s > G.s + (q.art === 'hafen' ? -1e9 : 60))
+    .sort((a, b) => a.s - b.s);
+  const [x, y] = karte.knoten[punkte[0].k];
+  return { x, y, art: punkte[0].art };
+}
+/** Bis hierher lässt sich der Weg im Moment zurücklegen: offene Aufträge halten den Fortschritt fest */
+export function sperre(G, karte) {
+  const offen = G.lagen.filter(
+    (L) => L.z !== 'fertig' && (ARTEN[karte.D.lagen[L.i].typ].auftrag || karte.D.lagen[L.i].typ === 'lehre'),
+  );
+  return Math.min(karte.laenge, ...offen.map((L) => karte.stelle(karte.D.lagen[L.i].bei) + 500));
+}

@@ -1,7 +1,7 @@
 # Stand
 
-**Sessions 1 (Definition), 2 (Look) und 3 (Klärung) sind abgeschlossen, 27.12.2026.** Als Nächstes: Session 4 (Entwicklung), sobald
-der Nutzer `docs/plan.md` freigegeben hat.
+**Sessions 1 (Definition), 2 (Look) und 3 (Klärung) sind abgeschlossen, 27.12.2026.** Session 4
+(Entwicklung) läuft auf dem Branch `spiel`.
 
 ## Was vorliegt
 
@@ -14,13 +14,13 @@ der Nutzer `docs/plan.md` freigegeben hat.
 | `package.json` | Freigegebene Pakete, installiert und geprüft |
 | `stilproben/`, `techniktest/` | Wegwerfcode, kein Grundstein. Krake mit zwei und drei Decks: `stilproben/bauch.mjs` |
 
-Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Noch kein Spielcode.
+Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode auf dem Branch `spiel`.
 
 ## Etappen
 
 | # | Etappe | Stand |
 |---|---|---|
-| 1 | Verbindung und Spielstand | offen |
+| 1 | Verbindung und Spielstand | fertig, `npm run abnahme` |
 | 2 | Level 1 spielbar, Einführung, Computer-Mitspieler | offen |
 | 3 | Alle Stationen und Aufgaben | offen |
 | 4 | Vier Levels, Hafen, Ausbauten, Speichern | offen |

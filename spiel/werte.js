@@ -1,0 +1,60 @@
+// Alle abstimmbaren Zahlen des Spiels an einem Ort. Längen in Bildpunkten bei 1080p, Zeiten in Sekunden.
+export const SCHRITT = 1 / 30;
+export const BILD = { b: 1920, h: 1080 };
+export const MASS = 0.8; // Massstab der Krake am Fernseher
+
+export const W = {
+  crew: { max: 10, wegGross: 2, wegKlein: 1, freiNach: 15, zusammenNach: 10, name: 10 },
+  // Zwei Kreise bilden die Krake für Zusammenstösse nach: Mantel und Ansatz der Arme. Gilt für beide Grössen.
+  boot: {
+    kreise: [
+      [0, -75, 285],
+      [0, 190, 170],
+    ],
+    traegheit: 1.1,
+    grundtempo: 75,
+    tempoJeStrom: 58,
+    unbesetzt: 0.5,
+    wasserBremse: 0.35,
+    stossAb: 95,
+    stossSchaden: 0.035,
+    stossPause: 2.5,
+  },
+  strom: {
+    kabel: 4,
+    grund: 0.32,
+    verlust: 0.014,
+    verlustJeKabel: 0.0055,
+    jeUmdrehung: 0.075,
+    hitzeJeUmdrehung: 0.055,
+    kuehlen: 0.075,
+    heiss: 5,
+  },
+  licht: { halb: 0.3, halbWeit: 0.6, grund: 560, jeStrom: 270, feder: 16, daempfung: 6.5, abstand: [430, 400], truebe: 0.3 },
+  ping: { pause: 3, sicht: 14, weite: 3400, strahlen: 96 },
+  arm: { reichweite: 760, treffer: 130, strecken: 0.8, holen: 0.9, pause: 0.6, naheSicht: 430 },
+  stoss: { laden: 1.6, weite: 1250, halb: 0.55, munition: 3, nachladen: 22 },
+  wesen: {
+    abstand: 900,
+    lauern: 7,
+    anzeige: 2,
+    vorstoss: 0.75,
+    zurueck: 2.4,
+    schaden: 0.11,
+    versuche: 3,
+    licht: 0.35,
+    wecken: 0.13,
+    wachLaerm: 0.2,
+    beruhigen: 0.05,
+  },
+  leck: { wasser: 0.011, schaden: 0.0016, halten: 1.4, pumpen: 7 },
+  muede: { ab: 120, schlaf: 240, nachWecken: 180, tiefste: 0.6, erholung: 2, klein: 0.5, matten: 0.6, mattenErholung: 1.6 },
+  aufstieg: { dauer: 20, zuegeJePerson: 16, huelle: 0.4 },
+  feuer: { heilen: 0.2, radius: 700 },
+  material: { zweiter: 5, flicken: 0.12, perle: 0.34 },
+  extra: { von: 8, bis: 15, dauer: 40 },
+  vorwarnung: 2,
+};
+
+/** Grösse der Crew → [Doppelplätze, Zulieferer] */
+export const AUFTEILUNG = { 5: [1, 0], 6: [1, 1], 7: [2, 1], 8: [3, 1], 9: [3, 2], 10: [4, 2] };

@@ -1,0 +1,25 @@
+{
+  "files": {
+    "includes": [
+      "spiel/**",
+      "bots/**",
+      "server/**",
+      "fernseher/**",
+      "handy/**",
+      "zeichnen/**",
+      "ton/**",
+      "test/**",
+      "!**/*.mp4",
+      "!ton/klang"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 130 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "style": { "noNonNullAssertion": "off" },
+      "suspicious": { "noAssignInExpressions": "off" },
+      "complexity": { "noForEach": "off" }
+    }
+  }
+}

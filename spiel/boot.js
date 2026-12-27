@@ -1,0 +1,260 @@
+// Fahrt, Strom, Licht, Ping, Greifarm und Schallstoss.
+import { besetzt, wirkung } from './crew.js';
+import { klemme, melde, rund, winkelDiff } from './hilfen.js';
+import { W } from './werte.js';
+
+export const hat = (G, a) => G.ausbau.includes(a);
+export const leistung = (G, z) => G.strom.kabel[z] * G.strom.druck;
+export const halbwinkel = (G) => (hat(G, 'licht') ? W.licht.halbWeit : W.licht.halb);
+export const reichweite = (G) =>
+  (W.licht.grund + W.licht.jeStrom * Math.min(3, leistung(G, 'licht'))) *
+  (1 - W.licht.truebe * G.algen) *
+  (0.5 + 0.5 * wirkung(G, 'licht'));
+export function laterne(G) {
+  const [a, b] = W.licht.abstand;
+  return { x: G.boot.x + Math.cos(G.licht.w) * a, y: G.boot.y - 50 + Math.sin(G.licht.w) * b };
+}
+export function beleuchtet(G, x, y, rand = 0) {
+  const l = laterne(G);
+  // Der Kegel beginnt etwas hinter der Laterne, damit Nahes nicht durchfällt.
+  const dx = x - l.x + Math.cos(G.licht.w) * 120;
+  const dy = y - l.y + Math.sin(G.licht.w) * 120;
+  const d = Math.hypot(dx, dy);
+  return (
+    d < reichweite(G) + 120 + rand &&
+    Math.abs(winkelDiff(Math.atan2(dy, dx), G.licht.w)) < halbwinkel(G) + rand / Math.max(200, d)
+  );
+}
+export const entfernung = (G, x, y) => Math.hypot(x - G.boot.x, y - G.boot.y);
+/** Was der Arm erkennt: nahe Dinge und alles im Licht */
+export const erkennbar = (G, o) => entfernung(G, o.x, o.y) < W.arm.naheSicht || beleuchtet(G, o.x, o.y, 60);
+
+export function schaden(G, menge, grund, mehr = {}) {
+  if (G.aufstieg || G.phase !== 'level' || G.schutz > G.zeit) return false;
+  if (hat(G, 'panzer') && grund === 'wesen' && !G.panzerWeg) {
+    G.panzerWeg = true;
+    melde(G, 'panzer', mehr);
+    return false;
+  }
+  G.huelle = Math.max(0, G.huelle - menge * (G.hilfe ? 0.6 : 1));
+  G.statistik.schaden += menge;
+  melde(G, 'treffer', { grund, ...mehr });
+  return true;
+}
+
+export function schrittBoot(G, karte, dt) {
+  const b = G.boot;
+  const s = G.strom;
+  // Strom
+  const last = Object.values(s.kabel).reduce((a, v) => a + v, 0);
+  const batterie = hat(G, 'batterie');
+  s.druck = Math.max(
+    batterie ? 0.6 : W.strom.grund,
+    s.druck - (W.strom.verlust + W.strom.verlustJeKabel * last) * (batterie ? 0.5 : 1) * dt,
+  );
+  s.hitze = Math.max(0, s.hitze - W.strom.kuehlen * dt);
+  s.kurbelt = Math.max(0, s.kurbelt - dt);
+  // Fahrt
+  const da = besetzt(G, 'steuer');
+  const schub = G.schub ?? 1;
+  b.vmax =
+    (W.boot.grundtempo + W.boot.tempoJeStrom * Math.min(3, leistung(G, 'antrieb'))) *
+    wirkung(G, 'steuer') *
+    (1 - W.boot.wasserBremse * G.wasser) *
+    schub;
+  let zx = b.ruder;
+  let zy = b.tiefe;
+  const l = Math.hypot(zx, zy);
+  if (l > 1) {
+    zx /= l;
+    zy /= l;
+  }
+  let v = b.vmax * (da ? 1 : W.boot.unbesetzt);
+  // Unbesetzt hält das Boot vor Wänden an.
+  if (!da && l > 0.05 && karte.frei(b.x + (zx / l) * 430, b.y + (zy / l) * 430) < 60) v = 0;
+  if (G.aufstieg || G.halt) v = 0;
+  const k = Math.min(1, dt / W.boot.traegheit);
+  b.vx += (zx * v - b.vx) * k;
+  b.vy += (zy * v - b.vy) * k;
+  const [sx, sy] = karte.stroemung(b.x, b.y);
+  b.sx = sx;
+  b.sy = sy;
+  b.x += (b.vx + sx) * dt;
+  b.y += (b.vy + sy) * dt;
+  for (const [ox, oy, r] of W.boot.kreise) {
+    const f = karte.frei(b.x + ox, b.y + oy);
+    if (f >= r) continue;
+    const [nx, ny] = karte.lot(b.x + ox, b.y + oy);
+    b.x += nx * Math.min(12, r - f);
+    b.y += ny * Math.min(12, r - f);
+    const auf = -(b.vx * nx + b.vy * ny);
+    if (auf <= 0) continue;
+    b.vx += nx * auf * 1.05;
+    b.vy += ny * auf * 1.05;
+    if (auf > W.boot.stossAb && G.zeit - b.stossZeit > W.boot.stossPause) {
+      b.stossZeit = G.zeit;
+      if (!G.lehre) schaden(G, W.boot.stossSchaden, 'wand', { x: b.x + ox - nx * r, y: b.y + oy - ny * r });
+      else melde(G, 'bums', {});
+    }
+  }
+  // Lärm
+  const fahrt = Math.hypot(b.vx, b.vy) / 260;
+  const laut = (hat(G, 'still') ? 0.12 : 1) * (fahrt * 0.75 + (s.kurbelt > 0 ? 0.12 : 0)) * (G.rohreBis > G.zeit ? 0.6 : 1);
+  G.laermStoss = Math.max(0, G.laermStoss - dt * 0.5);
+  G.laerm += (klemme(laut + G.laermStoss, 0, 1) - G.laerm) * Math.min(1, dt * 2);
+  G.algen = Math.min(1, G.algen + dt / 260);
+  // Licht: schwerer Schwenk mit leichtem Nachfedern
+  const li = G.licht;
+  li.v += (winkelDiff(li.ziel, li.w) * W.licht.feder * wirkung(G, 'licht') - li.v * W.licht.daempfung) * dt;
+  li.w = Math.atan2(Math.sin(li.w + li.v * dt), Math.cos(li.w + li.v * dt));
+}
+
+export function kurble(G, umdrehungen) {
+  const s = G.strom;
+  if (s.heissBis > G.zeit) return false;
+  const u = klemme(umdrehungen, 0, 0.6);
+  s.druck = Math.min(1, s.druck + u * W.strom.jeUmdrehung * wirkung(G, 'maschine'));
+  s.hitze += u * W.strom.hitzeJeUmdrehung;
+  s.kurbelt = 0.6;
+  if (s.hitze >= 1) {
+    s.hitze = 0.7;
+    s.heissBis = G.zeit + W.strom.heiss;
+    melde(G, 'heiss');
+  }
+  return true;
+}
+/** Steckt ein Kabel um: nimmt es dort weg, wo am meisten steckt */
+export function stecke(G, z) {
+  const k = G.strom.kabel;
+  if (!(z in k) || k[z] >= 3) return false;
+  const summe = Object.values(k).reduce((a, v) => a + v, 0);
+  if (summe >= W.strom.kabel) {
+    const von = Object.keys(k)
+      .filter((q) => q !== z)
+      .sort((a, b) => k[b] - k[a])[0];
+    if (!k[von]) return false;
+    k[von]--;
+  }
+  k[z]++;
+  melde(G, 'kabel', { z });
+  return true;
+}
+
+export function ping(G, karte) {
+  if (G.ping && G.zeit - G.ping.t < W.ping.pause) return false;
+  const { x, y } = G.boot;
+  const strahlen = Array.from({ length: W.ping.strahlen }, (_, i) =>
+    Math.round(karte.strahl(x, y - 20, (i / W.ping.strahlen) * Math.PI * 2, W.ping.weite) / 10),
+  );
+  const nah = (o) => Math.hypot(o.x - x, o.y - y) < W.ping.weite * 0.8;
+  const punkte = [
+    ...G.wesen
+      .filter((w) => nah(w) && w.zust !== 'weg')
+      .map((w) => [w.x, w.y, w.zust === 'schlaf' ? 'schlaf' : w.typ === 'qualle' ? 'qualle' : 'wach']),
+    ...G.funde.filter((f) => nah(f) && !f.geheim).map((f) => [f.x, f.y, f.richtig ? 'richtig' : 'fund']),
+  ].map(([a, b, t]) => [Math.round(Number(a) - x), Math.round(Number(b) - y), t]);
+  G.ping = { n: (G.ping?.n ?? 0) + 1, t: G.zeit, x: Math.round(x), y: Math.round(y), strahlen, punkte };
+  G.laermStoss = Math.max(G.laermStoss, 0.25);
+  melde(G, 'ping', { x, y, echo: punkte.length > 0 });
+  return true;
+}
+
+export const freierArm = (G) => G.arme.find((a, i) => a.phase === 'ruhe' && (i === 0 || hat(G, 'arm')));
+export function greife(G) {
+  const a = freierArm(G);
+  if (!a || G.zielen.pause > G.zeit) return false;
+  const d = Math.min(G.zielen.d, W.arm.reichweite);
+  Object.assign(a, {
+    phase: 'strecken',
+    t: 0,
+    x: G.boot.x + Math.cos(G.zielen.w) * d,
+    y: G.boot.y + Math.sin(G.zielen.w) * d,
+    id: null,
+  });
+  melde(G, 'strecken');
+  return true;
+}
+function schrittArm(G, a, dt) {
+  if (a.phase === 'ruhe') return;
+  a.t += dt * wirkung(G, 'arm') * (0.8 + 0.2 * Math.min(2, leistung(G, 'arm')));
+  const f = a.id && G.funde.find((q) => q.id === a.id);
+  if (a.phase === 'strecken' && a.t >= W.arm.strecken) {
+    const z = G.funde
+      .filter((q) => Math.hypot(q.x - a.x, q.y - a.y) < W.arm.treffer && !G.arme.some((o) => o.id === q.id))
+      .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
+    if (!z) {
+      a.phase = 'ruhe';
+      G.zielen.pause = G.zeit + W.arm.pause;
+      melde(G, 'daneben');
+      return;
+    }
+    a.id = z.id;
+    a.t = 0;
+    a.phase = z.haltbar ? 'halten' : 'holen';
+    melde(G, 'greifen', { art: z.art });
+  } else if (a.phase === 'holen') {
+    if (!f) a.phase = 'ruhe';
+    else if (a.t >= W.arm.holen) {
+      a.phase = 'ruhe';
+      a.id = null;
+      G.funde = G.funde.filter((q) => q !== f);
+      nimm(G, f);
+    }
+  } else if (a.phase === 'halten') {
+    if (!f || entfernung(G, f.x, f.y) > W.arm.reichweite + 260) loslassen(G, a, !!f);
+    else {
+      a.x = f.x;
+      a.y = f.y;
+    }
+  }
+}
+export function loslassen(G, a, abgerutscht = false) {
+  a.phase = 'ruhe';
+  a.id = null;
+  if (abgerutscht) melde(G, 'daneben');
+}
+function nimm(G, f) {
+  if (f.art === 'material') G.material += 1;
+  else if (f.art === 'perle') G.material = rund(G.material + W.material.perle, 2);
+  G.statistik.funde++;
+  G.genommen.push(f.id);
+  melde(G, 'fund', { art: f.art, x: f.x, y: f.y });
+}
+
+export function schrittArme(G, dt) {
+  G.arme.forEach((a) => schrittArm(G, a, dt));
+  const s = G.stoss;
+  if (s.munition < W.stoss.munition) {
+    s.nach += dt;
+    if (s.nach >= W.stoss.nachladen) {
+      s.nach = 0;
+      s.munition++;
+    }
+  }
+  if (s.ladend && s.munition > 0) {
+    if (!s.laden) melde(G, 'laden');
+    s.laden += (dt / W.stoss.laden) * wirkung(G, 'arm') * (0.6 + 0.4 * Math.min(1.2, leistung(G, 'arm')));
+    if (s.laden >= 1) {
+      s.laden = 0;
+      s.ladend = false;
+      s.munition--;
+      s.zuletzt = G.zeit;
+      G.laermStoss = Math.max(G.laermStoss, 0.5);
+      G.statistik.stoesse++;
+      const w = G.zielen.w;
+      melde(G, 'stoss', { w });
+      for (const q of G.wesen) {
+        const dx = q.x - G.boot.x;
+        const dy = q.y - G.boot.y;
+        if (Math.hypot(dx, dy) > W.stoss.weite || Math.abs(winkelDiff(Math.atan2(dy, dx), w)) > W.stoss.halb) continue;
+        if (['wach', 'anzeige', 'vorstoss', 'zurueck'].includes(q.zust)) {
+          q.zust = 'flucht';
+          q.t = 0;
+          q.fluchtW = Math.atan2(dy, dx);
+          G.statistik.vertrieben++;
+          melde(G, 'flucht', { x: q.x, y: q.y });
+        }
+      }
+    }
+  } else s.laden = Math.max(0, s.laden - dt * 1.2);
+}

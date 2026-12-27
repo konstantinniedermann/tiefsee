@@ -2,7 +2,17 @@
   "name": "tiefsee",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "abnahme": "npm run typen && npm run stil && node --test test/*.test.js",
+    "typen": "tsc --noEmit",
+    "stil": "biome check",
+    "ordnen": "biome check --write",
+    "ton": "node ton/bauen.js"
+  },
   "dependencies": {
     "qrcode-generator": "^2.0.4",
     "ws": "^8.23.4"

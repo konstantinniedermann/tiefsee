@@ -1,0 +1,298 @@
+// Was ein Handy wissen darf. Je Station genau eine Funktion, damit sich prüfen lässt, dass kein Handy zu viel erfährt.
+import { AUSBAUTEN } from './ausbau.js';
+import { entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
+import { aufteilung, darf, doppelOffen, inhaber, JOBS, muedeStufe, STATIONEN, sitzt, stationVon } from './crew.js';
+import { rund, winkelDiff } from './hilfen.js';
+import { ziel } from './lagen.js';
+import { karteVon, kurs } from './spiel.js';
+import { W } from './werte.js';
+
+const wer = (f) => (f ? { id: f.id, hut: f.hut, schlaf: f.schlaf, bot: f.bot, weg: !f.da } : null);
+
+/** Bootsplan: wer wo ist. Sieht ohnehin jede Person am Fernseher. */
+function plan(G) {
+  const stationen = {};
+  for (const st of STATIONEN)
+    stationen[st] = { p: (doppelOffen(G, st) ? [1, 2] : [1]).map((i) => wer(inhaber(G, st + i))), dran: G.auftrag?.st === st };
+  const jobs = {};
+  for (const j of JOBS) if (j.startsWith('leck') ? G.lecks[j.at(-1)] : G.jobs[j]) jobs[j] = wer(inhaber(G, j));
+  return { stationen, jobs };
+}
+
+const STATION = {
+  steuer(G, f) {
+    const karte = karteVon(G.level);
+    const b = G.boot;
+    const z = ziel(G, karte);
+    const e = G.extra.steuer;
+    return {
+      ruder: rund(b.ruder, 2),
+      tiefe: rund(b.tiefe, 2),
+      darfRuder: darf(G, f, 'ruder'),
+      darfTiefe: darf(G, f, 'tiefe'),
+      v: [Math.round(b.vx / 6), Math.round(b.vy / 6)],
+      tempo: rund(b.vmax / 250, 1),
+      meter: meter(G),
+      strom: [Math.round(b.sx / 8), Math.round(b.sy / 8)],
+      ziel: rund(kurs(G, karte, z), 1),
+      art: z.art,
+      nah: entfernung(G, z.x, z.y) < 900,
+      extra: e ? { typ: e.typ, w: rund(e.w, 1), n: rund(e.n, 1) } : null,
+      still: hat(G, 'still'),
+    };
+  },
+  licht(G, f) {
+    const e = G.extra.licht;
+    const w = e && G.wesen.find((q) => q.id === e.id);
+    const p = G.ping;
+    const frisch = p && G.zeit - p.t < W.ping.sicht;
+    return {
+      w: rund(G.licht.w, 2),
+      ziel: rund(G.licht.ziel, 2),
+      halb: halbwinkel(G),
+      weit: Math.round(reichweite(G) / 40) * 40,
+      kraft: rund(leistung(G, 'licht'), 1),
+      trueb: rund(G.algen, 1),
+      darfKegel: darf(G, f, 'kegel'),
+      darfPing: darf(G, f, 'ping'),
+      bereit: !p || G.zeit - p.t >= W.ping.pause,
+      ping: frisch ? { n: p.n, x: p.x, y: p.y, strahlen: p.strahlen, punkte: p.punkte } : null,
+      alter: frisch ? Math.floor(G.zeit - p.t) : 0,
+      ort: [Math.round(G.boot.x / 4) * 4, Math.round(G.boot.y / 4) * 4],
+      extra:
+        e && w
+          ? {
+              typ: e.typ,
+              w: rund(Math.atan2(w.y - G.boot.y, w.x - G.boot.x), 1),
+              d: Math.round(entfernung(G, w.x, w.y) / 50) * 50,
+              n: rund(e.n, 1),
+            }
+          : null,
+    };
+  },
+  maschine(G, f) {
+    const s = G.strom;
+    const e = G.extra.maschine;
+    return {
+      druck: rund(s.druck, 2),
+      hitze: rund(s.hitze, 1),
+      heiss: s.heissBis > G.zeit,
+      laerm: rund(G.laerm, 1),
+      kabel: { ...s.kabel },
+      darfKurbel: darf(G, f, 'kurbel'),
+      darfKabel: darf(G, f, 'kabel'),
+      batterie: hat(G, 'batterie'),
+      extra: e ? { typ: e.typ, offen: e.offen } : null,
+    };
+  },
+  arm(G, f) {
+    const b = G.boot;
+    const rel = (o, mehr) => ({ id: o.id, x: Math.round((o.x - b.x) / 4) * 4, y: Math.round((o.y - b.y) / 4) * 4, ...mehr });
+    const dinge = [
+      ...G.funde
+        .filter((o) => entfernung(G, o.x, o.y) < 1100 && erkennbar(G, o))
+        .map((o) => rel(o, { art: o.art, zug: rund(o.zug ?? 0, 1), richtig: !!o.richtig })),
+      ...G.wesen
+        .filter(
+          (o) =>
+            ['wach', 'anzeige', 'vorstoss', 'zurueck', 'schlaf'].includes(o.zust) &&
+            o.typ !== 'riese' &&
+            entfernung(G, o.x, o.y) < 1250 &&
+            erkennbar(G, o),
+        )
+        .map((o) =>
+          rel(o, { art: o.zust === 'schlaf' ? 'schlaf' : 'wach', bald: o.zust === 'anzeige' || o.zust === 'vorstoss' }),
+        ),
+    ];
+    const q = G.stoss;
+    return {
+      w: rund(G.zielen.w, 2),
+      d: Math.round(G.zielen.d),
+      dinge,
+      munition: q.munition,
+      laden: rund(q.laden, 1),
+      kraft: rund(leistung(G, 'arm'), 1),
+      frei: !!freierArm(G),
+      haelt: G.arme.filter((a) => a.phase === 'halten').length,
+      arm: G.arme[0].phase,
+      darfZiel: darf(G, f, 'ziel'),
+      darfGreif: darf(G, f, 'greif'),
+      extra: G.extra.arm ? { typ: 'perle' } : null,
+    };
+  },
+};
+const JOB = {
+  leck: (G, f) => {
+    const l = G.lecks[f.platz.at(-1)];
+    return { dicht: l ? rund(l.dicht, 1) : 1, zuege: l ? l.zuege : W.leck.pumpen, von: W.leck.pumpen };
+  },
+  laden: (G, f) => ({ n: f.job.n ?? 0, munition: G.stoss.munition }),
+  kueche: (_G, f) => ({ rezept: f.job.rezept ?? [], n: f.job.n }),
+  fenster: (G) => ({ algen: rund(G.algen, 1) }),
+  funk: (_G, f) => ({ ziel: f.job.ziel ?? [], n: f.job.n }),
+};
+export const meter = (G) => Math.max(0, Math.round((karteVon(G.level).D.tiefe + G.boot.y / 12) / 5) * 5);
+
+const WEG_HINWEIS = {
+  steuer: 'Frag, wo frei ist!',
+  licht: 'Ping! Sag, wo frei ist',
+  maschine: 'Wer braucht Strom?',
+  arm: 'Greif alles Türkise',
+};
+/** Kurzer Satz im Band oben. art steuert die Farbe. */
+function hinweis(G, f) {
+  const st = stationVon(f.platz);
+  if (G.phase === 'warten') return { text: f.platz ? 'Gleich geht es los' : 'Such dir einen Platz', art: 'ruhig' };
+  if (G.phase !== 'level') return null;
+  if (G.aufstieg) return { text: 'Pumpt! Alle zusammen!', art: 'gefahr' };
+  if (f.lauf) return { text: 'Unterwegs …', art: 'ruhig' };
+  if (f.schlaf) return { text: 'Eingenickt! Tippe dich wach', art: 'gefahr' };
+  if (!f.platz) return { text: 'Tippe unten auf einen Platz', art: 'dran' };
+  if (f.job) return f.job.fertig ? { text: 'Fertig! Wohin jetzt?', art: 'gut' } : null;
+  const a = G.auftrag;
+  if (a) {
+    if (a.st === st) return { text: a.text.replace(/^[A-ZÄÖÜ][a-z]+: /, ''), art: 'dran' };
+    if (a.was === 'tausch') return { text: 'Wechselt die Plätze!', art: 'dran' };
+    if (a.was === 'greifen' && st === 'licht') return { text: 'Leuchte auf das Türkise!', art: 'dran' };
+    if (a.was === 'stoss' && st === 'licht') return { text: 'Licht auf das Wesen!', art: 'dran' };
+    if (a.was === 'befreien')
+      return {
+        text: { arm: 'Zieh an der hellen Ranke!', steuer: 'Halte still beim Wesen', maschine: 'Strom für Licht und Arm!' }[st],
+        art: 'dran',
+      };
+    if (a.was === 'bergen')
+      return {
+        text: { licht: 'Licht auf die Fracht!', steuer: 'Halte gegen die Strömung!', maschine: 'Strom für Arm und Antrieb!' }[st],
+        art: 'dran',
+      };
+    if (a.was === 'holen')
+      return {
+        text: { licht: 'Leuchte auf die Boje!', steuer: 'Bleib nahe bei der Boje', maschine: 'Strom für den Arm!' }[st],
+        art: 'dran',
+      };
+  }
+  if (G.flucht)
+    return {
+      text: { steuer: 'Weg hier!', licht: 'Zeig den Weg!', maschine: 'Alles in den Antrieb!', arm: 'Festhalten!' }[st],
+      art: 'gefahr',
+    };
+  if (G.gefahr)
+    return {
+      text: {
+        steuer: 'Weich aus, weg davon!',
+        licht: 'Es ist wach! Licht drauf!',
+        maschine: 'Strom für Arm und Licht!',
+        arm: 'Ziel auf das Wesen, Stoss!',
+      }[st],
+      art: 'gefahr',
+    };
+  if (muedeStufe(f) >= 2) return { text: 'Du bist müde. Tausch!', art: 'dran' };
+  const e = G.extra[st];
+  if (e)
+    return {
+      text: {
+        reiten: 'Extra: Reite die Strömung',
+        logbuch: 'Extra: Leuchte die Qualle an',
+        rohre: 'Extra: Drück die Ventile zu',
+        perle: 'Extra: Perle in Reichweite',
+      }[e.typ],
+      art: 'extra',
+    };
+  return { text: WEG_HINWEIS[st], art: 'ruhig' };
+}
+
+/** Vollständige Ansicht einer Person */
+export function ansicht(G, id) {
+  const f = G.figuren[id];
+  if (!f) return null;
+  const st = sitzt(f) && !f.schlaf ? stationVon(f.platz) : null;
+  const n = Object.keys(G.figuren).length;
+  const v = {
+    phase: G.pausiert ? 'pause' : G.phase,
+    ich: { id, name: f.name, hut: f.hut },
+    platz: f.platz,
+    laeuft: !!f.lauf,
+    muede: muedeStufe(f),
+    schlaf: f.schlaf,
+    klang: f.klang,
+    hinweis: hinweis(G, f),
+    plan: plan(G),
+    anfrage: f.anfrage ? { hut: f.anfrage.hut, name: f.anfrage.name } : null,
+    gefahr: G.gefahr,
+    lehre: G.lehre,
+    gelernt: Object.keys(f.gelernt),
+    i: null,
+    job: null,
+    aufstieg: null,
+    hafen: null,
+    crew: n,
+    helfer: aufteilung(G.stufe)[1],
+  };
+  if (G.phase === 'level') {
+    if (G.aufstieg) v.aufstieg = { t: Math.ceil(G.aufstieg.t), n: rund(Math.min(1, G.aufstieg.zuege / G.aufstieg.noetig), 2) };
+    else if (st) v.i = { st, ...STATION[st](G, f) };
+    else if (f.job && sitzt(f)) v.job = { typ: f.job.typ, fertig: !!f.job.fertig, ...(f.job.fertig ? {} : JOB[f.job.typ](G, f)) };
+  }
+  if (G.phase === 'hafen') {
+    const h = G.hafen;
+    v.hafen = {
+      zustand: h.zustand,
+      wahl: h.wahl,
+      namen: h.wahl.map((a) => AUSBAUTEN[a].name),
+      texte: h.wahl.map((a) => AUSBAUTEN[a].text),
+      stimme: f.stimme,
+      sieger: h.zustand === 'waechst' || h.zustand === 'bereit' ? h.sieger : null,
+      bereit: f.bereit,
+      code: h.code,
+      runde: h.runde,
+    };
+  }
+  if (G.phase === 'schluss') v.hafen = { zustand: 'schluss' };
+  return v;
+}
+
+/** Was alle am Fernseher sehen. Mehr wissen auch Computer-Mitspieler nicht, ausser ihrer eigenen Ansicht. */
+export function fernsehbild(G) {
+  const karte = G.phase === 'level' ? karteVon(G.level) : null;
+  const sicht = (o) => Math.abs(o.x - G.boot.x) < 1000 && Math.abs(o.y - G.boot.y) < 600;
+  return {
+    zeit: G.zeit,
+    phase: G.phase,
+    gefahr: G.gefahr,
+    stufe: G.stufe,
+    huelle: G.huelle,
+    wasser: G.wasser,
+    lecks: G.lecks.map(Boolean),
+    auftrag: G.auftrag
+      ? {
+          st: G.auftrag.st,
+          was: G.auftrag.was,
+          ring: G.auftrag.ring ? { x: G.auftrag.ring.x - G.boot.x, y: G.auftrag.ring.y - G.boot.y } : null,
+        }
+      : null,
+    lehre: G.lehre,
+    herz: G.strom.druck < 0.45 ? 0 : G.strom.druck < 0.75 ? 1 : 2,
+    ruf: G.ruf && G.zeit - G.ruf.t < 25 ? { ...G.ruf, alt: G.zeit - G.ruf.t } : null,
+    blasen: G.blasen,
+    aufstieg: !!G.aufstieg,
+    flucht: !!G.flucht,
+    hafen: G.hafen ? { zustand: G.hafen.zustand } : null,
+    // Schwache Umrisse direkt ums Boot
+    nah: karte
+      ? Array.from({ length: 8 }, (_, i) => Math.round(karte.strahl(G.boot.x, G.boot.y - 20, (i * Math.PI) / 4, 620)))
+      : [],
+    wach: G.wesen
+      .filter((w) => sicht(w) && ['wach', 'anzeige', 'vorstoss', 'zurueck'].includes(w.zust))
+      .map((w) => ({ w: Math.atan2(w.y - G.boot.y, w.x - G.boot.x), d: entfernung(G, w.x, w.y), bald: w.zust === 'anzeige' })),
+    schlaf: G.wesen
+      .filter((w) => sicht(w) && w.zust === 'schlaf')
+      .map((w) => ({ w: Math.atan2(w.y - G.boot.y, w.x - G.boot.x), d: entfernung(G, w.x, w.y) })),
+    riese:
+      G.wesen.filter((w) => w.typ === 'riese').map((w) => ({ w: Math.atan2(w.y - 60 - G.boot.y, w.x - 150 - G.boot.x) }))[0] ??
+      null,
+    armZiel: { w: G.zielen.w, d: G.zielen.d, besetzt: !!inhaber(G, 'arm1') },
+    lichtW: G.licht.w,
+    v: [G.boot.vx, G.boot.vy],
+  };
+}
+export { winkelDiff };
