@@ -2,6 +2,16 @@
 
 **Session 1 (Definition) ist abgeschlossen, 27.12.2026.** Als Nächstes: Session 2 (Look).
 
+**Session 2 läuft.** Zwischenstand Stil:
+
+- Toon (A) und Modellwelt aus Blender (C) sind ausgeschieden: zu wenig Charakter, zu bekannt. Der Linolschnitt (B) gefiel als
+  ungewohnte Idee. Der Nutzer sucht eine Grafik, die sich klar von gängigen Mustern abhebt und die Geschichte mitträgt.
+- Zur Wahl stehen Schattenmärchen, Seekarte, Lebendes Boot, Glasfenster, Gesticktes Meer und Linolschnitt (streng oder bunt).
+- Vergleich mit Clips, Handybildern und Messwerten: `stilproben/vergleich.html`. Neu erzeugen, falls sie fehlt, im Ordner
+  `stilproben/`: `uv run --with pillow python vergleich.py`.
+- Neue Pakete und Werkzeuge sind für die Stilsuche freigegeben, sofern frei verfügbar und erprobt. Blender liegt in
+  `.werkzeuge/` (nicht in Git).
+
 ## Was vorliegt
 
 | Datei | Inhalt |

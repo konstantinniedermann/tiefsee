@@ -26,7 +26,7 @@ const world = p => { const i = pal.indexOf(p); let r = rnd(5);
   return rect(0, 0, 1920, 1080, 0, `fill="${p.w[2]}"`) + path('M0 0H1920V560Q1500 470 1000 590T0 540Z', `fill="${p.w[1]}"`) + path('M0 0H1920V210Q1400 130 900 260T0 230Z', `fill="${p.w[0]}"`)
     + kelpFar.map(([x, h], k) => plant(x, 1080, h, 46, k * 1.7, p.far, 0, 0, .95)).join('')
     + path(curve([[-60, 1130], [-40, 880], [160, 840], [360, 900], [620, 930], [900, 900], [1160, 850], [1420, 850], [1640, 790], [1980, 760], [1980, 1130]]), `fill="${p.mid}" opacity=".9"`)
-    + g(...CREAT, 1, creature(p))
+    + (i === 2 ? '<!--L:wesenH2-->' : i ? '<!--L:wesenH-->' : '<!--L:wesenD-->') + g(...CREAT, 1, creature(p)) + (i === 2 ? '<!--L:hellB2-->' : i ? '<!--L:hellB-->' : '<!--L:dunkelB-->')
     + kelpMid.map(([x, h], k) => plant(x, 1080, h, 40, k * 2.1 + 1, p.leaf, p.ink, i ? 6 : 0, 1.15)).join('')
     + path(curve(ceil), `fill="${p.rock}" ${o(i ? 8 : 0, p.ink)}`) + path(curve(ceil.map(([x, y]) => [x + 20, y - 34])), `fill="${p.rock2}" opacity=".6"`)
     + path(curve(floor), `fill="${p.rock}" ${o(i ? 8 : 0, p.ink)}`) + path(curve(floor.map(([x, y]) => [x, y + 40])), `fill="${p.rock2}" opacity=".5"`);
@@ -62,17 +62,16 @@ const boat = () => { const hull = curve([[-440, 10], [-402, -112], [-272, -188],
 const plates = (x, y, n) => Array.from({ length: 5 }, (_, i) => path(curve([[0, -20], [20, -14], [18, 8], [0, 24], [-18, 8], [-20, -14]].map(([a, b]) => [x + i * 50 + a, y + b])), `fill="${i < n ? '#ff7a4d' : '#17406e'}" ${o(6)}`)).join('');
 const bang = (x, y, s) => g(x, y, s, path(curve([[0, -44], [46, 34], [-46, 34]], true, 12), `fill="#ffd23f" ${o(8)}`) + path('M0 -14V8', o(10)) + circ(0, 22, 5.5, `fill="${INK}"`));
 export const tv = () => { const r = rnd(9), [lx, ly] = LAMP, c = (h, l) => wedge(lx, ly, ANGLE, h, l);
-  return page(1920, 1080, F, `<g font-family="T" fill="#fff6dc">` + world(pal[0])
-    + `<clipPath id="k1"><path d="${c(.37, 900)}"/></clipPath><clipPath id="k2"><path d="${c(.29, 770)}"/></clipPath><g clip-path="url(#k1)">${world(pal[1])}</g><g clip-path="url(#k2)">${world(pal[2])}</g>`
-    + path(c(.12, 330), 'fill="#fff3b0" opacity=".5"') + eye(CREAT[0] - 92, CREAT[1] - 40)
-    + Array.from({ length: 34 }, () => { const a = ANGLE + (r() - .5) * .5, d = 120 + r() * 620; return circ(lx + Math.cos(a) * d, ly + Math.sin(a) * d, 2.5 + r() * 4, 'fill="#eafff2" opacity=".85"'); }).join('')
-    + /* Schläfer */ g(330, 930, 1, path(curve([[-190, 60], [-150, -30], [-30, -66], [110, -40], [190, 60]]), 'fill="#0c2346"') + path('M-92 6q16 14 32 0M-30 0q16 14 32 0', `fill="none" ${o(7, '#6fd6e0')}`)) + text(388, 832, 'z', 38, 'fill="#6fd6e0"') + text(414, 802, 'z', 54, 'fill="#6fd6e0"')
+  return page(1920, 1080, F, `<g font-family="T" fill="#fff6dc"><!--L:dunkel-->` + world(pal[0]) + '<!--L:x-->'
+    + `<clipPath id="k1"><path d="${c(.37, 900)}"/></clipPath><clipPath id="k2"><path d="${c(.29, 770)}"/></clipPath><g clip-path="url(#k1)"><!--L:hell-->${world(pal[1])}<!--L:x--></g><g clip-path="url(#k2)"><!--L:hell2-->${world(pal[2])}<!--L:x--></g>` + '<!--L:kegel-->'
+    + path(c(.12, 330), 'fill="#fff3b0" opacity=".5"') + Array.from({ length: 34 }, () => { const a = ANGLE + (r() - .5) * .5, d = 120 + r() * 620; return circ(lx + Math.cos(a) * d, ly + Math.sin(a) * d, 2.5 + r() * 4, 'fill="#eafff2" opacity=".85"'); }).join('')
+    + '<!--L:auge-->' + eye(CREAT[0] - 92, CREAT[1] - 40) + '<!--L:nah-->' + g(330, 930, 1, path(curve([[-190, 60], [-150, -30], [-30, -66], [110, -40], [190, 60]]), 'fill="#0c2346"') + path('M-92 6q16 14 32 0M-30 0q16 14 32 0', `fill="none" ${o(7, '#6fd6e0')}`)) + text(388, 832, 'z', 38, 'fill="#6fd6e0"') + text(414, 802, 'z', 54, 'fill="#6fd6e0"')
     + /* Augen */ [[1300, 1010, 1], [1346, 1006, 1]].map(([x, y, s]) => g(x, y, s, `<ellipse rx="13" ry="17" fill="#ffe27a"/><ellipse rx="4" ry="13" fill="${INK}"/>`)).join('')
     + /* Qualle */ [[250, 300, 1], [1190, 830, .6], [430, 170, .55]].map(([x, y, s]) => g(x, y, s, circ(0, 6, 84, 'fill="#5fe0dc" opacity=".13"') + path('M-34 20q-10 26 2 50t-2 40M-10 24q-8 26 2 54t0 44M14 24q-8 26 2 50t0 42M36 20q-8 22 2 44t0 36', `fill="none" ${o(6, '#58c9d6')}`) + path('M-52 22C-54 -58 54 -58 52 22Q38 34 26 22Q13 34 0 22Q-13 34 -26 22Q-38 34 -52 22Z', 'fill="#7fe9e2"') + path('M-34 0C-30 -28 -8 -34 4 -32', `fill="none" ${o(7, '#e4fffb')}`))).join('')
-    + g(...BOAT, 1, boat())
+    + '<!--L:boot-->' + g(...BOAT, 1, boat())
     + [[66, 520, 14], [44, 474, 9], [84, 440, 18], [58, 388, 11], [36, 350, 7]].map(([x, y, s]) => circ(x, y + 30, s, `fill="none" ${o(5, '#7fc8e6')}`)).join('')
-    + kelpNear.map(([x, h], k) => plant(x, 1110, h, 50, k * 2.3, '#081a36', 0, 0, 1.7)).join('')
-    + rect(40, 36, 306, 78, 39, `fill="#0a1f3e" ${o(6)}`) + plates(92, 74, 4) + rect(1692, 36, 188, 78, 39, `fill="#0a1f3e" ${o(6)}`) + text(1786, 92, '340 m', 48, 'text-anchor="middle"')
+    + '<!--L:vorn-->' + kelpNear.map(([x, h], k) => plant(x, 1110, h, 50, k * 2.3, '#081a36', 0, 0, 1.7)).join('')
+    + '<!--L:hud-->' + rect(40, 36, 306, 78, 39, `fill="#0a1f3e" ${o(6)}`) + plates(92, 74, 4) + rect(1692, 36, 188, 78, 39, `fill="#0a1f3e" ${o(6)}`) + text(1786, 92, '340 m', 48, 'text-anchor="middle"')
     + bang(806, 104, 1) + `<g paint-order="stroke" ${o(14)}>` + text(866, 128, 'Es ist wach!', 72) + '</g></g>'); };
 export const handy = () => { const cx = 195, cy = 352, R = 150, S = ([a, b]) => [cx + a * R, cy + b * R], [ax, ay] = S(sonar.awake);
   const spots = [[82, 'maschine', 2], [160, 'arm', 3], [238, 'licht', 0], [313, 'steuer', 1]];
