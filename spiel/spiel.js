@@ -597,7 +597,7 @@ export { AUSBAUTEN, anwesend, besetzt, figuren, zwischen };
 
 /** Neue Reise mit derselben Crew */
 export function neueRunde(alt, { saat, reise = null }) {
-  const G = neuesSpiel({ saat, reise });
+  const G = neuesSpiel({ saat, reise, geschichte: alt.geschichte });
   for (const f of figuren(alt))
     G.figuren[f.id] = {
       ...f,

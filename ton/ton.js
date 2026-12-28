@@ -31,6 +31,8 @@ const EREIGNIS = {
   geschafft: 'auftrag-geschafft',
   gescheitert: 'gescheitert',
   ausbau: 'ausbau-waechst',
+  bau: 'strom-stecken',
+  gebaut: 'auftrag-geschafft',
   figur: 'figur-kommt',
   levelstart: 'kulisse',
   ankunft: 'krake-ruf',
@@ -156,14 +158,14 @@ export class Ton {
     if (name)
       this.spiele(
         name,
-        e.typ === 'bums' ? 0.5 : e.typ === 'kabel' ? 0.2 : e.typ === 'panzer' ? 0.7 : 1,
+        e.typ === 'bums' ? 0.5 : ['kabel', 'bau'].includes(e.typ) ? 0.2 : e.typ === 'panzer' ? 0.7 : 1,
         e.typ === 'panzer' ? 1.3 : 1,
       );
   }
   lage(G, dt) {
     if (!this.c) return;
     this.uhr = (this.uhr ?? 0) + dt;
-    const tauch = G.phase === 'level' && !G.pausiert;
+    const tauch = G.phase === 'level' && !G.pausiert && !G.szene;
     // Herzschlag folgt der Leistung der Maschine
     if (tauch) {
       this.herz += dt * (0.7 + G.strom.druck * 0.9 + (G.gefahr ? 0.4 : 0));
@@ -183,7 +185,7 @@ export class Ton {
     let musik = 'musik-titel';
     if (G.phase === 'hafen') musik = 'musik-hafen';
     else if (G.phase === 'schluss') musik = 'musik-schluss';
-    else if (G.phase === 'level') {
+    else if (G.phase === 'level' && !G.szene) {
       if (G.aufstieg) musik = 'musik-notaufstieg';
       else if (G.auftrag?.was?.startsWith('finale') || G.halt) musik = 'musik-finale';
       else if (G.schatten) musik = 'musik-spannung';

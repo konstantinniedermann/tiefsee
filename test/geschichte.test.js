@@ -6,7 +6,7 @@ import { ansicht, hauptsache } from '../spiel/ansicht.js';
 import { AUSBAU_IDS } from '../spiel/ausbau.js';
 import { BAU, JE } from '../spiel/bauen.js';
 import { KAPITEL } from '../spiel/geschichte.js';
-import { beitreten, handle, neuesSpiel, oeffneHafen, schritt, setzeBots, setzeLevel, starte } from '../spiel/spiel.js';
+import { beitreten, handle, neuesSpiel, oeffneHafen, schritt, setzeBots, starte } from '../spiel/spiel.js';
 
 const lauf = (G, s, tu = () => {}) => {
   for (let i = 0; i < s * 30; i++) {

@@ -27,3 +27,7 @@ Was Session 4 selbst entschieden hat, mit Begründung. Freigegebene Vorgaben ste
 | Platzhalterklänge | Berechnet aus Sinus und Rauschen, ohne fremde Quellen | Keine Rechtefragen |
 | Zweiter Bildschirm | Eine zweite Fernsehseite übernimmt nur nach einem Klick | Sonst verdrängt ein versehentlich geöffneter Tab das laufende Spiel |
 | Sichern | Ein Leuchtfeuer sichert erst, wenn kein Auftrag läuft | Ein halb gesicherter Auftrag war nach dem Zurücksetzen unlösbar |
+| Roter Faden | Alles Licht im Meer kommt von einem uralten Wesen. Es schläft, das Meer wird dunkel, die Crew weckt es. Boje, Wegweiser, Horn und Graben sind vier Schritte dorthin (`spiel/geschichte.js`) | Zweiter Spieltest: Missionsziel, Tiefe, Strömung und Wesen blieben unklar. Die Geschichte erklärt sie, statt Regeln aufzuzählen |
+| Kapitel | Zwei bis drei Papierbilder vor jedem Level. Das Spiel wartet, bis alle am Handy «Weiter» tippen, höchstens 7,5 s je Bild | Niemand muss lesen und spielen zugleich |
+| Erste Begegnungen | Tiefe, Quallen, Schlafende und Strömung erklärt der Fernseher je einmal pro Reise, nur in ruhigen Momenten ohne Auftrag | Wissen dann, wenn man es sieht |
+| Einbauen | Nach der Abstimmung tun im Hafen alle zwei Handgriffe je Ausbau (`spiel/bauen.js`). Jede Person hat ihren Teil, nach 14 s dürfen Fertige aushelfen, nach 50 s geht es von selbst weiter | Wunsch des Nutzers: gemeinsam entscheiden und gemeinsam bauen, ohne dass jemand die anderen blockiert |

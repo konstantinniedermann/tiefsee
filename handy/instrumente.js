@@ -98,11 +98,11 @@ const pfeil = (g, x, y, w, r, s, f) =>
 
 /* ---------- Sprache der Formen ---------- */
 /** Rillen auf einem Griff heissen: hier ziehen */
-function rillen(g, x, y, b, f = K) {
+export function rillen(g, x, y, b, f = K) {
   for (const d of [-6, 0, 6]) strich(g, new Path2D(`M${x - b / 2} ${y + d}h${b}`), 2.5, f);
 }
 /** Leerer Ring heisst: halten, bis er voll ist */
-function haltering(g, x, y, r, n, f = F.gold) {
+export function haltering(g, x, y, r, n, f = F.gold) {
   g.beginPath();
   g.arc(x, y, r, 0, TAU);
   g.strokeStyle = K;
@@ -120,13 +120,13 @@ function haltering(g, x, y, r, n, f = F.gold) {
   g.stroke();
 }
 /** Gestrichelter Umriss heisst: hierhin */
-function umriss(g, pfad, f = F.creme) {
+export function umriss(g, pfad, f = F.creme) {
   g.setLineDash([7, 8]);
   strich(g, pfad, 3.5, f);
   g.setLineDash([]);
 }
 /** Gebogene Pfeile zu beiden Seiten eines Griffs heissen: drehen */
-function drehpfeile(g, x, y, r, w, f = F.creme) {
+export function drehpfeile(g, x, y, r, w, f = F.creme) {
   for (const s of [-1, 1]) {
     const a = w + s * 0.3;
     const e = w + s * 0.56;
@@ -139,7 +139,7 @@ function drehpfeile(g, x, y, r, w, f = F.creme) {
     an(g, x + Math.cos(e) * r, y + Math.sin(e) * r, 1, e + (s * Math.PI) / 2, () => fuell(g, 'M-3 -9L11 0L-3 9Z', f));
   }
 }
-const raste = (o) => {
+export const raste = (o) => {
   o.klang('kurbel');
   spuere(8);
 };

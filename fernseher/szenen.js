@@ -1,5 +1,7 @@
 // Warteraum mit Einführung, Hafen und Schlussbild.
+
 import { AUSBAUTEN } from '../spiel/ausbau.js';
+import { BAU, bauStand, JE } from '../spiel/bauen.js';
 import { STATIONEN } from '../spiel/crew.js';
 import { klemme } from '../spiel/hilfen.js';
 import { LEVELS } from '../spiel/levels/alle.js';
@@ -8,7 +10,7 @@ import { krake } from '../zeichnen/krake.js';
 import { an, eck, F, fuell, kegel, kreis, leinwand, schild, strich, text, viel } from '../zeichnen/stift.js';
 import { AUSBAUBILD, symbol } from '../zeichnen/symbole.js';
 import { haus } from '../zeichnen/welt.js';
-import { augen, wesen } from '../zeichnen/wesen.js';
+import { augen, riese, wesen } from '../zeichnen/wesen.js';
 import { crewBild } from './bild.js';
 
 const K = F.schwarz;
@@ -68,10 +70,15 @@ export function qrBild(info) {
 
 /** Bilder der Einführung, je rund acht Sekunden */
 const BILDER = [
+  { text: 'Weckt, was tief unten schläft', zeichne: bildSchlaf },
   { text: 'Wir leben im Bauch der Krake', zeichne: bildCrew },
   { text: 'Dein Handy ist deine Station', zeichne: bildHandy },
   { text: 'Redet! Jede Person weiss etwas anderes', zeichne: bildReden },
 ];
+function bildSchlaf(g, t, u) {
+  an(g, 400, 420, 0.5, 0, () => riese(g, 0, 0, Math.max(0, u - 0.6) * 1.2, t, '#0f0d2c', 0));
+  an(g, 130, 150, 0.2, 0, () => krake(g, { t, zug: [0.3, 0.5], blick: [0.5, 1], lampe: [420, 420], crew: [] }));
+}
 function bildCrew(g, t, u) {
   const vx = Math.sin(t * 0.8);
   an(g, 330, 330, 0.62, 0, () =>
@@ -258,10 +265,23 @@ export function hafen(g, G, t) {
     text(g, h.code, 570, 1030, 66, { mitte: 'right' });
   }
   tafel(g);
-  text(g, h.zustand === 'bereit' ? 'Weiter?' : h.runde === 2 ? 'Und noch einer!' : 'Was wächst?', 1644, 140, 66, {
-    farbe: F.gold,
-    breit: 410,
-  });
+  text(
+    g,
+    h.zustand === 'bereit'
+      ? 'Weiter?'
+      : h.runde === 2
+        ? 'Und noch etwas!'
+        : h.zustand === 'bauen'
+          ? 'Baut es ein!'
+          : 'Was baut ihr ein?',
+    1644,
+    140,
+    66,
+    {
+      farbe: F.gold,
+      breit: 410,
+    },
+  );
   const p = Object.values(G.figuren).filter((f) => f.da);
   if (h.zustand === 'bereit') {
     const L = LEVELS[G.level];
@@ -281,6 +301,7 @@ export function hafen(g, G, t) {
     );
     return;
   }
+  if (h.zustand === 'bauen') return einbau(g, G, h, p, t);
   h.wahl.forEach((a, i) => {
     const y = 190 + i * 272;
     const los =
@@ -296,6 +317,39 @@ export function hafen(g, G, t) {
     );
   });
   if (h.zustand === 'los' && h.los && h.t < 2.4) text(g, 'Das Los entscheidet', 640, 1040, 60, { rand: 14 });
+}
+
+/** Alle bauen: Das Teil füllt sich von unten, wer fertig ist, jubelt */
+function einbau(g, G, h, p, t) {
+  const s = BAU[h.sieger][h.bau.nr];
+  const n = bauStand(G, h);
+  const ganz = (h.bau.nr + n) / BAU[h.sieger].length;
+  text(g, AUSBAUTEN[h.sieger].name, 1644, 226, 60, { breit: 410 });
+  text(g, AUSBAUTEN[h.sieger].text, 1644, 286, 48, { breit: 410, farbe: F.gold });
+  fuell(g, schild(1450, 330, 388, 330, 10), '#2a2a62');
+  g.globalAlpha = 0.25;
+  an(g, 1644, 495, 2.7, 0, () => AUSBAUBILD[h.sieger](g));
+  g.globalAlpha = 1;
+  g.save();
+  g.beginPath();
+  g.rect(1450, 650 - 310 * ganz, 388, 400 * ganz);
+  g.clip();
+  an(g, 1644, 495, 2.7, 0, () => AUSBAUBILD[h.sieger](g));
+  g.restore();
+  fuell(g, schild(1450, 686, 388, 40, 4), F.tiefe[2]);
+  if (n > 0.02) fuell(g, schild(1458, 694, 372 * n, 24, 2), F.greif);
+  p.forEach((f, i) => {
+    const fertig = (h.bau.teil[f.id] ?? 0) >= JE[s.art];
+    figur(g, f.hut, {
+      x: 1484 + (i % 5) * 80,
+      y: 860 + Math.floor(i / 5) * 130,
+      s: 0.72,
+      rand: fertig ? F.greif : F.creme,
+      arm: fertig ? -1 : 0.1 + Math.sin(t * 7 + i) * 0.4,
+    });
+  });
+  fuell(g, schild(140, 940, 1160, 110), K);
+  text(g, s.text, 720, 1018, 66, { breit: 1100, farbe: F.gold });
 }
 
 export function schluss(g, G, t) {
@@ -331,7 +385,7 @@ export function schluss(g, G, t) {
     }),
   );
   fuell(g, 'M0 1000Q400 950 900 1010T1920 990V1080H0Z', K);
-  text(g, 'Ihr habt es gefunden!', 60, 120, 104, { rand: 18, mitte: 'left' });
+  text(g, 'Das Meer leuchtet wieder!', 60, 120, 104, { rand: 18, mitte: 'left' });
   tafel(g);
   text(g, 'Eure Reise', 1644, 140, 66, { farbe: F.gold });
   WERTE.filter(([k]) => G.reiseStatistik[k] > 0).forEach(([k, name], i) => {

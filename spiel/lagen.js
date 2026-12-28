@@ -339,7 +339,7 @@ export const ARTEN = {
         ping: { st: 'licht', text: 'Licht: Antworte mit einem Ruf!' },
         maschine: { st: 'maschine', text: 'Herz: Pump im Takt!' },
         steuer: { st: 'steuer', text: 'Steuer: Schwimm in den Ring!' },
-        arm: { st: 'arm', text: 'Arm: Antworte mit Schallstoss!' },
+        arm: { st: 'arm', text: 'Arm: Schallstoss ins Horn!' },
       };
       if (L.nr >= L.folge.length) {
         G.auftrag = null;

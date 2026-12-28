@@ -13,6 +13,7 @@ import { an, eck, F, fuell, kegel, kreis, schild, schriftart, strich, text, viel
 import { BLASENBILD, symbol } from '../zeichnen/symbole.js';
 import { haus, Welt } from '../zeichnen/welt.js';
 import { augen, ding, qualle, riese, wesen } from '../zeichnen/wesen.js';
+import { tiefenleiste } from './geschichte.js';
 
 const K = F.schwarz;
 const SCHILD = 'M0 -24Q20 -22 22 -14Q22 10 0 27Q-22 10 -22 -14Q-20 -22 0 -24Z';
@@ -471,6 +472,7 @@ export class LevelBild {
       text(g, String(Math.floor(G.material + 0.02)), 116, 190, 56, { rand: 13, mitte: 'left' });
     }
     text(g, `${meter(G)} m`, 1870, 108, 74, { rand: 16, mitte: 'right' });
+    if (!neu || G.feuer.length) tiefenleiste(g, meter(G), t, G.gold > 0);
     const a = G.aufstieg;
     // Überschrift: nur, wenn sie gerade die Hauptsache ist
     const m = a ? { text: haupt?.text, art: 'gefahr' } : haupt?.art === 'meldung' ? G.meldung : null;
@@ -489,8 +491,8 @@ export class LevelBild {
       fuell(g, schild(460, 880, 1000, 110), K);
       fuell(g, schild(480, 900, Math.max(10, 960 * Math.min(1, a.zuege / a.noetig)), 70, 3), F.leben);
       text(g, String(Math.ceil(a.t)), 960, 800, 170, { rand: 22 });
-    } else if (haupt?.art === 'auftrag') {
-      const q = G.auftrag;
+    } else if (haupt?.art === 'auftrag' || haupt?.art === 'begegnung') {
+      const q = haupt.art === 'auftrag' ? G.auftrag : { ...G.begegnung, st: G.begegnung.sym };
       g.font = schriftart(56);
       const erste = Math.min(1300, g.measureText(q.text).width);
       g.font = schriftart(48);

@@ -50,6 +50,8 @@ export class Mensch {
     this.n++;
     const { v } = this.z;
     if (v.anfrage) return this.tippe('ja');
+    if (v.phase === 'szene') return this.tippe('weiter');
+    if (v.hafen?.bau) return this.bau(v.hafen.bau);
     if (v.phase === 'hafen')
       return v.hafen.zustand === 'wahl' ? !v.hafen.stimme && this.tippe(v.hafen.wahl[this.n % 3]) : this.tippe('bereit');
     if (v.aufstieg) {
@@ -64,6 +66,26 @@ export class Mensch {
     if (v.i) return this[v.i.st](v.i);
     const frei = ['steuer1', 'maschine1', 'licht1', 'arm1'].find((p) => !v.plan?.stationen[p.slice(0, -1)]?.p[0]);
     if (frei) return this.tippe(frei);
+  }
+  /** Einbauen im Hafen, je Handgriff eine Bewegung */
+  async bau(b) {
+    if (!this.flaeche('bau')) return;
+    const z = await this.s.evaluate(() => /** @type {any} */ (window).handy.bau().ziel);
+    if (!z) return;
+    this.tat[`bau-${b.art}`] = (this.tat[`bau-${b.art}`] ?? 0) + 1;
+    if (b.art === 'ziehen') return this.zieh([z.von, [(z.von[0] + z.nach[0]) / 2, (z.von[1] + z.nach[1]) / 2], z.nach]);
+    if (b.art === 'halten') return this.tippe('bau', 1700);
+    if (b.art === 'tippen') return this.zieh([z.orte[0]]);
+    const [x, y] = z.mitte;
+    if (b.art === 'takt') {
+      await this.s.waitForFunction(() => performance.now() % 1000 < 60 || performance.now() % 1000 > 940);
+      return this.tippe('bau');
+    }
+    if (b.art === 'drehen')
+      return this.zieh(Array.from({ length: 20 }, (_, k) => [x + Math.cos(k * 0.36) * z.r, y + Math.sin(k * 0.36) * z.r]));
+    const p = [];
+    for (let k = -3; k <= 3; k++) for (let q = -3; q <= 3; q++) p.push([x + (q * z.r) / 3.4, y + (k * z.r) / 3.4]);
+    return this.zieh(p);
   }
   async steuer(i) {
     const rad = this.mitte('rad');

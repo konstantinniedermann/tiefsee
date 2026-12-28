@@ -20,6 +20,7 @@ import { rufeRammer } from '../spiel/wesen.js';
 import { Ton } from '../ton/ton.js';
 import { F, fuell, schild, setzeSchrift, text } from '../zeichnen/stift.js';
 import { LevelBild } from './bild.js';
+import { kapitel } from './geschichte.js';
 import { Leitung } from './leitung.js';
 import { hafen, qrBild, schluss, warteraum } from './szenen.js';
 
@@ -30,7 +31,7 @@ const g = /** @type {CanvasRenderingContext2D} */ (leinwand.getContext('2d', { a
 const MERK = 'tiefsee-stand';
 const saat = () => (Math.random() * 2 ** 31) | 0;
 
-let G = neuesSpiel({ saat: saat() });
+let G = neuesSpiel({ saat: saat(), geschichte: true });
 let bots = new BotCrew(saat());
 let gemerkt = liesStand();
 let info = null;
@@ -202,6 +203,7 @@ function runde(jetzt) {
 }
 function zeichne(dt) {
   if (G.phase === 'warten') warteraum(g, G, zeit, info, qr, gemerkt);
+  else if (G.phase === 'level' && G.szene) kapitel(g, G, zeit);
   else if (G.phase === 'level') {
     if (!bild.welt) bild.setze(G.level);
     bild.zeichne(g, G, zeit, dt, rest);

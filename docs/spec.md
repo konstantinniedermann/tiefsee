@@ -185,6 +185,10 @@ nichts. Eine eingenickte Figur darf ohne Bestätigung abgelöst werden.
 
 ## 7. Aufbau eines Levels
 
+**Geschichte:** Alles Licht im Meer kommt von einem uralten Wesen. Es ist eingeschlafen, seither wird das Meer dunkel. Die Crew
+holt die Boje, die seinen Ruf gehört hat, befreit den Wegweiser, birgt das Horn und weckt den Schlafenden im Graben. Die
+Strömung ist sein Atem, die Tiefe der Weg zu ihm, Angreifer sind erschrocken, nicht böse.
+
 Jedes Level dauert 8 bis 10 Minuten: ruhiger Einstieg, steigender Druck, Auftrag, Höhepunkt, sicherer Hafen. Dazu ein
 bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa alle 2 Minuten.
 
@@ -240,7 +244,8 @@ Richtwert. Die Entwicklung darf abweichen, wenn jemand zu wenig zu tun hat [N].
 
 Nach den Levels 1 bis 3 liegt das Boot im Hafen: hell, warm, gelöste Musik. Die Crew sieht gemeinsame Leistungen, keine
 Rangliste. Dann stimmen alle am Handy über **einen von drei** Ausbauten ab [N]. Bei Gleichstand entscheidet das Los,
-sichtbar am Fernseher. Der Hafen dauert höchstens etwa 2 Minuten.
+sichtbar am Fernseher. Danach bauen alle den Ausbau gemeinsam ein, in zwei Schritten mit eigenen Handgriffen, etwa Hängematten
+einhängen und festzurren. Der Hafen dauert höchstens etwa 3 Minuten.
 
 | Ausbau | Verändert das Spiel | Am Boot sichtbar |
 |---|---|---|

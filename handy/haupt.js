@@ -4,6 +4,7 @@ import { Handyton } from '../ton/handyton.js';
 import { bildnis, figur } from '../zeichnen/figur.js';
 import { an, band, F, fuell, kreis, leinwand, schild, setzeSchrift, strich, text } from '../zeichnen/stift.js';
 import { AUSBAUBILD, NAMEN, symbol } from '../zeichnen/symbole.js';
+import { B as BAUSTAND, bauen } from './bauen.js';
 import { B, Blatt } from './blatt.js';
 import { beiLeichter, notfall, vergissFehler } from './hilfe.js';
 import { aufgabe, gedrosselt, INSTRUMENT, L, pumpe, TITEL, uebernimm, vergiss } from './instrumente.js';
@@ -113,6 +114,7 @@ function empfange(d) {
     job: v.job?.typ,
     schlaf: !!v.schlaf,
     aufstieg: !!v.aufstieg,
+    bau: v.hafen?.bau?.nr,
   };
   for (const k in d) if (k !== 'alles') v[k] = d[k];
   if (v.neu) {
@@ -127,7 +129,8 @@ function empfange(d) {
   setzeSchrift(!!v.klar);
   if (v.i && (alt.st !== v.i.st || alt.lauft)) uebernimm(v.i);
   if (v.platz !== alt.platz) vergissFehler();
-  if (v.platz !== alt.platz || !!v.schlaf !== alt.schlaf || !!v.aufstieg !== alt.aufstieg) bl.loslassen();
+  if (v.platz !== alt.platz || !!v.schlaf !== alt.schlaf || !!v.aufstieg !== alt.aufstieg || v.hafen?.bau?.nr !== alt.bau)
+    bl.loslassen();
   if (v.job?.typ !== alt.job) Object.assign(L, { wasch: null, dreh: 0 });
   if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
   // Zu Beginn der Lektion steht das Rad wieder gerade
@@ -272,8 +275,9 @@ function runde(jetzt) {
   if (zustand === 'voll') return meldung('Volle Krake', 'Zehn Personen sind an Bord.');
   if (!v.ich) return meldung('Tiefsee', verbunden && !fernseher ? 'Der Fernseher fehlt noch' : 'Verbinde …');
   kopf();
-  if (v.phase === 'hafen') hafen(H);
-  else if (v.phase === 'schluss') meldung('Geschafft!', 'Danke fürs Mitreisen.', 200);
+  if (v.phase === 'szene') szene(H);
+  else if (v.phase === 'hafen') hafen(H);
+  else if (v.phase === 'schluss') meldung('Geschafft!', 'Dank euch leuchtet das Meer wieder', 200);
   else if (v.phase === 'pause') meldung('Pause', 'Gleich geht es weiter.', 200);
   else {
     spiel(H, jetzt);
@@ -300,11 +304,18 @@ function kopf() {
   bildnis(g, v.ich.hut, 40, 42, 25);
   const st = v.platz && NAMEN[v.platz.slice(0, -1)];
   text(g, v.ich.name, 80, 40, 32, { mitte: 'left', breit: 150 });
-  text(g, v.job ? TITEL[v.job.typ] : (st ?? (v.platz ? 'An Bord' : 'Kein Platz')), 80, 64, 20, {
-    mitte: 'left',
-    farbe: F.gold,
-    breit: 160,
-  });
+  text(
+    g,
+    v.job ? TITEL[v.job.typ] : v.phase === 'hafen' ? 'Im Hafen' : (st ?? (v.platz ? 'An Bord' : 'Kein Platz')),
+    80,
+    64,
+    20,
+    {
+      mitte: 'left',
+      farbe: F.gold,
+      breit: 160,
+    },
+  );
   // Wach oder müde: offene Schlitze
   fuell(g, schild(244, 20, 92, 42, 4), K);
   fuell(g, v.muede >= 2 ? 'M252 42Q266 50 280 42Q266 47 252 42Z' : 'M252 41Q266 26 280 41Q266 56 252 41Z', F.creme);
@@ -412,7 +423,7 @@ function vormachen(liste) {
   const [x, y] = h.weg((o.t / 2.2) % 1);
   bl.hand(x, y, 1);
   // Direkt am Element: was der Finger tun soll. Das Band oben sagt weiter, wozu.
-  if (hilf || v.job || nur || v.aufstieg) return zettel(hilf ? not.wort : h.satz, h.marke);
+  if (hilf || v.job || nur || v.aufstieg || v.hafen) return zettel(hilf ? not.wort : h.satz, h.marke);
   if (v.hinweis?.art === 'gefahr') return;
   fuell(g, band(16, 78, 358, 42), F.creme);
   text(g, h.satz, 195, 108, 25, { farbe: K, breit: 320 });
@@ -511,10 +522,22 @@ function anfrage(H) {
     tu: { tipp: () => sende({ a: 'tausch', ja: false }) },
   });
 }
+/** Kapitel: Geschichte läuft am Fernseher, hier nur weiterblättern */
+function szene(H) {
+  meldung('Schau hoch!', 'Die Geschichte läuft am Fernseher', H / 2 - 70);
+  const da = v.szene.gelesen;
+  bl.knopf('weiter', 75, H / 2 + 30, 240, 86, {
+    wort: da ? 'Warte …' : 'Weiter',
+    px: 42,
+    an: !da,
+    tu: { tipp: () => sende({ a: 'weiter' }) },
+  });
+}
 function hafen(H) {
   const h = v.hafen;
+  if (h.zustand === 'bauen') return vormachen(bauen(bl, h.bau, o));
   if (h.zustand === 'wahl') {
-    text(g, h.runde === 2 ? 'Noch einer dank Material!' : 'Was soll wachsen?', 195, 122, 32, { breit: 350 });
+    text(g, h.runde === 2 ? 'Noch etwas dank Material!' : 'Stimmt ab: Was baut ihr ein?', 195, 122, 32, { breit: 350 });
     const hoch = Math.min(168, (H - 150) / 3 - 10);
     h.wahl.forEach((a, i) => {
       const y = 140 + i * (hoch + 10);
@@ -540,7 +563,7 @@ function hafen(H) {
     });
     return;
   }
-  meldung('Schaut hoch!', 'Gleich wächst etwas.', H / 2 - 30);
+  meldung('Schaut hoch!', h.zustand === 'los' ? 'Was wurde gewählt?' : 'Es ist eingebaut', H / 2 - 30);
 }
 
 const HILFE = {
@@ -574,7 +597,7 @@ function hilfekarte(H) {
   bl.flaeche(0, 0, B, H, { id: 'zu', tipp: () => (hilfe = false) });
 }
 
-/** @type {any} */ (window).handy = { ansicht: () => v, blatt: bl, sende, dreh: () => L.dreh };
+/** @type {any} */ (window).handy = { ansicht: () => v, blatt: bl, sende, dreh: () => L.dreh, bau: () => BAUSTAND };
 document.fonts.load('800 40px Tief').finally(() => {
   verbinde();
   requestAnimationFrame(runde);
