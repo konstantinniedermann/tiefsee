@@ -31,7 +31,7 @@ kann: Man muss reden, einander helfen und sich ablösen.
 | Punkt | Festlegung |
 |---|---|
 | Alter | ab etwa 8 Jahren, einfaches Lesen [N] |
-| Bedienung | Symbole tragen das Spiel. Text ist kurz, nie zeitkritisch. Stationen sind ohne Lesen bedienbar: zielen, Kabel verbinden, kurbeln [N] |
+| Bedienung | Symbole tragen das Spiel. Text ist kurz, nie zeitkritisch. Stationen sind ohne Lesen bedienbar: zielen, drehen, ziehen, halten, im Takt drücken [N] |
 | Crew | 2 bis 10 Personen, optimiert für 4 [N] |
 | Stimmung | Wellen: ruhiges Erkunden, dazwischen Gefahren von 30 bis 60 Sekunden [N] |
 | Spielabend | 45 bis 60 Minuten [N] |
@@ -80,11 +80,13 @@ sondern nur Kurs, Tiefe, Strömung und Zielrichtung.
 
 ### Hauptstationen [N]
 
+Seit dem zweiten Spieltest heisst die Maschine Herz und der Strom Kraft. Wo unten noch die alten Wörter stehen, ist dasselbe gemeint.
+
 | Station | Handgriffe am Handy | Weiss als Einzige | Braucht von anderen |
 |---|---|---|---|
-| Steuer | Ruder drehen, Tiefe schieben | Kurs, Tiefe, Strömung, Zielrichtung | Ansage, wo frei ist |
-| Licht und Sonar | Lichtkegel schwenken, Ping auslösen | Umrisse und Punkte im Dunkeln | Strom, Suchwünsche |
-| Maschine | Generator kurbeln, Kabel zu Antrieb, Licht und Arm stecken | Strom, Hitze, Lärmpegel | Ansage, wer Strom braucht |
+| Steuer | Rad in die Schwimmrichtung drehen, Hebel für das Tempo | Kurs, Tiefe, Strömung, Zielrichtung | Ansage, wo frei ist |
+| Licht und Sonar | Lichtkegel schwenken, Ping auslösen | Umrisse und Punkte im Dunkeln | Kraft, Suchwünsche |
+| Herz | Im Takt pumpen, Adern zu Schwimmarmen, Licht und Greifarm versorgen | Kraft, Hitze, Lärmpegel | Ansage, wer Kraft braucht |
 | Greifarm und Abwehr | Zielen, greifen, Wesen mit Schallstoss vertreiben | Zustand des Ziels, Munition | Licht auf dem Ziel, ruhiges Boot |
 
 - Vorgegeben wird Absicht, nicht Reaktion: Kurs statt Ausweichreflex. Genaues Zielen läuft lokal auf dem Handy, der
@@ -111,8 +113,8 @@ Grosse Boote brauchen mehr Hände an denselben Aufgaben [N]. Aufteilung [V]:
 
 | Station | Platz 1 | Platz 2 |
 |---|---|---|
-| Maschine | Generator kurbeln | Strom verteilen |
-| Steuer | Ruder (links, rechts) | Tiefe (auf, ab) |
+| Herz | Im Takt pumpen | Kraft verteilen |
+| Steuer | Rad (Richtung) | Hebel (Tempo) |
 | Licht und Sonar | Lichtkegel | Sonar |
 | Greifarm und Abwehr | Zielen | Greifen und auslösen |
 
@@ -133,11 +135,11 @@ Station ohne Unterbruch zu einem Platz zusammen. Niemand wird je durch einen lee
 
 | Aufgabe | Handgriff | Nutzen | Bleibt sie liegen |
 |---|---|---|---|
-| Nachladen | Ladung einlegen und verriegeln | Munition für den Schallstoss | Schallstoss lädt nur langsam selbst nach |
-| Wasser schippen | Leck abdichten, pumpen | Boot bleibt wendig | Boot wird träge, Schaden steigt langsam |
-| Kombüse | Zutaten nach Symbolen in den Topf | Senkt Müdigkeit einer Person | kein Nachteil |
-| Putzen | Algen vom Bullauge wischen | Volle Lichtstärke | Licht wird trüb, höchstens um 30 % [S] |
-| Funken | Signal nach Symbolen abstimmen | Hinweis auf Abstecher oder Gefahr | kein Nachteil |
+| Nachladen | Ladung in den Umriss ziehen | Munition für den Schallstoss | Schallstoss lädt nur langsam selbst nach |
+| Wunde | Zuhalten, das Wasser läuft danach ab | Boot bleibt wendig | Boot wird träge, Schaden steigt langsam |
+| Kombüse | Zutaten nach Symbolen in den Topf ziehen | Senkt Müdigkeit einer Person | kein Nachteil |
+| Auge freiwischen | Algen vom Auge wischen | Volle Lichtstärke | Licht wird trüb, höchstens um 30 % [S] |
+| Lauschen | Muschel auf die Zeichen drehen | Hinweis auf Abstecher oder Gefahr | kein Nachteil |
 
 Alle Personen dürfen Zulieferaufgaben übernehmen. In kleinen Crews kommen sie seltener und nur in ruhigen Phasen. Kein
 Level setzt eine Zulieferaufgabe voraus, ausser dem Abdichten von Lecks.
@@ -244,9 +246,9 @@ sichtbar am Fernseher. Der Hafen dauert höchstens etwa 2 Minuten.
 |---|---|---|
 | Weiter Lichtkegel | Doppelte Breite, weckt aber leichter | Grosse Laterne |
 | Zweiter Greifarm | Zwei Dinge gleichzeitig halten | Zweiter türkiser Arm mit Zange |
-| Stiller Antrieb | Volle Fahrt ohne Lärm | Feiner Flaum an den Armen |
+| Stille Schwimmarme | Volle Fahrt ohne Lärm | Feiner Flaum an den Armen |
 | Panzerhülle | Ein Rammstoss pro Abschnitt bleibt folgenlos | Schuppenplatten am Mantel |
-| Batterie | Strom auf Vorrat, auch ohne Kurbeln | Leuchtzellen am Mantelrand |
+| Leuchtzellen | Kraft auf Vorrat, auch ohne Pumpen | Leuchtzellen am Mantelrand |
 | Hängematten | Müdigkeit steigt langsamer, Erholung geht schneller | Matten im Bauch |
 
 **Material** aus Abstechern schaltet einmal pro Reise einen zweiten Ausbau im selben Hafen frei. So hat eine Crew am Ende

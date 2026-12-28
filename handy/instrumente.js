@@ -1062,7 +1062,7 @@ function auge(bl, o) {
   const { g } = bl;
   const { oben, unten, cx, cy, R, t, sende } = o;
   const N = 7;
-  if (!L.wasch || L.wasch.weg)
+  if (!L.wasch || (L.wasch.weg && L.wasch.rest <= 0.04))
     L.wasch = {
       zellen: Array.from({ length: N * N }, (_, k) => Math.hypot((k % N) - 3, Math.floor(k / N) - 3) < 3.6),
       rest: 0,
@@ -1104,8 +1104,10 @@ function auge(bl, o) {
     if (!L.wasch.zellen.some(Boolean)) L.wasch.weg = true;
   };
   if (L.wasch.rest > 0.04) {
-    sende({ a: 'job', s: 'wisch', n: Math.min(0.12, L.wasch.rest) });
-    L.wasch.rest = 0;
+    // Was über eine Nachricht hinausgeht, folgt mit der nächsten
+    const n = Math.min(0.12, L.wasch.rest);
+    sende({ a: 'job', s: 'wisch', n });
+    L.wasch.rest -= n;
   }
   bl.flaeche(0, oben, 390, unten - oben, {
     id: 'wisch',
