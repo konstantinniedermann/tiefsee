@@ -213,7 +213,10 @@ export function hauptsache(G) {
   const blase = Object.entries(G.blasen)
     .filter((e) => G.figuren[e[0]] && (mensch(e) || passt(e[1])))
     .sort((p, q) => Number(mensch(q)) - Number(mensch(p)) || p[1].bis - q[1].bis)[0];
-  if (!a && !G.gefahr && G.begegnung) return { haupt: { art: 'begegnung', text: G.begegnung.text }, blase: null };
+  if (!a && !G.gefahr && G.begegnung) {
+    const ruf = blase && mensch(blase) ? { id: blase[0], ...blase[1] } : null;
+    return { haupt: { art: 'begegnung', text: G.begegnung.text }, blase: ruf };
+  }
   return { haupt: a ? { art: 'auftrag', text: a.text } : null, blase: blase ? { id: blase[0], ...blase[1] } : null };
 }
 

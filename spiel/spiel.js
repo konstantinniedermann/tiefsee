@@ -170,6 +170,8 @@ export function starte(G, nr = G.level) {
     f.bereit = false;
     f.stimme = null;
     f.probiert = null;
+    // Im Kapitel würde eine offene Tauschanfrage das «Weiter» verdecken
+    f.anfrage = null;
   }
   verteile(G);
   sichere(G);
@@ -494,7 +496,7 @@ export function handle(G, id, m) {
     return;
   }
   if (G.phase === 'level' && G.szene && m.a !== 'gelernt') {
-    if (m.a === 'weiter') f.gelesen = G.szene.karte;
+    if (m.a === 'weiter' && m.k === G.szene.karte) f.gelesen = G.szene.karte;
     return;
   }
   if (m.a === 'platz') return void wechsle(G, f, m.p);

@@ -3,7 +3,7 @@ import { winkelDiff } from '../spiel/hilfen.js';
 import { W } from '../spiel/werte.js';
 import { an, eck, F, fuell, kreis, schild, spirale, strich, text, viel } from '../zeichnen/stift.js';
 import { AUSBAUBILD, HERZ, symbol } from '../zeichnen/symbole.js';
-import { ausschlag, fehl, gelungen, spuere } from './hilfe.js';
+import { ausschlag, fehl, gelungen, spuere, vergissFehler } from './hilfe.js';
 import { drehpfeile, haltering, raste, rillen, umriss } from './instrumente.js';
 
 const K = F.schwarz;
@@ -23,6 +23,7 @@ export const B = {
   gut: false,
   ziel: null,
   getippt: [],
+  jetzt: null,
 };
 
 /** Was angesetzt wird, um den Nullpunkt, etwa 80 gross */
@@ -64,7 +65,11 @@ export function bauen(bl, b, o) {
   const { g } = bl;
   const { t, sende } = o;
   const key = `${b.ausbau}${b.nr}`;
-  if (B.key !== key) Object.assign(B, { key, n: b.mein, runde: -1, gesendet: -9, zu: false });
+  if (B.key !== key) {
+    Object.assign(B, { key, n: b.mein, runde: -1, gesendet: -9, zu: false });
+    vergissFehler();
+  }
+  B.jetzt = b;
   B.n = Math.max(B.n, b.mein);
   if (B.n > b.mein && t - B.gesendet > 0.4) {
     B.gesendet = t;
@@ -94,8 +99,10 @@ export function bauen(bl, b, o) {
   if (fertig) text(g, 'Hilf den anderen!', 195, u - 80, 20, { farbe: F.greif });
   /** Ein Handgriff ist getan */
   const getan = (stark = 25) => {
-    if (B.key !== key) return;
+    // Ein gehaltener Finger zählt nach dem eigenen Teil nicht weiter
+    if (B.key !== key || (B.n >= b.je && !B.jetzt.helfen)) return;
     B.n++;
+    o.gelernt('bau', true);
     spuere(stark);
     o.klang('gut');
     gelungen('bau');

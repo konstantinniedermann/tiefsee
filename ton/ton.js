@@ -31,7 +31,6 @@ const EREIGNIS = {
   geschafft: 'auftrag-geschafft',
   gescheitert: 'gescheitert',
   ausbau: 'ausbau-waechst',
-  bau: 'strom-stecken',
   gebaut: 'auftrag-geschafft',
   figur: 'figur-kommt',
   levelstart: 'kulisse',
@@ -158,7 +157,7 @@ export class Ton {
     if (name)
       this.spiele(
         name,
-        e.typ === 'bums' ? 0.5 : ['kabel', 'bau'].includes(e.typ) ? 0.2 : e.typ === 'panzer' ? 0.7 : 1,
+        e.typ === 'bums' ? 0.5 : e.typ === 'kabel' ? 0.2 : e.typ === 'panzer' ? 0.7 : 1,
         e.typ === 'panzer' ? 1.3 : 1,
       );
   }

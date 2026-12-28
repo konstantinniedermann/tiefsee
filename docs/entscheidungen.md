@@ -20,7 +20,7 @@ Was Session 4 selbst entschieden hat, mit Begründung. Freigegebene Vorgaben ste
 | Eine Hauptsache | Der Fernseher zeigt Gefahr, Auftrag oder Meldung, nie zwei davon, und höchstens eine Sprechblase (`hauptsache` in `spiel/ansicht.js`) | Wer neu ist, kann noch nicht filtern |
 | Ruf ans Handy | Goldener Rand, Aufleuchten und ein eigener Ton je Station, nur für Personen, die gebraucht werden. Einmal Wiederholung nach 8 s. Vibration nur auf Android | Safari am iPhone kennt keine Vibration für Webseiten |
 | «Ruf» statt «Ping» | Auf den Bildschirmen heisst es Ruf und Echo, im Code weiter `ping` | Niemand verstand das Wort |
-| Einführung | Drei Bilder im Warteraum, dann der sanfte Einstieg im ersten Level. Am Handy zeigt eine Hand jede Bewegung, bis sie einmal gelungen ist. Das «?» erklärt die Station | Lernen beim Tun, niemand liest eine Anleitung |
+| Einführung | Vier Bilder im Warteraum, dann der sanfte Einstieg im ersten Level. Am Handy zeigt eine Hand jede Bewegung, bis sie einmal gelungen ist. Das «?» erklärt die Station | Lernen beim Tun, niemand liest eine Anleitung |
 | Wach bleiben | Ein vorgefertigtes Video von 12 s mit unhörbarem Ton liegt bei, statt es auf dem Handy aufzunehmen | Startet beim Beitritt sofort. Ob das iPhone damit wach bleibt, prüft der Nutzer |
 | Ein Raum je Server | Ein Server führt genau ein Spiel | Es steht ein Fernseher im Wohnzimmer |
 | Eigene Klänge | Landen in `ton/eigen/`, das Git nicht kennt. Platzhalter liegen in `ton/klang/` | So gelangt keine Aufnahme aus Versehen ins öffentliche Repo |

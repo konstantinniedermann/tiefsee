@@ -196,8 +196,8 @@ bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa 
 |---|---|---|---|
 | 1 | Riffkante | Verlorene Boje einholen | Vier Stationen, Wechseln, Müdigkeit |
 | 2 | Kelpwald | Verheddertes Wesen befreien | Schlafende Wesen, Licht und Lärm |
-| 3 | Wrackfeld | Fracht aus einem Wrack bergen | Engstellen, Lecks, Strömung |
-| 4 | Graben | Das Signal aus der Tiefe finden | Alles zusammen, grosses Finale |
+| 3 | Wrackfeld | Horn aus einem Wrack bergen | Engstellen, Lecks, Strömung |
+| 4 | Graben | Den Schlafenden wecken | Alles zusammen, grosses Finale |
 
 - **Level 1** ist zugleich Einführung [N]: Jede Station wird durch eine eigene kleine Lage erklärt, mit vorgemachter Bewegung und
   höchstens einem kurzen Satz. Einzelheiten in `plan.md`, Abschnitt 5.
@@ -245,7 +245,8 @@ Richtwert. Die Entwicklung darf abweichen, wenn jemand zu wenig zu tun hat [N].
 Nach den Levels 1 bis 3 liegt das Boot im Hafen: hell, warm, gelöste Musik. Die Crew sieht gemeinsame Leistungen, keine
 Rangliste. Dann stimmen alle am Handy über **einen von drei** Ausbauten ab [N]. Bei Gleichstand entscheidet das Los,
 sichtbar am Fernseher. Danach bauen alle den Ausbau gemeinsam ein, in zwei Schritten mit eigenen Handgriffen, etwa Hängematten
-einhängen und festzurren. Der Hafen dauert höchstens etwa 3 Minuten.
+einhängen und festzurren. Der Hafen dauert höchstens etwa 3,5 Minuten, mit einem
+zweiten Ausbau dank Material etwa 6.
 
 | Ausbau | Verändert das Spiel | Am Boot sichtbar |
 |---|---|---|

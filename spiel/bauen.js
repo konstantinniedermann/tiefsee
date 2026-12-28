@@ -56,7 +56,6 @@ export function baue(G, f, m) {
   const neu = klemme(m.n, alt, h.bau.t > HELFEN ? Math.max(alt, noetig(G, h)) : Math.max(alt, je));
   if (neu === alt) return;
   h.bau.teil[f.id] = neu;
-  melde(G, 'bau');
 }
 export function bauAnsicht(G, f) {
   const h = G.hafen;

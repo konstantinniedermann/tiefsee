@@ -34,7 +34,7 @@ export const KAPITEL = [
   },
 ];
 /** So tief schläft das Wesen, in Metern */
-export const GANZ_UNTEN = 1400;
+export const GANZ_UNTEN = 1550;
 const LESEZEIT = 7.5;
 
 export const neueSzene = () => ({ karte: 0, t: 0 });
@@ -80,9 +80,12 @@ const BEGEGNUNGEN = {
 };
 const DAUER = 7;
 const PAUSE = 15;
+/** Wer kürzer zu sehen war, kommt später nochmals */
+const GELESEN = 4.5;
 export function schrittBegegnung(G) {
   const b = G.begegnung;
   if (b && (G.zeit > b.bis || G.gefahr || G.auftrag)) {
+    if (G.zeit - b.von < GELESEN) G.gesehen[b.k] = false;
     G.begegnung = null;
     G.begegnungBis = G.zeit;
   }
@@ -90,7 +93,7 @@ export function schrittBegegnung(G) {
   for (const [k, { sym, text, wozu, wann }] of Object.entries(BEGEGNUNGEN)) {
     if (G.gesehen[k] || !wann(G)) continue;
     G.gesehen[k] = true;
-    G.begegnung = { sym, text, wozu, bis: G.zeit + DAUER };
+    G.begegnung = { k, sym, text, wozu, von: G.zeit, bis: G.zeit + DAUER };
     return;
   }
 }

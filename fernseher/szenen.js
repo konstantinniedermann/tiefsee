@@ -269,11 +269,13 @@ export function hafen(g, G, t) {
     g,
     h.zustand === 'bereit'
       ? 'Weiter?'
-      : h.runde === 2
-        ? 'Und noch etwas!'
-        : h.zustand === 'bauen'
-          ? 'Baut es ein!'
-          : 'Was baut ihr ein?',
+      : h.zustand === 'bauen'
+        ? 'Baut es ein!'
+        : h.zustand === 'waechst'
+          ? 'Eingebaut!'
+          : h.runde === 2
+            ? 'Und noch etwas!'
+            : 'Was baut ihr ein?',
     1644,
     140,
     66,

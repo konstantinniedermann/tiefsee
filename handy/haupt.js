@@ -525,17 +525,20 @@ function anfrage(H) {
 /** Kapitel: Geschichte läuft am Fernseher, hier nur weiterblättern */
 function szene(H) {
   meldung('Schau hoch!', 'Die Geschichte läuft am Fernseher', H / 2 - 70);
-  const da = v.szene.gelesen;
+  // Beim Drücken gemerkt: Bis zum Loslassen kann schon das nächste Bild da sein oder das Kapitel vorbei
+  const { karte, gelesen: da } = v.szene;
   bl.knopf('weiter', 75, H / 2 + 30, 240, 86, {
     wort: da ? 'Warte …' : 'Weiter',
     px: 42,
     an: !da,
-    tu: { tipp: () => sende({ a: 'weiter' }) },
+    tu: { tipp: () => sende({ a: 'weiter', k: karte }) },
   });
 }
 function hafen(H) {
   const h = v.hafen;
   if (h.zustand === 'bauen') return vormachen(bauen(bl, h.bau, o));
+  // Nach dem Bau, oder wenn der Fernseher neu geladen hat, gilt der alte Zähler nicht mehr
+  BAUSTAND.key = '';
   if (h.zustand === 'wahl') {
     text(g, h.runde === 2 ? 'Noch etwas dank Material!' : 'Stimmt ab: Was baut ihr ein?', 195, 122, 32, { breit: 350 });
     const hoch = Math.min(168, (H - 150) / 3 - 10);

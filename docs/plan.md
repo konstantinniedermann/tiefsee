@@ -151,8 +151,8 @@ Ausgangspunkt, frei veränderbar. Level 2 steht ausführlich in `spec.md`, Absch
 |---|---|
 | 1 Riffkante | Einstieg im Hafen: Herz gibt Kraft, Licht ruft, Steuer fährt los, Arm greift das erste Fundstück. Ruhige Fahrt zum Leuchtfeuer. Jemand gähnt, Tausch. Neugieriges Wesen, erster Schallstoss. Boje greifen und heimbringen |
 | 2 Kelpwald | Schlafende Wesen umfahren, Licht und Lärm dosieren. Rammstoss. Grosses Wesen aus den Ranken befreien |
-| 3 Wrackfeld | Strömung zwischen Masten, erste Engstelle, Lecks. Fracht im Wrack: Licht hält, Arm greift, Steuer gleicht die Strömung aus. Flucht, während das Wrack kippt |
-| 4 Graben | Funksignal führt in die Tiefe. Dunkelheit, Wesen, Strömung und Lecks im Wechsel. Finale: Alle Stationen antworten nacheinander auf das Signal, das riesige Wesen erwacht friedlich, Gold bricht auf. Schlussbild |
+| 3 Wrackfeld | Strömung zwischen Masten, erste Engstelle, Lecks. Kisten mit dem Horn im Wrack: Licht hält, Arm greift, Steuer gleicht die Strömung aus. Flucht, während das Wrack kippt |
+| 4 Graben | Ein Ruf führt in die Tiefe. Dunkelheit, Wesen, Strömung und Lecks im Wechsel. Finale: Alle Stationen antworten nacheinander auf den Ruf, das riesige Wesen erwacht friedlich, Gold bricht auf. Schlussbild |
 
 **Wesen:** wenige, dafür gute. Quallen, der Rammfisch aus dem Referenzbild, das schlafende Wesen am Grund, das verhedderte Wesen und das
 Wesen im Graben. Farbe und Anbauten schaffen Abwechslung.
