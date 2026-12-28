@@ -449,7 +449,7 @@ One muted low wooden knock, dull and friendly. Extremely short isolated interfac
 
 ### `handy-kurbel`
 
-Eine Raste beim Kurbeln. Länge 0.1 s, Schleife nein, Pegel leise, Priorität 1.
+Eine Raste beim Drehen, ein Schlag beim Pumpen. Länge 0.1 s, Schleife nein, Pegel leise, Priorität 1.
 
 ```text
 One tiny wooden ratchet click, soft and dry. Extremely short isolated interface sound, very quiet, dry, no reverb tail, no electronic beep.

@@ -2,10 +2,10 @@
 import { an, eck, F, fuell, kreis, strich, viel } from './stift.js';
 
 export const HERZ = 'M-8 -30C-46 -44 -62 -6 -42 26C-28 50 -4 60 14 64C38 44 48 14 40 -10C34 -30 12 -40 -8 -30Z';
-export const NAMEN = { steuer: 'Steuer', licht: 'Licht und Sonar', maschine: 'Maschine', arm: 'Greifarm' };
+export const NAMEN = { steuer: 'Steuer', licht: 'Licht und Sonar', maschine: 'Herz', arm: 'Greifarm' };
 const K = F.schwarz;
 const S = {
-  maschine: (g, f) => fuell(g, 'M-4 -14L-12 3H-2L-6 16L12 -4H2L8 -14Z', f),
+  maschine: (g, f) => an(g, 0, -2, 0.27, 0, () => fuell(g, HERZ, f)),
   arm: (g, f) => strich(g, 'M-12 12L0 1M0 1Q-3 -14 12 -13M0 1Q14 5 14 -7', 5, f),
   licht: (g, f) => fuell(g, 'M-14 -5H-4L13 -14V14L-4 5H-14Z', f),
   steuer: (g, f) => {
@@ -26,12 +26,8 @@ const S = {
     strich(g, 'M-5 -8q-4 -4 0 -8M5 -8q-4 -4 0 -8', 3, f);
   },
   fenster: (g, f) => {
-    g.beginPath();
-    g.arc(0, 0, 13, 0, 7);
-    g.strokeStyle = f;
-    g.lineWidth = 4;
-    g.stroke();
-    strich(g, 'M-6 4L4 -6M-1 7L7 -1', 3.5, f);
+    strich(g, 'M-15 0Q0 -17 15 0Q0 17 -15 0Z', 3.6, f);
+    kreis(g, 0, 0, 5, f);
   },
   funk: (g, f) => strich(g, 'M0 14V0M0 0Q-14 -3 -14 -16Q0 -14 0 0Q0 -14 14 -16Q14 -3 0 0', 3.6, f),
   ping: (g, f) => {

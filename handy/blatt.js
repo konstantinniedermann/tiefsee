@@ -1,6 +1,10 @@
 // Zeichenfläche des Handys: feste Breite 390, Höhe je nach Gerät. Knöpfe melden ihre Trefferfläche beim Zeichnen an.
 import { an, F, fuell, schild, strich, text } from '../zeichnen/stift.js';
 import { symbol } from '../zeichnen/symbole.js';
+import { ausschlag, wackle } from './hilfe.js';
+
+/** Seitenkante erhabener Knöpfe */
+const KANTE = { [F.gold]: '#b06a2a', [F.creme]: '#b9a684' };
 
 export const B = 390;
 export class Blatt {
@@ -28,7 +32,7 @@ export class Blatt {
       } catch {
         // Zeiger schon wieder weg
       }
-      this.finger.set(e.pointerId, { f, x, y, x0: x, y0: y });
+      this.finger.set(e.pointerId, { f, x, y, x0: x, y0: y, weit: 0 });
       f.ab?.(x, y);
     });
     leinwand.addEventListener('pointermove', (e) => {
@@ -38,13 +42,14 @@ export class Blatt {
       q.f.zieh?.(x, y, x - q.x, y - q.y);
       q.x = x;
       q.y = y;
+      q.weit = Math.max(q.weit, Math.hypot(x - q.x0, y - q.y0));
     });
     const auf = (e) => {
       const q = this.finger.get(e.pointerId);
       if (!q) return;
       this.finger.delete(e.pointerId);
       const drin = q.x >= q.f.x - 12 && q.x <= q.f.x + q.f.b + 12 && q.y >= q.f.y - 12 && q.y <= q.f.y + q.f.h + 12;
-      q.f.auf?.(q.x, q.y);
+      q.f.auf?.(q.x, q.y, q);
       if (drin && e.type === 'pointerup') q.f.tipp?.();
     };
     leinwand.addEventListener('pointerup', auf);
@@ -75,30 +80,42 @@ export class Blatt {
   gedrueckt(id) {
     return [...this.finger.values()].some((q) => q.f.id === id);
   }
-  /** Grosser Knopf aus Papier. Bernstein oder cremeweiss heisst: drückbar. */
-  knopf(id, x, y, b, h, { sym = null, wort = '', an: aktiv = true, farbe = F.gold, tu = {}, fuellung = 0, px = 34 }) {
+  /** Erhabene Taste: heisst antippen. Sie sinkt beim Drücken ein und wackelt, wenn sie gerade nicht geht. */
+  taste(id, x0, y, b, h, aktiv, tu, inhalt, farbe = F.gold, fuellung = 0) {
     const g = this.g;
-    const tief = this.gedrueckt(id) && aktiv ? 3 : 0;
-    fuell(g, schild(x, y, b, h, 8), F.schwarz);
-    fuell(g, schild(x + 8, y + 8 + tief, b - 16, h - 16 - tief, 5), aktiv ? farbe : F.tiefe[2]);
+    const x = x0 + ausschlag(id);
+    const tief = !aktiv || this.gedrueckt(id) ? 5 : 0;
+    fuell(g, new Path2D(schild(x, y, b, h, 8)), F.schwarz);
+    if (!tief) fuell(g, new Path2D(schild(x + 7, y + 12, b - 14, h - 18, 5)), KANTE[farbe] ?? '#7a5a8a');
+    const flaeche = new Path2D(schild(x + 7, y + 5 + tief, b - 14, h - 17, 5));
+    fuell(g, flaeche, aktiv ? farbe : F.tiefe[2]);
     if (fuellung > 0) {
       g.save();
       g.beginPath();
-      g.rect(x + 8, y, (b - 16) * fuellung, h);
+      g.rect(x + 7, y, (b - 14) * fuellung, h);
       g.clip();
-      fuell(g, schild(x + 8, y + 8 + tief, b - 16, h - 16 - tief, 5), F.leben);
+      fuell(g, flaeche, F.leben);
       g.restore();
     }
+    an(g, x - x0, 0, 1, 0, () => inhalt(y + tief));
+    if (aktiv) this.flaeche(x0, y, b, h, { id, ...tu });
+    else this.flaeche(x0, y, b, h, { id: `${id}-aus`, ab: () => wackle(id) });
+  }
+  /** Taste mit Symbol, Wort oder beidem */
+  knopf(id, x, y, b, h, { sym = null, wort = '', an: aktiv = true, farbe = F.gold, tu = {}, fuellung = 0, px = 34 }) {
+    const g = this.g;
     const f = aktiv ? F.schwarz : '#5b5bb0';
-    const m = y + h / 2 + tief / 2;
-    if (sym && wort) {
-      g.font = `800 ${px}px Tief`;
-      const w = Math.min(b - 84, g.measureText(wort).width);
-      symbol(g, sym, x + b / 2 - w / 2 - 14, m, 1.15, f);
-      text(g, wort, x + b / 2 + 16, m + px * 0.32, px, { farbe: f, breit: b - 84 });
-    } else if (sym) symbol(g, sym, x + b / 2, m, 1.5, f);
-    else text(g, wort, x + b / 2, m + px * 0.32, px, { farbe: f, breit: b - 30 });
-    if (aktiv) this.flaeche(x, y, b, h, { id, ...tu });
+    const inhalt = (yy) => {
+      const m = yy + h / 2 - 3;
+      if (sym && wort) {
+        g.font = `800 ${px}px Tief`;
+        const w = Math.min(b - 84, g.measureText(wort).width);
+        symbol(g, sym, x + b / 2 - w / 2 - 14, m, 1.15, f);
+        text(g, wort, x + b / 2 + 16, m + px * 0.32, px, { farbe: f, breit: b - 84 });
+      } else if (sym) symbol(g, sym, x + b / 2, m, 1.5, f);
+      else text(g, wort, x + b / 2, m + px * 0.32, px, { farbe: f, breit: b - 30 });
+    };
+    this.taste(id, x, y, b, h, aktiv, tu, inhalt, farbe, fuellung);
   }
   /** Hand, die eine Bewegung vormacht */
   hand(x, y, s = 1) {

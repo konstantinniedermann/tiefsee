@@ -67,23 +67,19 @@ export class Mensch {
   }
   async steuer(i) {
     const rad = this.mitte('rad');
-    if (rad) {
-      const soll = Math.max(-1, Math.min(1, Math.cos(i.ziel) * 1.3)) * 2;
-      const d = soll - i.ruder * 2;
-      const r = rad[2] - 30;
-      if (Math.abs(d) > 0.3)
-        await this.zieh(
-          Array.from({ length: 7 }, (_, k) => [
-            rad[0] + Math.cos(-1.6 + (d * k) / 6) * r,
-            rad[1] + Math.sin(-1.6 + (d * k) / 6) * r,
-          ]),
-        );
-    }
-    const t = this.flaeche('schieber');
-    if (t)
+    const d = Math.atan2(Math.sin(i.ziel - i.kurs), Math.cos(i.ziel - i.kurs));
+    if (rad && Math.abs(d) > 0.25)
+      await this.zieh(
+        Array.from({ length: 7 }, (_, k) => [
+          rad[0] + 2 + Math.cos(i.kurs + (d * k) / 6) * 90,
+          rad[1] + Math.sin(i.kurs + (d * k) / 6) * 90,
+        ]),
+      );
+    const t = this.flaeche('fahrt');
+    if (t && i.fahrt < 1)
       await this.zieh([
-        [t.x + t.b / 2, t.y + t.h / 2],
-        [t.x + t.b / 2, t.y + t.h * (0.5 + 0.38 * Math.sin(i.ziel))],
+        [t.x + t.b / 2, t.y + t.h - 40],
+        [t.x + t.b / 2, t.y + 30],
       ]);
   }
   async licht(i) {
@@ -99,11 +95,10 @@ export class Mensch {
   }
   async maschine(i) {
     if (i.extra?.offen) for (let k = 0; k < i.extra.offen.length; k++) if (i.extra.offen[k]) await this.tippe(`v${k}`);
-    const k = this.mitte('kurbel');
-    if (k && !i.heiss && i.druck < 0.9)
-      await this.zieh(
-        Array.from({ length: 17 }, (_, q) => [k[0] + Math.cos((q / 8) * TAU) * 70, k[1] + Math.sin((q / 8) * TAU) * 70]),
-      );
+    // Etwa einmal pro Spielsekunde, der Zeitraffer läuft sechsfach
+    if (i.heiss || i.druck > 0.9 || Date.now() - (this.schlag ?? 0) < 200) return;
+    this.schlag = Date.now();
+    await this.tippe('herz');
   }
   async arm(i) {
     const z = this.mitte('ziel');
@@ -119,27 +114,33 @@ export class Mensch {
       [z[0] + 60, z[1]],
       [z[0] + ding.x * m, z[1] + ding.y * m],
     ]);
-    if (wach && i.munition) await this.tippe('stoss', 330);
+    if (wach && i.munition) await this.tippe('stoss', 600);
     else if (i.frei) await this.tippe('greif');
   }
   async job(j) {
-    if (j.typ === 'leck') {
-      if (j.dicht < 1) return this.tippe('leck', 700);
-      const [x, y, r] = this.mitte('pumpe') ?? [195, 300, 100];
-      return this.zieh(Array.from({ length: 9 }, (_, i) => [x, y + (i % 2 ? r : -r) * 0.7]));
-    }
+    if (j.typ === 'leck') return this.tippe('leck', 900);
     if (j.typ === 'laden') {
-      if (j.n) return this.tippe('riegel');
       const f = this.flaeche('huelse');
       return (
         f &&
         this.zieh([
-          [195, f.y + 40],
-          [195, f.y + f.h * 0.75],
+          [195, f.y + 50],
+          [195, f.y + f.h * 0.5],
+          [195, f.y + f.h - 5],
         ])
       );
     }
-    if (j.typ === 'kueche') return this.tippe(`z${j.rezept[j.n]}`);
+    if (j.typ === 'kueche') {
+      const z = this.mitte(`z${j.rezept[j.n]}`);
+      return (
+        z &&
+        this.zieh([
+          [z[0], z[1]],
+          [195, z[1] + 100],
+          [195, this.z.h - 258],
+        ])
+      );
+    }
     if (j.typ === 'fenster') {
       const f = this.flaeche('wisch');
       if (!f) return;

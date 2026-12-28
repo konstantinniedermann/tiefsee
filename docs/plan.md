@@ -63,7 +63,7 @@ Reines JavaScript in Modulen, ohne Bauschritt. Typen stehen als JSDoc im Code, `
 | Computer-Mitspieler | `bots/` | Sehen nur die Ansicht ihrer Station und senden dieselben Handlungen wie ein Handy |
 | Vermittlung | `server/` | Liefert Seiten aus und reicht Nachrichten weiter, kennt das Spiel nicht |
 | Fernseher | `fernseher/` | Führt den einzigen Spielstand, zeichnet auf Canvas 2D |
-| Handy | `handy/` | Zeigt die Ansicht der Station, rechnet Zielen und Kurbeln lokal |
+| Handy | `handy/` | Zeigt die Ansicht der Station, rechnet Zielen, Drehen und Takt lokal |
 | Zeichnen | `zeichnen/` | Bausteine für beide Seiten |
 | Ton | `ton/` | Wiedergabe und Pegel nach `audio.md` |
 | Prüfungen | `test/` | siehe Abschnitt 7 |
@@ -149,7 +149,7 @@ Ausgangspunkt, frei veränderbar. Level 2 steht ausführlich in `spec.md`, Absch
 
 | Level | Ablauf |
 |---|---|
-| 1 Riffkante | Einstieg im Hafen: Maschine gibt Strom, Licht ruft, Steuer fährt los, Arm greift das erste Fundstück. Ruhige Fahrt zum Leuchtfeuer. Jemand gähnt, Tausch. Neugieriges Wesen, erster Schallstoss. Boje greifen und heimbringen |
+| 1 Riffkante | Einstieg im Hafen: Herz gibt Kraft, Licht ruft, Steuer fährt los, Arm greift das erste Fundstück. Ruhige Fahrt zum Leuchtfeuer. Jemand gähnt, Tausch. Neugieriges Wesen, erster Schallstoss. Boje greifen und heimbringen |
 | 2 Kelpwald | Schlafende Wesen umfahren, Licht und Lärm dosieren. Rammstoss. Grosses Wesen aus den Ranken befreien |
 | 3 Wrackfeld | Strömung zwischen Masten, erste Engstelle, Lecks. Fracht im Wrack: Licht hält, Arm greift, Steuer gleicht die Strömung aus. Flucht, während das Wrack kippt |
 | 4 Graben | Funksignal führt in die Tiefe. Dunkelheit, Wesen, Strömung und Lecks im Wechsel. Finale: Alle Stationen antworten nacheinander auf das Signal, das riesige Wesen erwacht friedlich, Gold bricht auf. Schlussbild |

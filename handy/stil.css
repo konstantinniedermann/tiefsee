@@ -117,3 +117,13 @@ input {
   background: #ffc45c;
   color: #0b0920;
 }
+.spuer {
+  position: fixed;
+  left: -99px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}

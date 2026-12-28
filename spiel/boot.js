@@ -1,4 +1,4 @@
-// Fahrt, Strom, Licht, Ping, Greifarm und Schallstoss.
+// Fahrt, Kraft, Licht, Ping, Greifarm und Schallstoss.
 import { arbeitende, besetzt, erlaubt, wirkung } from './crew.js';
 import { klemme, melde, rund, winkelDiff } from './hilfen.js';
 import { W } from './werte.js';

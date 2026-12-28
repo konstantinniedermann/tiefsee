@@ -5,7 +5,11 @@ Was Session 4 selbst entschieden hat, mit Begründung. Freigegebene Vorgaben ste
 | Thema | Entscheid | Warum |
 |---|---|---|
 | Karten | Freiraum aus Schläuchen zwischen Knoten statt gezeichneter Wände | Zusammenstoss, Sonar, Hauptweg und Bild folgen aus denselben wenigen Daten |
-| Strom | Ein Vorrat, den Kurbeln füllt und Kabel leeren. Vier Kabel auf drei Buchsen | Kurze Stösse statt minutenlanges Dauerkurbeln |
+| Kraft statt Strom | Ein Vorrat, den das Herz im Takt füllt und drei Adern leeren. Hastiges Drücken führt zu Herzrasen. Im Code heisst er weiter `strom` | Die Krake lebt, ein Generator passt nicht zu ihr |
+| Form zeigt Handgriff | Erhabener Knopf: tippen. Leerer Ring: halten. Rillen und Umriss: ziehen. Gebogene Pfeile: drehen. Ring zum Herz: im Takt. Belag: wischen. Jede Aufgabe hat nur einen Handgriff | Zweiter Spieltest: unklar, was man drücken, halten oder ziehen muss. Verworfen: alles auf zwei Handgriffe kürzen, die Vielfalt soll bleiben |
+| Hilfe bei Fehlversuchen | Das Element wackelt, ab dem zweiten Mal macht eine Hand es mit dem passenden Wort vor, ab dem vierten wird es leichter (`handy/hilfe.js`). Nur auf dem eigenen Handy, bis zum Platzwechsel | Rückmeldung soll sich nicht mit der für andere überlappen |
+| Steuer | Der goldene Griff am Rad ist die Schwimmrichtung, ein Hebel regelt das Tempo in drei Stufen. Zu zweit teilt man sich Rad und Hebel | Rad für links und rechts plus Tiefenregler verstand niemand |
+| Wozu und Wirkung | Jede Nebenaufgabe nennt oben am Handy zuerst ihren Zweck, am Schluss ihre Wirkung | Der Sinn der Aufgaben war unklar |
 | Zielpfeil am Steuer | Zeigt gerade zum nächsten Ziel, nicht um Wände herum | Sonst bräuchte das Steuer kein Sonar. Kommt das Boot 24 s nicht weiter, zeigt er eine Weile genau den Weg |
 | «Dorthin!» | Tippen auf das Sonar setzt eine Richtungsansage, die alle am Fernseher sehen | Computer-Mitspieler hören nicht zu. Hilft auch in lauten Runden |
 | Rückkehr | Kennung im Handy, der Server macht daraus eine Kurzform | Gleiche Figur auch nach einem Neustart des Servers |

@@ -28,7 +28,6 @@ const EREIGNIS = {
   leuchtfeuer: 'leuchtfeuer',
   fund: 'fund',
   ranke: 'fund',
-  geladen: 'strom-stecken',
   geschafft: 'auftrag-geschafft',
   gescheitert: 'gescheitert',
   ausbau: 'ausbau-waechst',
@@ -36,8 +35,6 @@ const EREIGNIS = {
   levelstart: 'kulisse',
   ankunft: 'krake-ruf',
   antwort: 'krake-ruf',
-  suppe: 'fund',
-  klar: 'fund',
   funk: 'ping-echo',
 };
 const UMGEBUNG = ['umgebung-tiefe', 'umgebung-kelp', 'umgebung-wrack', 'umgebung-graben'];
@@ -159,7 +156,7 @@ export class Ton {
     if (name)
       this.spiele(
         name,
-        e.typ === 'bums' ? 0.5 : e.typ === 'kabel' ? 0.45 : e.typ === 'panzer' ? 0.7 : 1,
+        e.typ === 'bums' ? 0.5 : e.typ === 'kabel' ? 0.2 : e.typ === 'panzer' ? 0.7 : 1,
         e.typ === 'panzer' ? 1.3 : 1,
       );
   }

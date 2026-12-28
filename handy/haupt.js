@@ -5,6 +5,7 @@ import { bildnis, figur } from '../zeichnen/figur.js';
 import { an, band, F, fuell, kreis, leinwand, schild, setzeSchrift, strich, text } from '../zeichnen/stift.js';
 import { AUSBAUBILD, NAMEN, symbol } from '../zeichnen/symbole.js';
 import { B, Blatt } from './blatt.js';
+import { beiLeichter, notfall, vergissFehler } from './hilfe.js';
 import { aufgabe, gedrosselt, INSTRUMENT, L, pumpe, TITEL, uebernimm, vergiss } from './instrumente.js';
 
 /** @type {any} */
@@ -117,6 +118,7 @@ function empfange(d) {
   document.body.classList.toggle('klar', !!v.klar);
   setzeSchrift(!!v.klar);
   if (v.i && (alt.st !== v.i.st || alt.lauft)) uebernimm(v.i);
+  if (v.platz !== alt.platz) vergissFehler();
   if (v.job?.typ !== alt.job) L.wasch = null;
   if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
   // Zu Beginn der Lektion steht das Rad wieder gerade
@@ -152,6 +154,8 @@ function leuchte(H, jetzt) {
   g.strokeRect(0, 0, B, H);
   g.restore();
 }
+
+beiLeichter((k) => sende({ a: 'leicht', k }));
 
 /* ---------- Beitritt ---------- */
 function zeigeBeitritt(grund = '') {
@@ -336,6 +340,7 @@ function spiel(H, jetzt) {
     bl.flaeche(40, o.oben, 310, o.unten - o.oben, { id: 'wach', ab: () => sende({ a: 'wecken' }) });
     return;
   }
+  o.einfach = v.einfach;
   if (v.i) vormachen(INSTRUMENT[v.i.st](bl, v.i, o));
   else if (v.job) vormachen(aufgabe(bl, v.job, o));
   else {
@@ -351,27 +356,44 @@ function spiel(H, jetzt) {
 }
 /** Im Einstieg zeigt die Hand nur den einen Handgriff, um den es gerade geht */
 const IM_EINSTIEG = {
-  strom: ['kurbel'],
+  strom: ['herz'],
   ping: ['ping'],
-  steuer: ['ruder'],
+  steuer: ['kurs', 'fahrt'],
   greifen: ['ziel', 'greif'],
 };
 /** Beim ersten Besuch macht eine Hand die Bewegung vor. Sie geht weg, sobald es einmal gelungen ist. */
 function vormachen(liste) {
+  // Klappt etwas mehrmals nicht, geht das vor
+  const not = notfall();
+  const hilf = not && liste.find((q) => q.an && q.k === not.k);
+  if (!hilf && v.hinweis?.text === 'Schau zum Fernseher') return;
   // Im Einstieg zeigt die Hand nur, wer dran ist. Zögert jemand, zeigt sie es auch, wenn es schon einmal gelang.
-  if (v.hinweis?.text === 'Schau zum Fernseher') return;
   const nur = v.dran === 'probieren' ? [liste.find((q) => q.an)?.k] : IM_EINSTIEG[v.dran];
-  const h = liste.find((q) => q.an && (!nur || nur.includes(q.k)) && (q.immer || v.hilf || !bekannt.includes(q.k)));
-  if (!h || (bl.finger.size && !h.immer)) return;
-  if (h.immer && bl.finger.size) return;
-  const u = (o.t / 2.2) % 1;
-  const [x, y] = h.weg(u);
-  // Der Satz ersetzt für kurze Zeit den Hinweis darüber, damit nichts vom Instrument verdeckt ist
-  if (!nur && (v.hinweis?.art !== 'gefahr' || h.immer)) {
-    fuell(g, band(16, 78, 358, 42), F.creme);
-    text(g, h.satz, 195, 108, 25, { farbe: K, breit: 320 });
-  }
+  const h =
+    hilf ||
+    liste.find(
+      (q) =>
+        q.an &&
+        (!nur || nur.includes(q.k)) &&
+        (q.immer || v.hilf || !bekannt.includes(q.k) || (v.dran === 'steuer' && q.noetig)) &&
+        !(v.dran === 'steuer' && !q.noetig),
+    );
+  if (!h || bl.finger.size) return;
+  const [x, y] = h.weg((o.t / 2.2) % 1);
   bl.hand(x, y, 1);
+  // Direkt am Element: was der Finger tun soll. Das Band oben sagt weiter, wozu.
+  if (hilf || v.job || nur) return zettel(hilf ? not.wort : h.satz, h.marke);
+  if (v.hinweis?.art === 'gefahr') return;
+  fuell(g, band(16, 78, 358, 42), F.creme);
+  text(g, h.satz, 195, 108, 25, { farbe: K, breit: 320 });
+}
+function zettel(satz, [mx, my]) {
+  g.font = '800 25px Tief';
+  const b = Math.min(340, g.measureText(satz).width + 36);
+  const x = Math.max(10, Math.min(B - 10 - b, mx - b / 2));
+  fuell(g, new Path2D(schild(x - 5, my - 25, b + 10, 50, 7)), K);
+  fuell(g, new Path2D(schild(x, my - 20, b, 40, 5)), F.creme);
+  text(g, satz, x + b / 2, my + 9, 25, { farbe: K, breit: b - 24 });
 }
 
 const REIHE = ['maschine', 'arm', 'licht', 'steuer'];
@@ -414,10 +436,10 @@ function plan(H) {
         symbol(
           g,
           {
-            kurbel: 'herz',
-            kabel: 'maschine',
-            ruder: 'steuer',
-            tiefe: 'frei',
+            herz: 'herz',
+            kabel: 'stoss',
+            kurs: 'steuer',
+            fahrt: 'frei',
             kegel: 'licht',
             ping: 'ping',
             ziel: 'fund',
@@ -427,7 +449,7 @@ function plan(H) {
           y0 + 150,
           0.42,
           K,
-          GRIFFE[st][k][0] === 'tiefe' ? Math.PI / 2 : 0,
+          GRIFFE[st][k][0] === 'fahrt' ? -Math.PI / 2 : 0,
         );
     });
     if (n === 1) symbol(g, st, x + b / 2, y0 + 150, 0.5, K);
@@ -492,10 +514,10 @@ function hafen(H) {
 }
 
 const HILFE = {
-  steuer: ['Dreh das Rad, schieb die Tiefe', 'Siehst Ziel und Strömung', 'Frag das Licht, wo frei ist'],
+  steuer: ['Griff auf den Pfeil, Hebel hoch', 'Siehst Ziel und Strömung', 'Frag das Licht, wo frei ist'],
   licht: ['Ruf: Das Echo zeigt Wände', 'Siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
-  maschine: ['Kurble und verteile den Strom', 'Siehst Strom und Lärm', 'Frag, wer Strom braucht'],
-  arm: ['Greif Türkises, Stoss vertreibt', 'Siehst die Munition', 'Du brauchst Licht auf dem Ziel'],
+  maschine: ['Drück im Takt, verteil die Kraft', 'Siehst Kraft und Lärm', 'Frag, wer Kraft braucht'],
+  arm: ['Greif Türkises, Schall vertreibt', 'Siehst die Munition', 'Du brauchst Licht auf dem Ziel'],
   sonst: ['Tippe unten auf einen Platz', 'Runde Knöpfe sind kleine Aufgaben', 'Müde? Wechsle den Platz'],
 };
 function hilfekarte(H) {

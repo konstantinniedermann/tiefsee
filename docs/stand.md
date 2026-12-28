@@ -2,7 +2,8 @@
 
 **Sessions 1 (Definition), 2 (Look), 3 (Klärung) und 4 (Entwicklung) sind abgeschlossen, 27.12.2026.** Das ganze Spiel liegt auf
 dem Branch `spiel`. Nach dem ersten Spieltest
-am 28.12.2026 kam der sanfte Einstieg dazu. Offen sind ein zweiter Test und die Freigabe für `main`.
+am 28.12.2026 kam der sanfte Einstieg dazu, nach dem zweiten neue Handgriffe. Offen sind ein dritter Test, die Geschichte,
+der gemeinsame Einbau der Verbesserungen und die Freigabe für `main`.
 
 ## Was vorliegt
 
@@ -41,6 +42,7 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 Er testet allein, mit einem Handy und Computer-Mitspielern, höchstens 5 Minuten. Alles davon folgt nach Session 4, nichts hält sie auf.
 
 - Einführung verständlich, Schrift lesbar, Figuren am Fernseher erkennbar, Zielen flüssig genug?
+- Gibt das iPhone beim Drücken einen spürbaren Tick?
 - Ist der Ruf ans iPhone zu hören, auch bei stummgeschaltetem Gerät?
 - Bleibt das iPhone beim Spielen wach?
 - AirPlay statt HDMI, falls gewünscht.
@@ -55,5 +57,5 @@ sobald er das will (Repo `tiefsee-stilvergleich`). Blender in `.werkzeuge/` (0,9
 
 ## Nächster Schritt
 
-Der Nutzer spielt den neuen Einstieg von Level 1 und nennt, was noch zu viel oder unklar ist. Danach Korrekturen auf `spiel`,
-dann nach seiner Freigabe der Weg nach `main`.
+Der Nutzer spielt mit den neuen Handgriffen und nennt, was noch unklar ist. Danach, jeweils zuerst besprochen: die Geschichte
+(Missionsziel, Tiefe, Strömung, Wesen), dann das gemeinsame Einbauen einer gewählten Verbesserung. `main` erst nach Freigabe.

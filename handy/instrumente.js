@@ -1,29 +1,32 @@
-// Je Station ein eigenes Instrument. Zielen, Drehen und Kurbeln rechnet das Handy selbst und schickt nur Ergebnisse.
+// Je Station ein eigenes Instrument. Zielen, Drehen und Takt rechnet das Handy selbst und schickt nur Ergebnisse.
 import { klemme, winkelDiff } from '../spiel/hilfen.js';
 import { W } from '../spiel/werte.js';
 import { figur } from '../zeichnen/figur.js';
 import { an, eck, F, fuell, kegel, kreis, schild, spirale, strich, text, viel } from '../zeichnen/stift.js';
 import { HERZ, laterne, symbol } from '../zeichnen/symbole.js';
+import { ausschlag, fehl, gelungen, leichter, spuere, wackle } from './hilfe.js';
 
 const K = F.schwarz;
 const TAU = Math.PI * 2;
 /** Örtlicher Zustand der Instrumente */
 export const L = {
   rad: 0,
-  tiefe: 0,
+  fahrt: 0,
   licht: 0,
   lw: 0,
   lv: 0,
   zw: 0.4,
   zd: 480,
-  kurbel: 0,
-  kurbelRest: 0,
+  schlagT: -9,
+  schlagGut: false,
+  treffer: 0,
+  daneben: 0,
   wasch: null,
-  pumpe: 0,
   dreh: 0,
   zug: 0,
   hebel: 0,
   rufT: -9,
+  luft: 0,
 };
 let faellig = new Map();
 let gesendet = new Map();
@@ -44,15 +47,17 @@ export function vergiss() {
 /** Beim Setzen auf eine Station gilt, was dort eingestellt war */
 export function uebernimm(i) {
   if (i.st === 'steuer') {
-    L.rad = i.ruder * 2;
-    L.tiefe = i.tiefe;
+    L.rad = i.kurs;
+    L.fahrt = i.fahrt;
   }
   if (i.st === 'licht') L.licht = L.lw = i.ziel;
   if (i.st === 'arm') {
     L.zw = i.w;
     L.zd = i.d;
+    L.daneben = i.daneben;
   }
 }
+const rechne = (w) => Math.atan2(Math.sin(w), Math.cos(w));
 
 const mini = (g, x, y, s) =>
   an(g, x, y, s, 0, () => {
@@ -89,125 +94,196 @@ const pfeil = (g, x, y, w, r, s, f) =>
     fuell(g, 'M-14 -5H2V-13L16 0L2 13V5H-14Z', f);
   });
 
-/* ---------- Steuer ---------- */
+/* ---------- Sprache der Formen ---------- */
+/** Rillen auf einem Griff heissen: hier ziehen */
+function rillen(g, x, y, b, f = K) {
+  for (const d of [-6, 0, 6]) strich(g, new Path2D(`M${x - b / 2} ${y + d}h${b}`), 2.5, f);
+}
+/** Leerer Ring heisst: halten, bis er voll ist */
+function haltering(g, x, y, r, n, f = F.gold) {
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.strokeStyle = K;
+  g.lineWidth = 15;
+  g.stroke();
+  g.strokeStyle = F.tiefe[0];
+  g.lineWidth = 7;
+  g.stroke();
+  if (!(n > 0)) return;
+  g.beginPath();
+  g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, n));
+  g.strokeStyle = f;
+  g.lineWidth = 9;
+  g.lineCap = 'round';
+  g.stroke();
+}
+/** Gestrichelter Umriss heisst: hierhin */
+function umriss(g, pfad, f = F.creme) {
+  g.setLineDash([7, 8]);
+  strich(g, pfad, 3.5, f);
+  g.setLineDash([]);
+}
+/** Gebogene Pfeile zu beiden Seiten eines Griffs heissen: drehen */
+function drehpfeile(g, x, y, r, w, f = F.creme) {
+  for (const s of [-1, 1]) {
+    const a = w + s * 0.3;
+    const e = w + s * 0.56;
+    g.beginPath();
+    g.arc(x, y, r, a, e, s < 0);
+    g.strokeStyle = f;
+    g.lineWidth = 5;
+    g.lineCap = 'round';
+    g.stroke();
+    an(g, x + Math.cos(e) * r, y + Math.sin(e) * r, 1, e + (s * Math.PI) / 2, () => fuell(g, 'M-3 -9L11 0L-3 9Z', f));
+  }
+}
+const raste = (o) => {
+  o.klang('kurbel');
+  spuere(8);
+};
+
+/* ---------- Steuer: Der goldene Griff zeigt, wohin sie schwimmt. Der Hebel regelt das Tempo. ---------- */
+const FAHRT = ['Halt', 'Langsam', 'Schnell'];
 function steuer(bl, i, o) {
   const { g } = bl;
-  const { oben, unten, t, sende } = o;
+  const { oben, unten, t } = o;
   const cy = (oben + unten) / 2;
-  const beide = i.darfRuder && i.darfTiefe;
-  const R = Math.min(beide ? 112 : 140, (unten - oben) / 2 - 16);
-  const cx = beide ? 143 : 195;
-  if (i.darfRuder) {
-    an(g, cx, cy, 1, L.rad, () => {
+  const beide = i.darfKurs && i.darfFahrt;
+  const R = Math.min(beide ? 104 : 118, (unten - oben) / 2 - 24);
+  const cx = beide ? 140 : i.darfKurs ? 195 : 112;
+  const r = i.darfKurs ? R : 78;
+  if (!i.darfKurs) L.rad = i.kurs;
+  if (!i.darfFahrt) L.fahrt = i.fahrt;
+  const ab = Math.abs(winkelDiff(L.rad, i.ziel));
+  const passt = ab < 0.3;
+  an(g, cx + ausschlag('kurs'), cy, 1, 0, () => {
+    kreis(g, 0, 0, r * 0.62 + 7, K);
+    kreis(g, 0, 0, r * 0.62, F.tiefe[1]);
+    mini(g, 0, 3, (r * 0.4) / 1150);
+    if (Math.hypot(i.strom[0], i.strom[1]) > 0.6)
+      for (const q of [-9, 0, 9])
+        an(g, 0, 0, 1, Math.atan2(i.strom[1], i.strom[0]), () =>
+          strich(g, `M${-r * 0.6 + 8 + ((t * 26 + q * 3) % 14)} ${q}h9`, 3.5, F.schlaf),
+        );
+    an(g, 0, 0, 1, L.rad, () => {
       for (let k = 0; k < 8; k++) {
-        const [x, y] = eck(0, 0, R + 9, 8)[k];
-        strich(g, `M${x * 0.42} ${y * 0.42}L${x} ${y}`, 13, K);
-        kreis(g, x, y, k === 0 ? 17 : 13, K);
-        kreis(g, x, y, k === 0 ? 11 : 7, k === 0 ? F.gold : F.tiefe[0]);
+        const w = (k / 8) * TAU;
+        const [x, y] = [Math.cos(w), Math.sin(w)];
+        strich(g, `M${x * r * 0.66} ${y * r * 0.66}L${x * r} ${y * r}`, 12, K);
+        if (k) kreis(g, x * (r + 6), y * (r + 6), 10, K);
       }
-      g.beginPath();
-      g.arc(0, 0, R - 16, 0, TAU);
-      g.strokeStyle = K;
-      g.lineWidth = 24;
-      g.stroke();
-      g.strokeStyle = F.gold;
-      g.lineWidth = 9;
-      g.stroke();
     });
-    let letzter = 0;
-    bl.flaeche(cx - R - 24, cy - R - 24, 2 * R + 48, 2 * R + 48, {
-      id: 'rad',
-      ab: (x, y) => (letzter = Math.atan2(y - cy, x - cx)),
-      zieh: (x, y) => {
-        // Drehen am Rand oder einfach nach links und rechts ziehen
-        const w = Math.atan2(y - cy, x - cx);
-        const nah = Math.hypot(x - cx, y - cy) < 46;
-        const f = [...bl.finger.values()].find((q) => q.f.id === 'rad');
-        L.rad = klemme(L.rad + (nah ? (x - (f?.x ?? x)) / 60 : winkelDiff(w, letzter)), -2, 2);
-        letzter = w;
-        spaeter('ruder', { a: 'ruder', x: Math.abs(L.rad) < 0.16 ? 0 : L.rad / 2 });
-        o.gelernt('ruder', Math.abs(L.rad) > 0.6);
-      },
-      auf: () => {
-        if (Math.abs(L.rad) < 0.16) L.rad = 0;
-      },
-    });
-  }
-  // Kompass: Ziel golden, Strömung hellblau, eigene Fahrt cremeweiss
-  const kx = i.darfRuder ? cx : 112;
-  const kr = i.darfRuder ? R * 0.52 : 78;
-  kreis(g, kx, cy, kr + 7, K);
-  kreis(g, kx, cy, kr, F.tiefe[1]);
-  mini(g, kx, cy + 3, kr / 1150);
-  const v = Math.hypot(i.v[0], i.v[1]);
-  if (v > 3) pfeil(g, kx, cy, Math.atan2(i.v[1], i.v[0]), kr * 0.66, klemme(v / 22, 0.45, 0.85), F.creme);
-  if (Math.hypot(i.strom[0], i.strom[1]) > 0.6)
-    for (const q of [-9, 0, 9])
-      an(g, kx, cy, 1, Math.atan2(i.strom[1], i.strom[0]), () =>
-        strich(g, `M${-kr + 10 + ((t * 26 + q * 3) % 14)} ${q}h9`, 3.5, F.schlaf),
-      );
-  pfeil(g, kx, cy, i.ziel, kr + 6, 1.25 + Math.sin(t * 4) * 0.08, F.gold);
-  symbol(
-    g,
-    i.art === 'auftrag' ? 'fund' : 'licht',
-    kx + Math.cos(i.ziel) * (kr + 34),
-    cy + Math.sin(i.ziel) * (kr + 34),
-    0.62,
-    i.art === 'auftrag' ? F.greif : F.creme,
-  );
-  if (i.darfTiefe) {
-    const x = beide ? 330 : 292;
-    const b = beide ? 62 : 96;
-    const h = Math.min(125, (unten - oben) / 2 - 12);
-    fuell(g, schild(x - b / 2 - 8, cy - h - 8, b + 16, 2 * h + 16, 4), K);
-    fuell(g, schild(x - b / 2, cy - h, b, 2 * h, 3), F.tiefe[2]);
-    pfeil(g, x, cy - h + 22, -Math.PI / 2, 0, 0.9, F.tiefe[0]);
-    pfeil(g, x, cy + h - 22, Math.PI / 2, 0, 0.9, F.tiefe[0]);
-    strich(g, `M${x - b / 2 + 8} ${cy}H${x + b / 2 - 8}`, 4, F.tiefe[0]);
-    const y = cy + L.tiefe * (h - 26);
-    fuell(g, schild(x - b / 2 - 5, y - 21, b + 10, 42, 5), K);
-    fuell(g, schild(x - b / 2 + 2, y - 14, b - 4, 28, 3), F.gold);
-    const setze = (_x, yy) => {
-      L.tiefe = klemme((yy - cy) / (h - 26), -1, 1);
-      if (Math.abs(L.tiefe) < 0.1) L.tiefe = 0;
-      spaeter('tiefe', { a: 'tiefe', y: L.tiefe });
-      o.gelernt('tiefe', Math.abs(L.tiefe) > 0.3);
-    };
-    bl.flaeche(x - b / 2 - 16, cy - h - 16, b + 32, 2 * h + 32, { id: 'schieber', ab: setze, zieh: setze });
-  }
-  const y = unten + 6;
-  bl.knopf('halt', 20, y, 170, 66, {
-    wort: 'Halt',
-    farbe: F.creme,
-    tu: {
-      tipp: () => {
-        L.rad = 0;
-        L.tiefe = 0;
-        if (i.darfRuder) sende({ a: 'ruder', x: 0 });
-        if (i.darfTiefe) sende({ a: 'tiefe', y: 0 });
-      },
-    },
-  });
-  anzeige(g, 200, y, 170, 66, () => {
-    text(g, `${i.meter} m tief`, 285, y + 30, 23);
-    text(g, i.still ? 'fährt lautlos' : `Ziel ${i.fern * 5} m`, 285, y + 53, 20, { farbe: F.gold });
+    g.beginPath();
+    g.arc(0, 0, r - 8, 0, TAU);
+    g.strokeStyle = K;
+    g.lineWidth = 22;
+    g.stroke();
+    g.strokeStyle = passt ? F.greif : F.tiefe[0];
+    g.lineWidth = 9;
+    g.stroke();
+    // Ziel: Pfeil im Innern, der nach aussen zeigt
+    pfeil(g, 0, 0, i.ziel, r * 0.46, 1.25 + Math.sin(t * 4) * 0.1, passt ? F.greif : F.gold);
+    const [gx, gy] = [Math.cos(L.rad) * (r - 2), Math.sin(L.rad) * (r - 2)];
+    if (i.darfKurs && !bl.gedrueckt('rad')) drehpfeile(g, 0, 0, r + 16, L.rad);
+    kreis(g, gx, gy, 27, K);
+    kreis(g, gx, gy, 20, passt ? F.greif : F.gold);
+    an(g, gx, gy, 0.8, L.rad, () => fuell(g, 'M-8 -11L12 0L-8 11Z', K));
   });
   if (i.extra) {
-    pfeil(g, kx, cy, i.extra.w, kr + 34, 1.1, F.schlaf);
-    fortschritt(g, kx, cy, kr + 13, i.extra.n);
+    pfeil(g, cx, cy, i.extra.w, r * 0.46, 1, F.schlaf);
+    fortschritt(g, cx, cy, r * 0.62 + 4, i.extra.n);
   }
+  if (i.darfKurs) {
+    let vor = 0;
+    let weg = 0;
+    bl.flaeche(cx - r - 30, cy - r - 24, 2 * r + 56, 2 * r + 48, {
+      id: 'rad',
+      ab: (x, y) => {
+        vor = Math.atan2(y - cy, x - cx);
+        weg = 0;
+      },
+      zieh: (x, y) => {
+        if (Math.hypot(x - cx, y - cy) < 22) return;
+        const w = Math.atan2(y - cy, x - cx);
+        const d = winkelDiff(w, vor);
+        vor = w;
+        weg += Math.abs(d);
+        const alt = Math.floor(L.rad / 0.3);
+        L.rad += d;
+        if (Math.floor(L.rad / 0.3) !== alt) raste(o);
+        spaeter('kurs', { a: 'kurs', w: rechne(L.rad) });
+      },
+      auf: () => {
+        if (weg < 0.12) return fehl('kurs', 'Drehen!');
+        // Nahe am Pfeil rastet er ein
+        if (Math.abs(winkelDiff(L.rad, i.ziel)) < (leichter('kurs') ? 0.8 : 0.15)) L.rad = i.ziel;
+        spaeter('kurs', { a: 'kurs', w: rechne(L.rad) });
+        gelungen('kurs');
+        o.gelernt('kurs', weg > 0.4);
+      },
+    });
+  }
+  const hx = beide ? 332 : 292;
+  const b = beide ? 78 : 104;
+  const h = Math.min(112, (unten - oben) / 2 - 14);
+  const stelle = (v) => cy + h - 26 - v * (2 * h - 52);
+  if (i.darfFahrt) {
+    fuell(g, new Path2D(schild(hx - b / 2 - 8, cy - h - 8, b + 16, 2 * h + 16, 4)), K);
+    fuell(g, new Path2D(schild(hx - b / 2, cy - h, b, 2 * h, 3)), F.tiefe[2]);
+    strich(g, new Path2D(`M${hx} ${stelle(0)}V${stelle(1)}`), 9, K);
+    FAHRT.forEach((wort, k) => text(g, wort, hx, stelle(k / 2) + 6, 18, { farbe: F.tiefe[0], breit: b - 8 }));
+    const y = stelle(L.fahrt);
+    const dx = ausschlag('fahrt');
+    fuell(g, new Path2D(schild(hx - b / 2 - 6 + dx, y - 25, b + 12, 50, 5)), K);
+    fuell(g, new Path2D(schild(hx - b / 2 + 1 + dx, y - 18, b - 2, 36, 3)), F.gold);
+    for (const s of [-1, 1]) rillen(g, hx + dx + s * (b / 2 - 9), y, 8);
+    text(g, FAHRT[Math.round(L.fahrt * 2)], hx + dx, y + 7, 20, { farbe: K, breit: b - 28 });
+    const setze = (_x, yy) => {
+      const alt = L.fahrt;
+      L.fahrt = Math.round(klemme((stelle(0) - yy) / (stelle(0) - stelle(1)), 0, 1) * 2) / 2;
+      if (alt === L.fahrt) return;
+      raste(o);
+      spaeter('fahrt', { a: 'fahrt', v: L.fahrt });
+      o.gelernt('fahrt', L.fahrt > 0);
+    };
+    bl.flaeche(hx - b / 2 - 12, cy - h - 16, b + 26, 2 * h + 32, { id: 'fahrt', ab: setze, zieh: setze });
+  } else text(g, FAHRT[Math.round(L.fahrt * 2)], cx, unten - 2, 22, { farbe: F.creme });
+  const y = unten + 6;
+  const zieht = Math.hypot(i.strom[0], i.strom[1]) > 0.6;
+  anzeige(g, 20, y, 350, 60, () => {
+    const name = { feuer: 'Leuchtfeuer', auftrag: 'Auftrag', hafen: 'Hafen' }[i.art];
+    text(
+      g,
+      L.fahrt ? (passt ? `Kurs auf ${name}` : `Pfeil zeigt zum ${name}`) : 'Sie steht still',
+      195,
+      y + (zieht ? 27 : 38),
+      24,
+      {
+        farbe: passt && L.fahrt ? '#a5f0e2' : F.creme,
+        breit: 320,
+      },
+    );
+    if (zieht) text(g, 'Die Strömung schiebt sie zur Seite', 195, y + 50, 18, { farbe: F.schlaf, breit: 320 });
+  });
   return [
     {
-      k: 'ruder',
-      an: i.darfRuder,
-      satz: 'Dreh: So lenkst du die Krake',
-      weg: (u) => [cx + Math.cos(-1.9 + u * 1.5) * R, cy + Math.sin(-1.9 + u * 1.5) * R],
+      k: 'kurs',
+      an: i.darfKurs,
+      noetig: ab > 0.4,
+      satz: 'Dreh den Griff auf den Pfeil',
+      weg: (u) => {
+        const w = L.rad + winkelDiff(i.ziel, L.rad) * Math.min(1, u * 1.3) + (ab < 0.4 ? Math.sin(u * TAU) * 0.6 : 0);
+        return [cx + Math.cos(w) * r, cy + Math.sin(w) * r];
+      },
+      marke: [cx, cy - r * 0.1],
     },
     {
-      k: 'tiefe',
-      an: i.darfTiefe,
-      satz: 'Schieb: tiefer oder höher',
-      weg: (u) => [beide ? 330 : 292, cy + Math.sin(u * TAU) * 60],
+      k: 'fahrt',
+      an: i.darfFahrt,
+      noetig: L.fahrt === 0,
+      satz: 'Zieh den Hebel hoch: Los!',
+      weg: (u) => [hx, stelle(0) + (stelle(1) - stelle(0)) * Math.min(1, u * 1.4)],
+      marke: [hx - 40, cy - h + 10],
     },
   ];
 }
@@ -363,153 +439,194 @@ function licht(bl, i, o) {
     tu: {
       tipp: () => {
         sende({ a: 'ping' });
+        spuere(20);
         o.gelernt('ping', true);
       },
     },
   });
-  bl.knopf('dahin', 200, y, 170, 66, {
-    sym: 'frei',
-    wort: 'Dorthin!',
-    farbe: F.creme,
-    px: 28,
-    an: t - L.rufT > 1.5,
-    tu: {
-      tipp: () => {
-        L.rufT = t;
-        sende({ a: 'sag', s: 'dahin', w: L.licht });
+  if (!o.einfach)
+    bl.knopf('dahin', 200, y, 170, 66, {
+      sym: 'frei',
+      wort: 'Dorthin!',
+      farbe: F.creme,
+      px: 28,
+      an: t - L.rufT > 1.5,
+      tu: {
+        tipp: () => {
+          L.rufT = t;
+          sende({ a: 'sag', s: 'dahin', w: L.licht });
+        },
       },
-    },
-  });
-  if (i.trueb > 0.3) text(g, 'Fenster trüb', 195, oben + 14, 18, { farbe: '#a6c05a' });
+    });
+  if (i.trueb > 0.3) text(g, 'Das Auge ist trüb', 195, oben + 14, 18, { farbe: '#a6c05a' });
   return [
-    { k: 'ping', an: i.darfPing, satz: 'Tippe Ruf: Echo zeigt Wände', weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 8] },
+    {
+      k: 'ping',
+      an: i.darfPing && i.bereit,
+      satz: 'Tippe Ruf: Echo zeigt Wände',
+      weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 8],
+      marke: [105, y - 22],
+    },
     {
       k: 'kegel',
       an: i.darfKegel,
-      satz: 'Zieh: Licht zeigt, was da ist',
+      satz: 'Zieh die Laterne: Sie zeigt, was da ist',
+      marke: [cx, cy + R - 20],
       weg: (u) => [cx + Math.cos(-0.9 + u * 1.8) * R, cy + Math.sin(-0.9 + u * 1.8) * R],
     },
   ];
 }
 
-/* ---------- Maschine ---------- */
+/* ---------- Herz: im Takt drücken gibt Kraft, die Adern verteilen sie ---------- */
+const ADERN = [
+  ['antrieb', 'steuer', 'Schwimmen'],
+  ['licht', 'licht', 'Licht'],
+  ['arm', 'arm', 'Greifarm'],
+];
 function maschine(bl, i, o) {
   const { g } = bl;
   const { oben, unten, t, sende } = o;
   const cy = (oben + unten) / 2;
   const cx = 195;
-  const R = Math.min(132, (unten - oben) / 2 - 16);
-  kreis(g, cx, cy, R + 12, K);
-  kreis(g, cx, cy, R, F.tiefe[2]);
-  // Vorrat als Ring
-  g.beginPath();
-  g.arc(cx, cy, R - 12, Math.PI * 0.75, Math.PI * 2.25);
-  g.strokeStyle = F.tiefe[3];
-  g.lineWidth = 18;
-  g.lineCap = 'round';
-  g.stroke();
-  g.beginPath();
-  g.arc(cx, cy, R - 12, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.max(0.01, i.druck)));
-  g.strokeStyle = i.druck < 0.45 ? F.leben : F.gold;
-  g.stroke();
-  const schlag = 1 + Math.max(0, Math.sin(t * (3 + i.druck * 7))) * 0.06;
-  an(g, cx, cy - 4, (R / 118) * 0.92 * schlag, 0, () => {
-    fuell(g, HERZ, K);
-    an(g, 0, 3, 0.86, 0, () => fuell(g, HERZ, i.heiss ? F.gefahr : F.rot));
-  });
-  text(g, `${Math.round(i.druck * 100)}`, cx, cy + R - 8, 26);
-  if (i.darfKurbel) {
-    const r = R * 0.62;
-    const kx = cx + Math.cos(L.kurbel) * r;
-    const ky = cy + Math.sin(L.kurbel) * r;
-    strich(g, new Path2D(`M${cx} ${cy}L${kx} ${ky}`), 17, K);
-    strich(g, new Path2D(`M${cx} ${cy}L${kx} ${ky}`), 7, F.creme);
-    kreis(g, kx, ky, 29, K);
-    kreis(g, kx, ky, 22, i.heiss ? F.tiefe[0] : F.gold);
-    let w0 = 0;
-    bl.flaeche(cx - R - 20, cy - R - 10, 2 * R + 40, 2 * R + 20, {
-      id: 'kurbel',
-      ab: (x, y) => (w0 = Math.atan2(y - cy, x - cx)),
-      zieh: (x, y) => {
-        const w = Math.atan2(y - cy, x - cx);
-        const d = winkelDiff(w, w0);
-        w0 = w;
-        if (Math.hypot(x - cx, y - cy) < 18) return;
-        const vor = Math.floor(L.kurbel / (TAU / 8));
-        L.kurbel += d;
-        if (Math.floor(L.kurbel / (TAU / 8)) !== vor) o.klang('kurbel');
-        L.kurbelRest += Math.abs(d) / TAU;
-        o.gelernt('kurbel', L.kurbelRest > 0 && (o.gekurbelt = (o.gekurbelt ?? 0) + Math.abs(d)) > 9);
-      },
+  const R = Math.min(128, (unten - oben) / 2 - 14);
+  const T = W.herz.takt;
+  const y = unten + 8;
+  // Adern vom Herz zu den drei Knöpfen, so dick wie das, was hindurchfliesst
+  if (!o.einfach)
+    ADERN.forEach(([z], k) => {
+      const x = 76 + k * 119;
+      const p = new Path2D(`M${cx + (k - 1) * 46} ${cy + R - 14}Q${cx + (k - 1) * 90} ${y - 20} ${x} ${y + 8}`);
+      strich(g, p, 10 + i.kabel[z] * 5, K);
+      strich(g, p, 3 + i.kabel[z] * 5, i.kabel[z] ? F.leben : F.tiefe[1]);
     });
-    if (L.kurbelRest > 0 && !faellig.has('kurbel') && t - (o.kurbelT ?? -9) > 0.05) {
-      o.kurbelT = t;
-      sende({ a: 'kurbel', n: Math.min(0.6, L.kurbelRest) });
-      L.kurbelRest = 0;
-    }
+  kreis(g, cx, cy, R + 10, K);
+  kreis(g, cx, cy, R, F.tiefe[2]);
+  // Vorrat an Kraft als Ring
+  g.lineCap = 'round';
+  for (const [n, f] of /** @type {[number, string][]} */ ([
+    [1, F.tiefe[3]],
+    [Math.max(0.01, i.druck), i.druck < 0.45 ? F.leben : F.gold],
+  ])) {
+    g.beginPath();
+    g.arc(cx, cy, R - 11, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * n));
+    g.strokeStyle = f;
+    g.lineWidth = 15;
+    g.stroke();
   }
-  if (i.heiss) text(g, 'Zu heiss! Kurz warten', cx, oben + 16, 24, { farbe: F.gefahr, rand: 6 });
-  // Hitze links, Lärm rechts
-  const saeule = (x, n, f, sym) => {
-    fuell(g, schild(x - 13, cy - 62, 26, 112, 2), K);
-    const h = 100 * klemme(n, 0.02, 1);
-    fuell(g, schild(x - 7, cy + 44 - h, 14, h, 1), f);
-    symbol(g, sym, x, cy + 72, 0.72, F.creme);
-  };
-  saeule(28, i.hitze, i.hitze > 0.75 ? F.gefahr : F.licht[2], 'herz');
-  saeule(362, i.laerm, i.laerm > 0.6 ? F.gefahr : F.schlaf, 'stoss');
-  const y = unten + 6;
-  [
-    ['antrieb', 'steuer'],
-    ['licht', 'licht'],
-    ['arm', 'arm'],
-  ].forEach(([z, sym], k) => {
-    const x = 20 + k * 119;
-    const an1 = i.darfKabel;
-    fuell(g, schild(x, y, 112, 66, 6), K);
-    fuell(g, schild(x + 6, y + 6, 100, 54, 4), an1 ? F.gold : F.tiefe[2]);
-    symbol(g, sym, x + 30, y + 33, 1.1, K);
-    for (let q = 0; q < 3; q++) fuell(g, schild(x + 56, y + 43 - q * 15, 40, 11, 2), q < i.kabel[z] ? K : 'rgba(11,9,32,.2)');
-    if (an1)
-      bl.flaeche(x, y, 112, 66, {
-        id: `k${z}`,
-        tipp: () => {
-          sende({ a: 'kabel', z });
-          o.gelernt('kabel', true);
-        },
-      });
+  text(g, 'Kraft', cx, cy + R - 9, 20, { farbe: F.gold });
+  const u = (t % T) / T;
+  const nah = Math.min(u, 1 - u) * T;
+  const fenster = leichter('herz') ? 0.34 : 0.2;
+  const seit = t - L.schlagT;
+  const druck = bl.gedrueckt('herz') && !i.heiss;
+  const s = (R / 118) * 0.74 * (druck ? 0.86 : 1 + Math.max(0, 1 - nah / 0.16) * 0.09);
+  const zittern = i.heiss ? Math.sin(t * 50) * 3 : ausschlag('herz');
+  const r0 = 46 * (R / 118);
+  if (i.darfHerz && !i.heiss) {
+    // Der Ring zieht sich zusammen. Trifft er das Herz, ist der Moment da.
+    g.beginPath();
+    g.arc(cx, cy, r0 + (R - 24 - r0) * (1 - u), 0, TAU);
+    g.strokeStyle = nah < fenster ? F.gold : F.schlaf;
+    g.lineWidth = nah < fenster ? 8 : 4;
+    g.globalAlpha = 0.35 + u * 0.65;
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+  an(g, cx + zittern, cy - 3, s, 0, () => {
+    fuell(g, HERZ, K);
+    an(g, 0, 3, 0.86, 0, () => fuell(g, HERZ, i.heiss ? F.gefahr : i.hitze > 0.55 ? '#ff7a4a' : F.rot));
   });
+  if (seit < 0.45 && L.schlagGut) {
+    g.globalAlpha = 1 - seit / 0.45;
+    g.beginPath();
+    g.arc(cx, cy, r0 + seit * 130, 0, TAU);
+    g.strokeStyle = F.gold;
+    g.lineWidth = 12;
+    g.stroke();
+    text(g, '+ Kraft', cx, cy - r0 - 12 - seit * 40, 26, { farbe: F.gold, rand: 7 });
+    g.globalAlpha = 1;
+  }
+  if (i.heiss) text(g, 'Herzrasen! Kurz ruhen', cx, oben + 18, 24, { farbe: F.gefahr, rand: 6 });
+  if (i.darfHerz)
+    bl.flaeche(cx - R - 10, cy - R - 6, 2 * R + 20, 2 * R + 8, {
+      id: 'herz',
+      ab: () => {
+        if (i.heiss) return wackle('herz');
+        const jetzt = performance.now() / 1000;
+        const v = (jetzt % T) / T;
+        const gut = Math.min(v, 1 - v) * T < fenster;
+        L.schlagT = jetzt;
+        L.schlagGut = gut;
+        sende({ a: 'herz', gut });
+        if (gut) {
+          o.klang('kurbel');
+          spuere(18);
+          gelungen('herz');
+          o.gelernt('herz', ++L.treffer > 2);
+        } else fehl('herz', 'Drück, wenn der Ring ankommt');
+      },
+      auf: (_x, _y, q) => q.weit > 60 && fehl('herz', 'Drücken statt drehen'),
+    });
+  if (!o.einfach) {
+    ADERN.forEach(([z, sym, wort], k) => {
+      const x = 20 + k * 119;
+      bl.taste(
+        `k${z}`,
+        x,
+        y,
+        112,
+        60,
+        i.darfKabel,
+        {
+          tipp: () => {
+            sende({ a: 'kabel', z });
+            spuere(12);
+            o.gelernt('kabel', true);
+          },
+        },
+        (yy) => {
+          symbol(g, sym, x + 25, yy + 22, 0.85, K);
+          for (let q = 0; q < 3; q++) kreis(g, x + 54 + q * 18, yy + 22, 7, q < i.kabel[z] ? F.rot : 'rgba(11,9,32,.2)');
+          text(g, wort, x + 56, yy + 47, 17, { farbe: K, breit: 98 });
+        },
+      );
+    });
+    // Lärm weckt Schlafende
+    fuell(g, schild(349, cy - 62, 26, 104, 2), K);
+    const h = 92 * klemme(i.laerm, 0.02, 1);
+    fuell(g, new Path2D(schild(355, cy + 36 - h, 14, h, 1)), i.laerm > 0.6 ? F.gefahr : F.schlaf);
+    text(g, 'Lärm', 362, cy + 62, 17, { farbe: F.creme });
+  }
   if (i.extra?.typ === 'rohre')
     i.extra.offen.forEach((offen, k) => {
       if (!offen) return;
       const w = -2.2 + k * 0.62;
       const x = cx + Math.cos(w) * (R + 2);
       const yy = cy + Math.sin(w) * (R + 2);
-      for (let q = 0; q < 3; q++)
-        kreis(
-          g,
-          x + Math.cos(w) * (18 + ((t * 40 + q * 12) % 34)),
-          yy + Math.sin(w) * (18 + ((t * 40 + q * 12) % 34)),
-          6,
-          'rgba(255,240,196,.5)',
-        );
+      for (let q = 0; q < 3; q++) {
+        const d = 18 + ((t * 40 + q * 12) % 34);
+        kreis(g, x + Math.cos(w) * d, yy + Math.sin(w) * d, 6, 'rgba(255,240,196,.5)');
+      }
       kreis(g, x, yy, 19, K);
-      kreis(g, x, yy, 13, F.creme);
+      kreis(g, x, yy, 13, F.gold);
       strich(g, new Path2D(`M${x - 7} ${yy}h14M${x} ${yy - 7}v14`), 4, K);
       bl.flaeche(x - 26, yy - 26, 52, 52, { id: `v${k}`, tipp: () => sende({ a: 'extra', i: k }) });
     });
   return [
     {
-      k: 'kurbel',
-      an: i.darfKurbel,
-      satz: 'Kurble im Kreis für Strom',
-      weg: (u) => [cx + Math.cos(u * TAU * 2) * R * 0.62, cy + Math.sin(u * TAU * 2) * R * 0.62],
+      k: 'herz',
+      an: i.darfHerz && !i.heiss,
+      noetig: true,
+      satz: 'Drück, wenn der Ring ankommt',
+      weg: () => [cx + 6, cy + 14 + Math.min(1, nah / 0.3) * 16],
+      marke: [cx, cy - R + 8],
     },
     {
       k: 'kabel',
-      an: i.darfKabel,
-      satz: 'Tippe, wer Strom braucht',
-      weg: (u) => [76 + Math.floor(u * 3) * 119, y + 30 + Math.sin(u * TAU * 3) * 6],
+      an: i.darfKabel && !o.einfach,
+      satz: 'Tippe, wer Kraft braucht',
+      weg: (v) => [76 + Math.floor(v * 3) * 119, y + 28 + Math.sin(v * TAU * 3) * 6],
+      marke: [cx, y - 20],
     },
   ];
 }
@@ -575,6 +692,8 @@ function arm(bl, i, o) {
     i.laden > 0 ? F.gold : F.creme,
   );
   const kreuz = new Path2D(`M${zx - 27} ${zy}h15M${zx + 27} ${zy}h-15M${zx} ${zy - 27}v15M${zx} ${zy + 27}v-15`);
+  kreis(g, zx, zy, 18, K);
+  kreis(g, zx, zy, 13, F.gold);
   strich(g, kreuz, 9, K);
   strich(g, kreuz, 4.5, F.creme);
   if (i.darfZiel) {
@@ -613,6 +732,10 @@ function arm(bl, i, o) {
       },
     });
   }
+  if (i.daneben !== L.daneben) {
+    L.daneben = i.daneben;
+    fehl('greif', 'Zuerst das Kreuz aufs Ziel ziehen');
+  } else if (i.arm === 'holen' || i.arm === 'halten') gelungen('greif');
   const y = unten + 6;
   const wort = i.haelt && !i.frei ? 'Hält …' : i.arm === 'strecken' ? '…' : 'Greifen';
   bl.knopf('greif', 20, y, 170, 66, {
@@ -627,37 +750,65 @@ function arm(bl, i, o) {
       },
     },
   });
-  bl.knopf('stoss', 200, y, 170, 66, {
-    sym: 'stoss',
-    wort: 'Stoss',
-    px: 30,
-    farbe: F.creme,
-    an: i.darfGreif && i.munition > 0,
-    fuellung: i.laden,
-    tu: {
-      ab: () => sende({ a: 'stoss', an: true }),
+  if (!o.einfach) {
+    // Halten füllt den Ring mit Luft, Loslassen stösst
+    const bereit = i.darfGreif && i.munition > 0;
+    const drauf = bl.gedrueckt('stoss');
+    const voll = i.laden >= 0.95;
+    const sx = 200 + ausschlag('stoss');
+    fuell(g, new Path2D(schild(sx, y, 170, 66, 8)), K);
+    haltering(g, sx + 36, y + 33, 24, i.laden, voll ? F.greif : F.gold);
+    kreis(g, sx + 36, y + 33, drauf ? 14 : 17, bereit ? F.creme : F.tiefe[2]);
+    symbol(g, 'stoss', sx + 36, y + 33, 0.6, K);
+    text(g, !bereit ? 'Leer' : voll ? 'Loslassen!' : drauf ? 'Luft holen' : 'Halten', sx + 114, y + 32, 23, {
+      farbe: voll ? F.greif : bereit ? F.creme : F.tiefe[0],
+      breit: 98,
+    });
+    text(g, 'Schallstoss', sx + 114, y + 53, 16, { farbe: F.gold, breit: 98 });
+    bl.flaeche(200, y, 170, 66, {
+      id: 'stoss',
+      ab: () => {
+        if (!bereit) return wackle('stoss');
+        spuere(15);
+        L.luft = 0;
+        sende({ a: 'stoss', an: true });
+      },
       auf: () => {
         sende({ a: 'stoss', an: false });
-        o.gelernt('stoss', true);
+        if (!bereit) return;
+        if (L.luft >= 0.85) {
+          spuere(45);
+          gelungen('stoss');
+          o.gelernt('stoss', true);
+        } else fehl('stoss', 'Halten, bis der Ring voll ist');
       },
-    },
-  });
+    });
+    L.luft = i.laden;
+  }
   for (let k = 0; k < 3; k++)
     fuell(g, `M352 ${unten - 58 + k * 24}m-8 6v-12q0 -8 8 -10q8 2 8 10v12z`, k < i.munition ? F.gold : K);
-  if (i.kraft < 0.2) text(g, 'Wenig Strom', 195, oben + 14, 19, { farbe: F.leben });
+  if (i.kraft < 0.2) text(g, 'Wenig Kraft', 195, oben + 14, 19, { farbe: F.leben });
   return [
-    { k: 'ziel', an: i.darfZiel, satz: 'Zieh das Kreuz aufs Ziel', weg: (u) => [cx + 30 + u * 70, cy + 40 - u * 90] },
+    {
+      k: 'ziel',
+      an: i.darfZiel,
+      satz: 'Zieh das Kreuz aufs Ziel',
+      weg: (u) => [cx + 30 + u * 70, cy + 40 - u * 90],
+      marke: [cx, cy + R - 20],
+    },
     {
       k: 'greif',
       an: i.darfGreif && i.dinge.some((d) => !['wach', 'schlaf', 'brocken'].includes(d.art)),
       satz: 'Greif Türkises: Material!',
       weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 7],
+      marke: [150, y - 22],
     },
     {
       k: 'stoss',
-      an: i.darfGreif && i.dinge.some((d) => d.art === 'wach' || d.art === 'brocken'),
-      satz: 'Halten vertreibt Wesen',
-      weg: () => [285, y + 32],
+      an: !o.einfach && i.darfGreif && i.dinge.some((d) => d.art === 'wach' || d.art === 'brocken'),
+      satz: 'Halten, dann loslassen',
+      weg: () => [236, y + 32],
+      marke: [250, y - 22],
     },
   ];
 }
@@ -685,207 +836,289 @@ const RUNEN = [
   (g, f) => strich(g, 'M0 -13V13M-9 -5L0 -13L9 -5', 6, f),
   (g, f) => strich(g, 'M-10 -11V11M0 -11V11M10 -11V11', 5.5, f),
 ];
-const TITEL = { leck: 'Leck!', laden: 'Nachladen', kueche: 'Kombüse', fenster: 'Bullauge putzen', funk: 'Funken' };
+const TITEL = { leck: 'Wunde!', laden: 'Nachladen', kueche: 'Kombüse', fenster: 'Auge freiwischen', funk: 'Lauschen' };
 export function aufgabe(bl, j, o) {
   const { g } = bl;
-  const { oben, unten: u0, t, dt, sende } = o;
+  const { oben, unten: u0, dt, sende } = o;
   const unten = u0 + 74;
   const cy = (oben + unten) / 2;
   const cx = 195;
   const R = Math.min(150, (unten - oben) / 2 - 12);
   if (j.fertig) {
-    kreis(g, cx, cy, 74, K);
-    symbol(g, 'gut', cx, cy, 3.6, F.greif);
+    kreis(g, cx, cy - 16, 74, K);
+    symbol(g, 'gut', cx, cy - 16, 3.6, F.greif);
+    text(g, 'Wähle unten deinen nächsten Platz', cx, cy + 96, 22, { breit: 340 });
     return [];
   }
-  if (j.typ === 'leck') {
-    fuell(g, schild(40, cy - R, 310, 2 * R, 10), K);
-    fuell(g, schild(52, cy - R + 12, 286, 2 * R - 24, 8), F.bauch[3]);
-    if (j.dicht < 1) {
-      for (let k = 0; k < 7; k++) {
-        const v = (t * 1.8 + k / 7) % 1;
-        kreis(g, cx + (k - 3) * 17 * v * 2, cy + v * R * 0.8, 9 * (1 - v) + 4, '#a9dcff');
-      }
-      fuell(g, viel(eck(cx, cy, 40 * (1 - j.dicht * 0.7), 9, 0.3, 0.55)), K);
-      const drauf = bl.gedrueckt('leck');
-      if (drauf)
-        an(g, cx, cy, 1, 0.1, () => {
-          fuell(g, 'M-56 -46H56V46H-56Z', K);
-          fuell(g, 'M-48 -38H48V38H-48Z', F.gold);
-        });
-      g.beginPath();
-      g.arc(cx, cy, 82, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(j.dicht, 0.001));
-      g.strokeStyle = F.creme;
-      g.lineWidth = 11;
-      g.stroke();
-      bl.flaeche(40, cy - R, 310, 2 * R, {
-        id: 'leck',
-        ab: () => sende({ a: 'job', s: 'druck', an: true }),
-        auf: () => sende({ a: 'job', s: 'druck', an: false }),
-      });
-      return [{ k: 'leck', an: true, satz: 'Drück fest auf das Loch', weg: () => [cx, cy], immer: true }];
-    }
-    pumpe(bl, o, cx, cy, R, () => sende({ a: 'job', s: 'zug' }), j.zuege / j.von);
-    return [
-      {
-        k: 'pumpe',
-        an: j.zuege < 2,
-        satz: 'Pump: rauf und runter',
-        weg: (u) => [cx + 50, cy + Math.sin(u * TAU * 2) * R * 0.5],
-        immer: true,
-      },
-    ];
-  }
-  if (j.typ === 'laden') {
-    const ky = cy + R * 0.42;
-    fuell(g, schild(cx - 74, ky - 46, 148, 92, 8), K);
-    fuell(g, schild(cx - 60, ky - 32, 120, 64, 5), j.n ? F.gold : F.tiefe[3]);
-    for (let k = 0; k < 3; k++) kreis(g, cx - 26 + k * 26, cy + R - 4, 8, k < j.munition ? F.gold : K);
-    if (!j.n) {
-      const f = [...bl.finger.values()].find((q) => q.f.id === 'huelse');
-      const [x, y] = f ? [f.x, f.y] : [cx, cy - R * 0.55];
-      an(g, x, y, 2.1, 0, () => {
-        fuell(g, 'M-14 18V-6Q-14 -20 0 -26Q14 -20 14 -6V18Z', K);
-        fuell(g, 'M-9 13V-5Q-9 -15 0 -20Q9 -15 9 -5V13Z', F.gold);
-      });
-      bl.flaeche(0, oben, 390, unten - oben, {
-        id: 'huelse',
-        zieh: () => {},
-        auf: (_x, yy) => yy > ky - 60 && sende({ a: 'job', s: 'ein' }),
-      });
-      return [{ k: 'laden', an: true, satz: 'Zieh die Ladung hinein', weg: (u) => [cx, cy - R * 0.55 + u * R], immer: true }];
-    }
-    bl.knopf('riegel', 75, cy - R * 0.75, 240, 80, { wort: 'Verriegeln', tu: { tipp: () => sende({ a: 'job', s: 'riegel' }) } });
-    return [];
-  }
-  if (j.typ === 'kueche') {
-    j.rezept.forEach((z, k) => {
-      const x = cx + (k - 1) * 92;
-      kreis(g, x, oben + 62, 40, K);
-      kreis(g, x, oben + 62, 34, k < j.n ? F.greif : F.tiefe[1]);
-      if (k < j.n) symbol(g, 'gut', x, oben + 62, 1.6, K);
-      else an(g, x, oben + 62, 1, 0, () => ZUTAT[z](g));
-      if (k === j.n) {
-        g.beginPath();
-        g.arc(x, oben + 62, 44 + Math.sin(t * 5) * 2, 0, TAU);
-        g.strokeStyle = F.creme;
-        g.lineWidth = 4;
-        g.stroke();
-      }
-    });
-    ZUTAT.forEach((z, k) => {
-      const x = k < 3 ? 78 + k * 117 : 137 + (k - 3) * 117;
-      const y = oben + 158 + (k < 3 ? 0 : 96);
-      kreis(g, x, y, 45, K);
-      kreis(g, x, y + (bl.gedrueckt(`z${k}`) ? 2 : 0), 38, '#5a4a9a');
-      an(g, x, y, 1.1, 0, () => z(g));
-      bl.flaeche(x - 50, y - 46, 100, 92, { id: `z${k}`, ab: () => sende({ a: 'job', s: 'zutat', i: k }) });
-    });
-    return [
-      {
-        k: 'kueche',
-        an: true,
-        satz: 'Koch nach: von links nach rechts',
-        weg: (u) => [
-          (j.rezept[j.n] ?? 0) < 3 ? 78 + (j.rezept[j.n] ?? 0) * 117 : 137 + ((j.rezept[j.n] ?? 0) - 3) * 117,
-          oben + 170 + ((j.rezept[j.n] ?? 0) < 3 ? 0 : 96) + Math.sin(u * TAU * 2) * 7,
-        ],
-      },
-    ];
-  }
-  if (j.typ === 'fenster') {
-    const N = 7;
-    if (!L.wasch || L.wasch.weg)
-      L.wasch = {
-        zellen: Array.from({ length: N * N }, (_, k) => Math.hypot((k % N) - 3, Math.floor(k / N) - 3) < 3.6),
-        rest: 0,
-        weg: false,
-      };
-    kreis(g, cx, cy, R + 8, K);
-    kreis(g, cx, cy, R - 6, F.tiefe[0]);
-    kreis(g, cx + 20, cy - 24, R * 0.5, '#6a6ac8');
-    g.save();
-    g.beginPath();
-    g.arc(cx, cy, R - 6, 0, TAU);
-    g.clip();
-    const z = (2 * R) / N;
-    L.wasch.zellen.forEach((voll, k) => {
-      if (!voll) return;
-      const x = cx - R + ((k % N) + 0.5) * z;
-      const y = cy - R + (Math.floor(k / N) + 0.5) * z;
-      fuell(
-        g,
-        `M${Math.round(x - z * 0.6)} ${Math.round(y)}Q${Math.round(x)} ${Math.round(y - z * 0.9)} ${Math.round(x + z * 0.6)} ${Math.round(y)}Q${Math.round(x)} ${Math.round(y + z * 0.9)} ${Math.round(x - z * 0.6)} ${Math.round(y)}Z`,
-        k % 2 ? '#5f8a3a' : '#7aa348',
-      );
-    });
-    g.restore();
-    const wisch = (x, y) => {
-      L.wasch.zellen.forEach((voll, k) => {
-        if (!voll || Math.hypot(cx - R + ((k % N) + 0.5) * z - x, cy - R + (Math.floor(k / N) + 0.5) * z - y) > z * 0.8) return;
-        L.wasch.zellen[k] = false;
-        L.wasch.rest += 0.045;
-      });
-      if (!L.wasch.zellen.some(Boolean)) L.wasch.weg = true;
-    };
-    if (L.wasch.rest > 0.04) {
-      sende({ a: 'job', s: 'wisch', n: Math.min(0.12, L.wasch.rest) });
-      L.wasch.rest = 0;
-    }
-    bl.flaeche(0, oben, 390, unten - oben, { id: 'wisch', ab: wisch, zieh: wisch });
-    return [
-      {
-        k: 'wisch',
-        an: true,
-        satz: 'Wisch die Algen weg',
-        weg: (u) => [cx + Math.sin(u * TAU * 2) * R * 0.6, cy - R * 0.4 + u * R * 0.8],
-      },
-    ];
-  }
-  // Funken: Rad drehen, bis das gesuchte Zeichen oben steht
+  if (j.typ === 'leck') return wunde(bl, j, { ...o, cx, cy, R });
+  if (j.typ === 'laden') return laden(bl, j, { ...o, cx, cy, R });
+  if (j.typ === 'kueche') return kueche(bl, j, { ...o, cx, unten });
+  if (j.typ === 'fenster') return auge(bl, { ...o, cx, cy, R, unten });
+  // Lauschen: Muschel drehen, bis das gesuchte Zeichen oben steht
+  const mx = 222;
+  const r = Math.min(110, (unten - oben - 92) / 2);
+  const ry = oben + 24 + r;
   j.ziel.forEach((z, k) => {
-    const x = cx + (k - 1) * 66;
-    kreis(g, x, oben + 34, 28, K);
-    if (k < j.n) symbol(g, 'gut', x, oben + 34, 1.2, F.greif);
-    else an(g, x, oben + 34, 1, 0, () => RUNEN[z % 8](g, k === j.n ? F.gold : F.tiefe[0]));
+    const y = ry + (k - 1) * 62;
+    kreis(g, 42, y, 27, K);
+    if (k < j.n) symbol(g, 'gut', 42, y, 1.2, F.greif);
+    else an(g, 42, y, 1, 0, () => RUNEN[z % 8](g, k === j.n ? F.gold : F.tiefe[0]));
   });
-  const ry = oben + 72 + Math.min(118, (unten - oben - 80) / 2);
-  const r = Math.min(112, (unten - oben - 92) / 2);
-  kreis(g, cx, ry, r + 8, K);
-  kreis(g, cx, ry, r, F.tiefe[1]);
-  if (!bl.gedrueckt('funk')) L.dreh += winkelDiff((Math.round(L.dreh / (TAU / 8)) * TAU) / 8, L.dreh) * Math.min(1, dt * 12);
-  RUNEN.forEach((z, k) => {
-    const w = -Math.PI / 2 + (k / 8) * TAU + L.dreh;
-    an(g, cx + Math.cos(w) * r * 0.76, ry + Math.sin(w) * r * 0.76, 1, 0, () => z(g, F.creme));
+  const FELD = TAU / 8;
+  const da = () => ((-Math.round(L.dreh / FELD) % 8) + 8) % 8;
+  an(g, mx + ausschlag('funk'), ry, 1, 0, () => {
+    if (!bl.gedrueckt('funk')) {
+      L.dreh += winkelDiff(Math.round(L.dreh / FELD) * FELD, L.dreh) * Math.min(1, dt * 12);
+      drehpfeile(g, 0, 0, r + 17, 0);
+      drehpfeile(g, 0, 0, r + 17, Math.PI);
+    }
+    for (let k = 0; k < 8; k++) kreis(g, Math.cos(k * FELD + L.dreh) * (r + 5), Math.sin(k * FELD + L.dreh) * (r + 5), 11, K);
+    kreis(g, 0, 0, r + 8, K);
+    kreis(g, 0, 0, r, F.gold);
+    kreis(g, 0, 0, r - 7, F.tiefe[1]);
+    strich(g, spirale(0, 0, r * 0.45, 2, L.dreh), 5, F.tiefe[0]);
+    RUNEN.forEach((z, k) => {
+      const w = -Math.PI / 2 + k * FELD + L.dreh;
+      const gesucht = leichter('funk') && k === j.ziel[j.n];
+      an(g, Math.cos(w) * r * 0.74, Math.sin(w) * r * 0.74, 1, 0, () => z(g, gesucht ? F.gold : F.creme));
+    });
+    fuell(g, new Path2D(`M-16 ${-r - 16}H16L0 ${-r + 10}Z`), F.gold);
   });
-  fuell(
-    g,
-    new Path2D(
-      viel([
-        [cx - 15, ry - r - 12],
-        [cx + 15, ry - r - 12],
-        [cx, ry - r + 12],
-      ]),
-    ),
-    F.gold,
-  );
   let w0 = 0;
-  bl.flaeche(cx - r - 20, ry - r - 20, 2 * r + 40, 2 * r + 40, {
+  let weg = 0;
+  bl.flaeche(mx - r - 26, ry - r - 20, 2 * r + 52, 2 * r + 40, {
     id: 'funk',
-    ab: (x, y) => (w0 = Math.atan2(y - ry, x - cx)),
-    zieh: (x, y) => {
-      const w = Math.atan2(y - ry, x - cx);
-      L.dreh += winkelDiff(w, w0);
-      w0 = w;
+    ab: (x, y) => {
+      w0 = Math.atan2(y - ry, x - mx);
+      weg = 0;
     },
-    auf: () => sende({ a: 'job', s: 'dreh', i: ((-Math.round(L.dreh / (TAU / 8)) % 8) + 8) % 8 }),
+    zieh: (x, y) => {
+      const w = Math.atan2(y - ry, x - mx);
+      const d = winkelDiff(w, w0);
+      w0 = w;
+      weg += Math.abs(d);
+      const alt = da();
+      L.dreh += d;
+      if (da() !== alt) raste(o);
+    },
+    auf: () => {
+      if (weg < 0.12) return fehl('funk', 'Drehen!');
+      if (da() === j.ziel[j.n]) gelungen('funk');
+      else fehl('funk', 'Weiter, bis das Zeichen oben steht');
+      sende({ a: 'job', s: 'dreh', i: da() });
+    },
   });
   return [
     {
       k: 'funk',
       an: true,
-      satz: 'Dreh das Zeichen nach oben',
-      weg: (u) => [cx + Math.cos(-0.6 + u) * r, ry + Math.sin(-0.6 + u) * r],
+      satz: 'Dreh das goldene Zeichen nach oben',
+      weg: (u) => [mx + Math.cos(-0.6 + u) * r, ry + Math.sin(-0.6 + u) * r],
+      marke: [cx, unten - 28],
+    },
+  ];
+}
+/** Halten: Ring füllt sich, beim Loslassen läuft er zurück */
+function wunde(bl, j, o) {
+  const { g } = bl;
+  const { cx, cy, R, t, sende } = o;
+  const drauf = bl.gedrueckt('leck');
+  fuell(g, new Path2D(schild(40, cy - R, 310, 2 * R, 10)), K);
+  fuell(g, new Path2D(schild(52, cy - R + 12, 286, 2 * R - 24, 8)), F.bauch[3]);
+  if (!drauf)
+    for (let k = 0; k < 7; k++) {
+      const v = (t * 1.8 + k / 7) % 1;
+      kreis(g, cx + (k - 3) * 34 * v, cy + v * R * 0.8, 9 * (1 - v) + 4, '#a9dcff');
+    }
+  an(g, cx + ausschlag('leck'), cy, 1, 0, () => {
+    haltering(g, 0, 0, 86, j.dicht, F.creme);
+    kreis(g, 0, 0, drauf ? 60 : 66, K);
+    kreis(g, 0, drauf ? 0 : -5, 58, F.gold);
+    fuell(g, new Path2D(viel(eck(0, drauf ? 0 : -5, 34 * (1 - j.dicht * 0.8), 9, 0.3, 0.55))), K);
+  });
+  text(g, drauf ? 'Gut so, halten …' : 'Halten', cx, cy + R - 24, 24, { farbe: F.creme, rand: 7 });
+  bl.flaeche(40, cy - R, 310, 2 * R, {
+    id: 'leck',
+    ab: () => {
+      spuere(15);
+      sende({ a: 'job', s: 'druck', an: true });
+    },
+    auf: () => {
+      sende({ a: 'job', s: 'druck', an: false });
+      fehl('leck', 'Halten, bis der Ring voll ist');
+    },
+  });
+  return [{ k: 'leck', an: true, satz: 'Finger drauf und halten', weg: () => [cx, cy], marke: [cx, cy - R + 30], immer: true }];
+}
+/** Ziehen: Griff mit Rillen in einer Schiene, Ziel als Umriss */
+function laden(bl, j, o) {
+  const { g } = bl;
+  const { cx, cy, R, sende } = o;
+  const zy = cy + R * 0.42;
+  const start = cy - R * 0.58;
+  const HUELSE = 'M-26 34V-10Q-26 -34 0 -46Q26 -34 26 -10V34Z';
+  fuell(g, new Path2D(schild(cx - 52, start - 56, 104, zy - start + 112, 6)), K);
+  fuell(g, new Path2D(schild(cx - 42, start - 46, 84, zy - start + 92, 4)), F.tiefe[3]);
+  for (const v of [0.35, 0.5, 0.65])
+    an(g, cx, start + (zy - start) * v, 1, Math.PI / 2, () => fuell(g, 'M-6 -13L8 0L-6 13Z', F.tiefe[0]));
+  an(g, cx, zy, 1.05, 0, () => umriss(g, HUELSE));
+  for (let k = 0; k < 3; k++) kreis(g, cx + 92, zy - k * 32, 12, k < j.munition ? F.gold : K);
+  const f = [...bl.finger.values()].find((q) => q.f.id === 'huelse');
+  const y = f ? klemme(start + f.y - f.y0, start, zy) : start;
+  an(g, cx + ausschlag('laden'), y, 1, 0, () => {
+    strich(g, HUELSE, 9, K);
+    fuell(g, HUELSE, F.gold);
+    rillen(g, 0, 10, 30);
+  });
+  bl.flaeche(cx - 90, start - 60, 180, zy - start + 130, {
+    id: 'huelse',
+    zieh: () => {},
+    auf: (_x, _y, q) => {
+      if (q.y - q.y0 > (zy - start) * 0.75) {
+        sende({ a: 'job', s: 'ein' });
+        spuere(30);
+        gelungen('laden');
+      } else fehl('laden', q.weit < 15 ? 'Ziehen!' : 'Bis in den Umriss ziehen');
+    },
+  });
+  return [
+    {
+      k: 'laden',
+      an: true,
+      satz: 'Zieh die Ladung in den Umriss',
+      weg: (u) => [cx, start + u * (zy - start)],
+      marke: [cx, o.unten + 44],
+      immer: j.munition < 2,
+    },
+  ];
+}
+function kueche(bl, j, o) {
+  const { g } = bl;
+  const { oben, unten, cx, t, sende } = o;
+  j.rezept.forEach((z, k) => {
+    const x = cx + (k - 1) * 70;
+    kreis(g, x, oben + 34, 30, K);
+    kreis(g, x, oben + 34, 25, k < j.n ? F.greif : F.tiefe[1]);
+    if (k < j.n) symbol(g, 'gut', x, oben + 34, 1.3, K);
+    else an(g, x, oben + 34, 0.75, 0, () => ZUTAT[z](g));
+    if (k !== j.n) return;
+    g.beginPath();
+    g.arc(x, oben + 34, 33 + Math.sin(t * 5) * 2, 0, TAU);
+    g.strokeStyle = F.gold;
+    g.lineWidth = 5;
+    g.stroke();
+  });
+  const zy = oben + (unten - oben < 300 ? 116 : 132);
+  const ty = Math.max(unten - 74, zy + 74);
+  const tief = unten - ty;
+  fuell(
+    g,
+    new Path2D(
+      `M${cx - 104} ${ty - 22}H${cx + 104}Q${cx + 100} ${ty + tief} ${cx} ${ty + tief}Q${cx - 100} ${ty + tief} ${cx - 104} ${ty - 22}Z`,
+    ),
+    K,
+  );
+  g.fillStyle = F.licht[2];
+  g.beginPath();
+  g.ellipse(cx, ty - 20, 92, 18, 0, 0, TAU);
+  g.fill();
+  an(g, cx, ty + 26, 1, 0, () => umriss(g, 'M-26 0A26 26 0 1 1 26 0A26 26 0 1 1 -26 0Z'));
+  const finger = [...bl.finger.values()].find((q) => /^z\d$/.test(q.f.id));
+  ZUTAT.forEach((z, k) => {
+    const x = 47 + k * 74;
+    const mit = finger?.f.id === `z${k}` ? finger : null;
+    const [px, py] = mit ? [mit.x, mit.y] : [x + (k === j.rezept[j.n] ? ausschlag('kueche') : 0), zy];
+    if (mit) kreis(g, x, zy, 30, F.tiefe[3]);
+    kreis(g, px, py, 34, K);
+    kreis(g, px, py - 3, 28, leichter('kueche') && k === j.rezept[j.n] ? F.creme : '#5a4a9a');
+    an(g, px, py - 3, 0.85, 0, () => z(g));
+    bl.flaeche(x - 36, zy - 40, 72, 80, {
+      id: `z${k}`,
+      zieh: () => {},
+      auf: (_x, _y, q) => {
+        if (q.weit < 20) return fehl('kueche', 'In den Topf ziehen');
+        if (q.y < ty - 40 || Math.abs(q.x - cx) > 130) return fehl('kueche', 'Bis in den Topf ziehen');
+        if (k === j.rezept[j.n]) {
+          gelungen('kueche');
+          spuere(20);
+        } else fehl('kueche', 'Zuerst, was oben golden leuchtet');
+        sende({ a: 'job', s: 'zutat', i: k });
+      },
+    });
+  });
+  const x0 = 47 + (j.rezept[j.n] ?? 0) * 74;
+  return [
+    {
+      k: 'kueche',
+      an: true,
+      satz: 'Zieh die Zutat in den Topf',
+      weg: (u) => [x0 + (cx - x0) * u, zy + (ty - zy) * u],
+      marke: [cx, ty + tief - 26],
+    },
+  ];
+}
+/** Wischen: Der Belag liegt über dem Auge und geht unter dem Finger weg */
+function auge(bl, o) {
+  const { g } = bl;
+  const { oben, unten, cx, cy, R, t, sende } = o;
+  const N = 7;
+  if (!L.wasch || L.wasch.weg)
+    L.wasch = {
+      zellen: Array.from({ length: N * N }, (_, k) => Math.hypot((k % N) - 3, Math.floor(k / N) - 3) < 3.6),
+      rest: 0,
+      weg: false,
+    };
+  an(g, cx + ausschlag('wisch'), cy, 1, 0, () => {
+    kreis(g, 0, 0, R + 8, K);
+    kreis(g, 0, 0, R - 6, F.creme);
+    kreis(g, 0, 0, R * 0.62, F.gold);
+    kreis(g, 0, 0, R * 0.5, F.licht[3]);
+    // Schlitzpupille wie bei einer Krake
+    fuell(g, new Path2D(schild(-R * 0.36, -R * 0.12 + Math.sin(t) * 3, R * 0.72, R * 0.24, 8)), K);
+    kreis(g, -R * 0.24, -R * 0.26, R * 0.08, '#fff8d8');
+  });
+  g.save();
+  g.beginPath();
+  g.arc(cx, cy, R - 6, 0, TAU);
+  g.clip();
+  const z = (2 * R) / N;
+  const ort = (k) => [cx - R + ((k % N) + 0.5) * z, cy - R + (Math.floor(k / N) + 0.5) * z];
+  L.wasch.zellen.forEach((voll, k) => {
+    if (!voll) return;
+    const [x, y] = ort(k).map(Math.round);
+    const a = Math.round(z * 0.6);
+    const b = Math.round(z * 0.9);
+    fuell(g, `M${x - a} ${y}Q${x} ${y - b} ${x + a} ${y}Q${x} ${y + b} ${x - a} ${y}Z`, k % 2 ? '#5f8a3a' : '#7aa348');
+  });
+  g.restore();
+  const wisch = (x, y) => {
+    let traf = false;
+    L.wasch.zellen.forEach((voll, k) => {
+      const [a, b] = ort(k);
+      if (!voll || Math.hypot(a - x, b - y) > z * 0.8) return;
+      L.wasch.zellen[k] = false;
+      L.wasch.rest += 0.045;
+      traf = true;
+    });
+    if (traf) spuere(6);
+    if (!L.wasch.zellen.some(Boolean)) L.wasch.weg = true;
+  };
+  if (L.wasch.rest > 0.04) {
+    sende({ a: 'job', s: 'wisch', n: Math.min(0.12, L.wasch.rest) });
+    L.wasch.rest = 0;
+  }
+  bl.flaeche(0, oben, 390, unten - oben, {
+    id: 'wisch',
+    zieh: wisch,
+    auf: (_x, _y, q) => (q.weit < 20 ? fehl('wisch', 'Mit dem Finger wischen') : gelungen('wisch')),
+  });
+  return [
+    {
+      k: 'wisch',
+      an: true,
+      satz: 'Wisch das Auge frei',
+      weg: (u) => [cx + Math.sin(u * TAU * 2) * R * 0.6, cy - R * 0.4 + u * R * 0.8],
+      marke: [cx, cy + R - 14],
     },
   ];
 }
@@ -899,6 +1132,7 @@ export function pumpe(bl, o, cx, cy, R, zug, n) {
   if (h > 2) fuell(g, new Path2D(schild(cx - 44, cy + R - 15 - h, 88, h, 2)), F.leben);
   fuell(g, new Path2D(schild(cx - 110, y - 27, 220, 54, 8)), K);
   fuell(g, new Path2D(schild(cx - 101, y - 18, 202, 36, 5)), F.gold);
+  for (const s of [-1, 1]) rillen(g, cx + s * 78, y, 26);
   bl.flaeche(0, cy - R - 10, 390, 2 * R + 20, {
     id: 'pumpe',
     zieh: (_x, _y, _dx, dy) => {

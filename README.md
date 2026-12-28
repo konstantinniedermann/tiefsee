@@ -1,7 +1,7 @@
 # Tiefsee
 
 Ein Koop-Spiel für 2 bis 10 Personen auf dem Sofa. Der Fernseher zeigt eine Riesenkrake, in deren Bauch die Crew lebt. Jedes Handy
-ist eine Station: Steuer, Licht und Sonar, Maschine, Greifarm. Jede Person weiss etwas anderes, also müsst ihr reden.
+ist eine Station: Steuer, Licht und Sonar, Herz, Greifarm. Jede Person weiss etwas anderes, also müsst ihr reden.
 
 ## Starten
 
