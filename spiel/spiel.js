@@ -122,6 +122,7 @@ export function setzeLevel(G, nr) {
     auftragLaeuft: false,
     schub: 1,
     halt: false,
+    liegt: false,
     flucht: null,
     fracht: null,
     gold: 0,
@@ -141,7 +142,8 @@ export function setzeLevel(G, nr) {
       abStufe: abStufe ?? 0,
     });
   if (nr === 1 && !G.einfuehrung)
-    for (const L of G.lagen) if (D.lagen[L.i].typ === 'lehre' && D.lagen[L.i].was !== 'tausch') L.z = 'fertig';
+    for (const L of G.lagen)
+      if (D.lagen[L.i].typ === 'einstieg' || (D.lagen[L.i].typ === 'lehre' && D.lagen[L.i].was !== 'tausch')) L.z = 'fertig';
 }
 
 export function starte(G, nr = G.level) {
@@ -155,6 +157,7 @@ export function starte(G, nr = G.level) {
     f.schlaf = false;
     f.bereit = false;
     f.stimme = null;
+    f.probiert = null;
   }
   verteile(G);
   sichere(G);
@@ -278,7 +281,6 @@ function schrittLevel(G, dt) {
     G.statistik.aufstiege++;
     G.aufstieg = { t: W.aufstieg.dauer, zuege: 0, noetig: Math.max(1, da(G)) * W.aufstieg.zuegeJePerson };
     melde(G, 'aufstieg');
-    for (const f of figuren(G)) klang(f, 'dran');
   }
   if (!G.lagen.some((L) => L.z !== 'fertig') && G.s > karte.laenge - 260) ankommen(G);
 }
@@ -503,6 +505,7 @@ export function handle(G, id, m) {
   if (m.a === 'job') return jobGriff(G, karteVon(G.level), f, m);
   if (!sitzt(f) || f.schlaf) return;
   const st = stationVon(f.platz);
+  f.probiert ??= G.auftrag?.was === 'probieren' ? G.zeit : null;
   switch (m.a) {
     case 'ruder':
       if (darf(G, f, 'ruder')) G.boot.ruder = zahl(m.x, -1, 1) ?? G.boot.ruder;

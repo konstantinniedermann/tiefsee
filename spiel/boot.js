@@ -1,5 +1,5 @@
 // Fahrt, Strom, Licht, Ping, Greifarm und Schallstoss.
-import { besetzt, wirkung } from './crew.js';
+import { besetzt, erlaubt, wirkung } from './crew.js';
 import { klemme, melde, rund, winkelDiff } from './hilfen.js';
 import { W } from './werte.js';
 
@@ -72,11 +72,11 @@ export function schrittBoot(G, karte, dt) {
   let v = b.vmax * (da ? 1 : W.boot.unbesetzt);
   // Unbesetzt hält das Boot vor Wänden an.
   if (!da && l > 0.05 && karte.frei(b.x + (zx / l) * 430, b.y + (zy / l) * 430) < 60) v = 0;
-  if (G.aufstieg || G.halt) v = 0;
+  if (G.aufstieg || G.halt || G.liegt) v = 0;
   const k = Math.min(1, dt / W.boot.traegheit);
   b.vx += (zx * v - b.vx) * k;
   b.vy += (zy * v - b.vy) * k;
-  const [sx, sy] = karte.stroemung(b.x, b.y);
+  const [sx, sy] = G.liegt ? [0, 0] : karte.stroemung(b.x, b.y);
   b.sx = sx;
   b.sy = sy;
   b.x += (b.vx + sx) * dt;
@@ -93,7 +93,8 @@ export function schrittBoot(G, karte, dt) {
     b.vy += ny * auf * 1.05;
     if (auf > W.boot.stossAb && G.zeit - b.stossZeit > W.boot.stossPause) {
       b.stossZeit = G.zeit;
-      if (!G.lehre) schaden(G, W.boot.stossSchaden, 'wand', { x: b.x + ox - nx * r, y: b.y + oy - ny * r });
+      if (!G.lehre && erlaubt(G, 'muede'))
+        schaden(G, W.boot.stossSchaden, 'wand', { x: b.x + ox - nx * r, y: b.y + oy - ny * r });
       else melde(G, 'bums', {});
     }
   }

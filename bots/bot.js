@@ -2,6 +2,7 @@
 import { ansicht, fernsehbild } from '../spiel/ansicht.js';
 import { klemme, winkelDiff } from '../spiel/hilfen.js';
 import { figuren, handle } from '../spiel/spiel.js';
+import { W } from '../spiel/werte.js';
 
 const TAKT = 0.25;
 
@@ -52,6 +53,7 @@ export class Bot {
       return aus;
     }
     if (v.laeuft) return aus;
+    if (tv.auftrag?.schritt) return this.einstieg(v, tv, t);
     this.waehlePlatz(v, tv, t);
     if (v.phase !== 'level') return aus;
     if (v.job) this.job(v.job, t);
@@ -64,6 +66,14 @@ export class Bot {
     this.aus.push({ a: 'sag', s, ...(w === undefined ? {} : { w }) });
   }
 
+  /** Im Einstieg handelt nur, wer dran ist, und erst, wenn man es am Fernseher lesen konnte */
+  einstieg(v, tv, t) {
+    const a = tv.auftrag;
+    if (!a.st || a.danach || t - a.seit < W.einstieg.botWartet) return this.aus;
+    if (a.frei) this.waehlePlatz(v, tv, t);
+    else if (v.i && (a.wer === this.id || (v.i.st === a.st && a.hilf))) this[v.i.st](v.i, v, tv, t);
+    return this.aus;
+  }
   waehlePlatz(v, tv, t) {
     const klein = tv.stufe <= 3;
     if (t - this.gewechselt < (klein ? 3.5 : 6) || this.zufall() < 0.6) return;

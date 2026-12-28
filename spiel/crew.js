@@ -30,6 +30,8 @@ const HAENGT = { kueche: [-48, -21], funk: [48, -21], fenster: [0, -60] };
 
 export const ortVon = (G, platz, i = 0) => ORTE[platz] ?? (G.gross ? OBEN : HAENGT)[platz] ?? [-40 + (i % 5) * 20, 127];
 export const stationVon = (platz) => (platz && /[a-z][12]$/.test(platz) && !platz.startsWith('leck') ? platz.slice(0, -1) : null);
+/** Wer neu ist, bekommt Neues einzeln: Müdigkeit ab dem ersten Leuchtfeuer, Nebenaufgaben ab dem zweiten */
+export const erlaubt = (G, was) => G.level !== 1 || !G.einfuehrung || G.feuer.length >= (was === 'muede' ? 1 : 2);
 export const figuren = (G) => Object.values(G.figuren);
 export const anwesend = (G) => figuren(G).filter((f) => f.da);
 export const inhaber = (G, platz) => figuren(G).find((f) => f.platz === platz);
@@ -200,7 +202,7 @@ export function schrittCrew(G, dt) {
     const st = stationVon(f.platz);
     for (const s of STATIONEN) {
       if (s === st && !f.lauf && f.da) {
-        if (G.gefahr || G.aufstieg || G.phase !== 'level') continue;
+        if (G.gefahr || G.aufstieg || G.phase !== 'level' || !erlaubt(G, 'muede')) continue;
         f.muede[s] += dt * (n <= 3 ? W.muede.klein : 1) * (matten ? W.muede.matten : 1);
         if (f.muede[s] >= W.muede.schlaf && !f.schlaf) {
           f.schlaf = true;

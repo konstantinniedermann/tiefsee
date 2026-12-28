@@ -1,6 +1,6 @@
 // Zulieferaufgaben, Lecks und freiwillige Extrajobs.
 import { beleuchtet, entfernung } from './boot.js';
-import { anwesend, besetzt, figuren, inhaber, STATIONEN, sitzt } from './crew.js';
+import { anwesend, besetzt, erlaubt, figuren, inhaber, STATIONEN, sitzt } from './crew.js';
 import { klang, klemme, melde, richtungswort, winkelDiff, zufall, zwischen } from './hilfen.js';
 import { W } from './werte.js';
 
@@ -36,7 +36,7 @@ export function schrittJobs(G, karte, dt) {
   const J = G.jobs;
   const an = (p, bed) => {
     const wer = inhaber(G, p);
-    if (bed && !J[p]) J[p] = { t: G.zeit };
+    if (bed && !J[p] && erlaubt(G, 'jobs')) J[p] = { t: G.zeit };
     else if (!bed && J[p] && !(wer && !wer.job?.fertig && wer.platz === p)) delete J[p];
   };
   an('laden', G.stoss.munition < W.stoss.munition && (gross || ruhig));
@@ -163,6 +163,7 @@ function funkspruch(G) {
 
 /* ---------- Extrajobs an den Stationen ---------- */
 function schrittExtras(G, karte, dt) {
+  if (!erlaubt(G, 'jobs')) return;
   for (const st of STATIONEN) {
     const e = G.extra[st];
     if (G.gefahr || G.lehre || G.auftragLaeuft) {

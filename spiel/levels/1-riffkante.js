@@ -54,10 +54,7 @@ export default {
     ['schlaefer', 'm', 330, 330],
   ],
   lagen: [
-    { typ: 'lehre', was: 'steuer', bei: 'hafen0' },
-    { typ: 'lehre', was: 'ping', bei: 'a', vor: 700 },
-    { typ: 'lehre', was: 'strom', bei: 'a' },
-    { typ: 'lehre', was: 'greifen', bei: 'b' },
+    { typ: 'einstieg', bei: 'hafen0', text: 'Wir holen die verlorene Boje', wozu: 'Dafür braucht die Krake euch alle' },
     { typ: 'lehre', was: 'tausch', bei: 'e', vor: 300 },
     { typ: 'lehre', was: 'stoss', bei: 'g' },
     { typ: 'leck', bei: 'h', vor: 200, text: 'Es knackt … ein Leck!' },

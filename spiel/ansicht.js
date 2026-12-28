@@ -2,10 +2,12 @@
 import { AUSBAUTEN } from './ausbau.js';
 import { entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
 import { aufteilung, darf, doppelOffen, inhaber, JOBS, muedeStufe, STATIONEN, sitzt, stationVon } from './crew.js';
+import { STATIONSNAME } from './einstieg.js';
 import { rund } from './hilfen.js';
 import { ziel } from './lagen.js';
 import { karteVon, kurs } from './spiel.js';
 import { W } from './werte.js';
+import { feindlich } from './wesen.js';
 
 const wer = (f) => (f ? { id: f.id, hut: f.hut, schlaf: f.schlaf, bot: f.bot, weg: !f.da } : null);
 
@@ -135,10 +137,73 @@ export const meter = (G) => Math.max(0, Math.round((karteVon(G.level).D.tiefe + 
 
 const WEG_HINWEIS = {
   steuer: 'Frag, wo frei ist!',
-  licht: 'Ping! Sag, wo frei ist',
+  licht: 'Ruf! Sag, wo frei ist',
   maschine: 'Wer braucht Strom?',
   arm: 'Greif alles Türkise',
 };
+const PROBIER = {
+  steuer: 'Dreh das Rad: So lenkst du',
+  licht: 'Zieh das Licht herum',
+  maschine: 'Kurble: Das gibt Strom',
+  arm: 'Zieh das Kreuz, tippe Greif',
+};
+const DU = {
+  strom: 'Du bist dran: Kurble!',
+  ping: 'Du bist dran: Tippe Ruf!',
+  steuer: 'Du bist dran: Fahr los!',
+  greifen: 'Du bist dran: Greif Türkises!',
+};
+const ohneBots = (G) => !Object.values(G.figuren).some((f) => f.bot && f.da);
+const offenesLeck = (G) => G.lecks.some((l, i) => l && G.zeit - l.seit > 5 && !inhaber(G, `leck${i}`));
+
+/** Wird genau diese Person gerade gebraucht? Der Schlüssel wechselt mit dem Anlass, dann ruft das Handy. */
+function gerufen(G, f) {
+  if (G.phase !== 'level' || G.pausiert) return null;
+  if (G.aufstieg) return 'aufstieg';
+  if (f.schlaf) return 'schlaf';
+  if (f.lauf) return null;
+  const st = stationVon(f.platz);
+  const a = G.auftrag;
+  if (a?.schritt) {
+    if (a.was === 'probieren') return st && !f.probiert ? a.was : null;
+    if (a.frei && ohneBots(G)) return `geh-${a.st}`;
+    return a.wer === f.id ? a.was : null;
+  }
+  if (a?.wer) return a.wer === f.id ? a.was : null;
+  if (G.flucht) return st === 'steuer' || st === 'maschine' ? 'flucht' : null;
+  if (G.wesen.some(feindlich) && (st === 'arm' || st === 'licht')) return 'wach';
+  if (a?.was === 'stille') return st ? 'stille' : null;
+  if (a && a.st === st) return a.was;
+  if (offenesLeck(G) && !f.job && ohneBots(G)) return 'leck';
+  return null;
+}
+
+/** Hinweis während des Einstiegs: Wer nicht dran ist, schaut zu */
+function schrittHinweis(G, f, st) {
+  const a = G.auftrag;
+  if (a.was === 'probieren' && st)
+    return f.probiert ? { text: 'Gut! Gleich geht es los', art: 'gut' } : { text: PROBIER[st], art: 'dran' };
+  if (a.frei && ohneBots(G)) return { text: `Geh ${STATIONSNAME[a.st]}!`, art: 'dran' };
+  if (a.wer === f.id) return { text: DU[a.was], art: 'dran' };
+  return { text: 'Schau zum Fernseher', art: 'ruhig' };
+}
+
+/** Was am Fernseher zählt: genau eine Hauptsache und höchstens eine Sprechblase, die dazu passt */
+const PASST = ['strom', 'stromarm', 'stromlicht', 'stoss', 'danke', 'leck'];
+export function hauptsache(G) {
+  if (G.aufstieg) return { haupt: { art: 'aufstieg', text: 'Pumpt! Alle!' }, blase: null };
+  const m = G.meldung;
+  if (m?.art === 'gefahr') return { haupt: { art: 'meldung', text: m.text }, blase: null };
+  const a = G.auftrag;
+  if (!a && m) return { haupt: { art: 'meldung', text: m.text }, blase: null };
+  const passt = (b) => (G.lehre ? a?.was === 'ping' && b.s === 'frei' : a || G.gefahr ? PASST.includes(b.s) : true);
+  // Die älteste bleibt stehen, bis sie abläuft, damit nichts flackert
+  const blase = Object.entries(G.blasen)
+    .filter(([id, b]) => G.figuren[id] && passt(b))
+    .sort((p, q) => p[1].bis - q[1].bis)[0];
+  return { haupt: a ? { art: 'auftrag', text: a.text } : null, blase: blase ? { id: blase[0], ...blase[1] } : null };
+}
+
 /** Kurzer Satz im Band oben. art steuert die Farbe. */
 function hinweis(G, f) {
   const st = stationVon(f.platz);
@@ -147,13 +212,16 @@ function hinweis(G, f) {
   if (G.aufstieg) return { text: 'Pumpt! Alle zusammen!', art: 'gefahr' };
   if (f.lauf) return { text: 'Unterwegs …', art: 'ruhig' };
   if (f.schlaf) return { text: 'Eingenickt! Tippe dich wach', art: 'gefahr' };
+  if (G.auftrag?.schritt) return schrittHinweis(G, f, st);
   if (!f.platz) return { text: 'Tippe unten auf einen Platz', art: 'dran' };
   if (f.job) return f.job.fertig ? { text: 'Fertig! Wohin jetzt?', art: 'gut' } : null;
   const a = G.auftrag;
   if (a) {
     if (a.st === st && a.was !== 'stille') return { text: a.text.replace(/^[A-ZÄÖÜ][a-z]+: /, ''), art: 'dran' };
-    if (a.was === 'tausch') return { text: 'Wechselt die Plätze!', art: 'dran' };
-    if (a.was === 'greifen' && st === 'licht') return { text: 'Leuchte auf das Türkise!', art: 'dran' };
+    if (a.was === 'tausch')
+      return a.wer === f.id
+        ? { text: 'Du bist müde. Tippe unten weiter', art: 'dran' }
+        : { text: 'Jemand möchte tauschen', art: 'ruhig' };
     if (a.was === 'stoss' && st === 'licht') return { text: 'Licht auf das Wesen!', art: 'dran' };
     if (a.was === 'befreien')
       return {
@@ -169,7 +237,7 @@ function hinweis(G, f) {
       return {
         text: {
           steuer: 'Halt an! Ganz leise',
-          licht: 'Kein Ping! Leise',
+          licht: 'Nicht rufen! Leise',
           maschine: 'Nicht kurbeln! Leise',
           arm: 'Kein Stoss! Leise',
         }[st],
@@ -201,6 +269,7 @@ function hinweis(G, f) {
       }[st],
       art: 'gefahr',
     };
+  if (offenesLeck(G) && ohneBots(G)) return { text: 'Ein Leck! Tippe es unten an', art: 'dran' };
   if (muedeStufe(f) >= 2) return { text: 'Du bist müde. Tausch!', art: 'dran' };
   const e = G.extra[st];
   if (e)
@@ -231,6 +300,8 @@ export function ansicht(G, id) {
     schlaf: f.schlaf,
     klang: f.klang,
     hinweis: hinweis(G, f),
+    dran: gerufen(G, f),
+    hilf: !!G.auftrag?.hilf && (G.auftrag.wer === id || (G.auftrag.was === 'probieren' && !f.probiert)),
     plan: plan(G),
     anfrage: f.anfrage ? { hut: f.anfrage.hut, name: f.anfrage.name } : null,
     gefahr: G.gefahr,
@@ -284,6 +355,12 @@ export function fernsehbild(G) {
       ? {
           st: G.auftrag.st,
           was: G.auftrag.was,
+          schritt: !!G.auftrag.schritt,
+          danach: !!G.auftrag.danach,
+          seit: G.auftrag.seit ?? 0,
+          wer: G.auftrag.wer ?? null,
+          frei: !!G.auftrag.frei,
+          hilf: !!G.auftrag.hilf,
           ort: G.auftrag.ort ? { w: Math.atan2(G.auftrag.ort.y - G.boot.y, G.auftrag.ort.x - G.boot.x) } : null,
           ring: G.auftrag.ring ? { x: G.auftrag.ring.x - G.boot.x, y: G.auftrag.ring.y - G.boot.y } : null,
         }

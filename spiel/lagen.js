@@ -1,33 +1,18 @@
 // Lagen: was auf dem Weg geschieht. Die Levels beschreiben sie als Daten, hier steht, wie jede Art abläuft.
 import { beleuchtet, entfernung, laterne, loslassen, schaden } from './boot.js';
 import { anwesend, stationVon } from './crew.js';
-import { klang, klemme, melde, winkelDiff } from './hilfen.js';
+import { EINSTIEG, freierPunkt } from './einstieg.js';
+import { klemme, melde, winkelDiff } from './hilfen.js';
 import { leckAuf } from './jobs.js';
 import { feindlich, neuesWesen, rufeRammer } from './wesen.js';
 
 /** Hinweis am Fernseher, der eine Station hervorhebt */
 export const LEHREN = {
-  steuer: { st: 'steuer', text: 'Steuer: Fahr aus dem Hafen!' },
-  ping: { st: 'licht', text: 'Licht: Ping! Wo ist frei?' },
-  strom: { st: 'maschine', text: 'Maschine: Kurbeln für Strom!' },
-  greifen: { st: 'arm', text: 'Arm: Zielen und greifen!' },
-  tausch: { st: null, text: 'Jemand gähnt. Wechselt Plätze!' },
-  stoss: { st: 'arm', text: 'Arm: Ziel darauf, halt Stoss!' },
+  tausch: { st: null, text: 'Jemand gähnt', wozu: 'Wer lange dasselbe tut, wird müde. Wechselt!' },
+  stoss: { st: 'arm', text: 'Arm: Ziel darauf, halt Stoss!', wozu: 'Der Schall vertreibt es, er tut ihm nicht weh' },
 };
 const LEHRDAUER = 70;
 
-const freierPunkt = (G, karte, d) => {
-  const vor = karte.wegPunkt(G.s + 500);
-  const w0 = Math.atan2(vor.y - G.boot.y, vor.x - G.boot.x);
-  let best = null;
-  for (let i = 0; i < 12; i++) {
-    const w = w0 + (i % 2 ? 1 : -1) * i * 0.25;
-    const p = { x: G.boot.x + Math.cos(w) * d, y: G.boot.y + Math.sin(w) * d };
-    const f = Math.min(120, karte.frei(p.x, p.y)) - i * 4;
-    if (!best || f > best.f) best = { ...p, f };
-  }
-  return best;
-};
 const fund = (G, art, x, y, mehr = {}) => {
   const f = { id: `a${++G.laufNr}`, art, x: Math.round(x), y: Math.round(y), ...mehr };
   G.funde.push(f);
@@ -50,27 +35,22 @@ const gehalten = (G, id) => G.arme.some((a) => a.phase === 'halten' && a.id === 
 
 /** @type {Record<string, {start: Function, schritt: Function, gefahr?: boolean, auftrag?: boolean}>} */
 export const ARTEN = {
+  einstieg: EINSTIEG,
   lehre: {
     start(G, L, D, karte) {
       const m = LEHREN[D.was];
       G.auftrag = { ...m, was: D.was };
-      L.ping = G.ping?.n ?? 0;
-      L.x = G.boot.x;
-      L.y = G.boot.y;
-      L.wechsel = G.platzwechsel;
-      if (D.was === 'strom') G.strom.druck = Math.min(G.strom.druck, 0.35);
-      if (D.was === 'greifen') {
-        const p = freierPunkt(G, karte, 520);
-        L.id = fund(G, 'material', p.x, p.y);
-      }
       if (D.was === 'tausch') {
+        // Menschen lernen es selbst, darum gähnt wenn möglich ein Mensch
         const f = anwesend(G)
           .filter((q) => stationVon(q.platz))
-          .sort((a, b) => b.muede[stationVon(b.platz)] - a.muede[stationVon(a.platz)])[0];
+          .sort((a, b) => Number(a.bot) - Number(b.bot) || b.muede[stationVon(b.platz)] - a.muede[stationVon(a.platz)])[0];
         if (f) {
           f.muede[stationVon(f.platz)] = 135;
+          L.wer = f.id;
+          L.platz = f.platz;
+          Object.assign(G.auftrag, { wer: f.id, text: `${f.name} gähnt` });
           melde(G, 'gaehnen', { hut: f.hut });
-          klang(f, 'dran');
         }
       }
       if (D.was === 'stoss') {
@@ -78,19 +58,10 @@ export const ARTEN = {
         rufeRammer(G, karte, 1, true);
       }
     },
-    schritt(G, L, D, karte) {
+    schritt(G, L, D) {
       G.lehre = true;
-      if (D.was === 'greifen') G.schub = 0.25;
       let ok = false;
-      if (D.was === 'steuer') ok = Math.hypot(G.boot.x - L.x, G.boot.y - L.y) > 380;
-      if (D.was === 'ping') ok = (G.ping?.n ?? 0) > L.ping && L.t > 3;
-      if (D.was === 'strom') ok = G.strom.druck > 0.8;
-      if (D.was === 'greifen') {
-        ok = G.genommen.includes(L.id);
-        const f = G.funde.find((q) => q.id === L.id);
-        if (f && entfernung(G, f.x, f.y) > 900) Object.assign(f, freierPunkt(G, karte, 480));
-      }
-      if (D.was === 'tausch') ok = G.platzwechsel > L.wechsel;
+      if (D.was === 'tausch') ok = L.t > 4 && G.figuren[L.wer]?.platz !== L.platz;
       if (D.was === 'stoss') ok = L.t > 1 && !G.wesen.some(feindlich);
       if (ok) melde(G, 'gelernt', { was: D.was });
       else if (L.t < LEHRDAUER) return false;
@@ -365,7 +336,7 @@ export const ARTEN = {
       const w = G.wesen.find((q) => q.id === L.wesen);
       const RUF = {
         licht: { st: 'licht', text: 'Licht: Leuchte ihm ins Auge!' },
-        ping: { st: 'licht', text: 'Licht: Antworte mit Ping!' },
+        ping: { st: 'licht', text: 'Licht: Antworte mit einem Ruf!' },
         maschine: { st: 'maschine', text: 'Maschine: Lass das Herz rasen!' },
         steuer: { st: 'steuer', text: 'Steuer: Schwimm in den Ring!' },
         arm: { st: 'arm', text: 'Arm: Antworte mit Schallstoss!' },
@@ -431,6 +402,7 @@ export function schrittLagen(G, karte, dt) {
   G.lehre = false;
   G.schub = 1;
   G.halt = false;
+  G.liegt = false;
   G.auftragLaeuft = false;
   G.schatten = null;
   const D = karte.D.lagen;
@@ -453,7 +425,7 @@ export function schrittLagen(G, karte, dt) {
       belegt = false;
     }
   }
-  const laufend = G.lagen.some((L) => L.z === 'laeuft' && D[L.i].typ !== 'lehre' && ARTEN[D[L.i].typ].gefahr);
+  const laufend = G.lagen.some((L) => L.z === 'laeuft' && ARTEN[D[L.i].typ].gefahr);
   const vorher = G.gefahr;
   G.gefahr = !G.lehre && (laufend || G.wesen.some(feindlich));
   if (vorher && !G.gefahr) {
@@ -481,7 +453,7 @@ export function ziel(G, karte) {
 /** Bis hierher lässt sich der Weg im Moment zurücklegen: offene Aufträge halten den Fortschritt fest */
 export function sperre(G, karte) {
   const offen = G.lagen.filter(
-    (L) => L.z !== 'fertig' && (ARTEN[karte.D.lagen[L.i].typ].auftrag || karte.D.lagen[L.i].typ === 'lehre'),
+    (L) => L.z !== 'fertig' && (ARTEN[karte.D.lagen[L.i].typ].auftrag || ['lehre', 'einstieg'].includes(karte.D.lagen[L.i].typ)),
   );
   return Math.min(karte.laenge, ...offen.map((L) => karte.stelle(karte.D.lagen[L.i].bei) + 500));
 }
