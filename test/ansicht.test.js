@@ -6,13 +6,13 @@ import { geh } from '../spiel/crew.js';
 import { beitreten, handle, neuesSpiel, schritt, starte } from '../spiel/spiel.js';
 
 const ERLAUBT = {
-  steuer: 'st ruder tiefe darfRuder darfTiefe v tempo meter strom ziel art fern extra still',
+  steuer: 'st kurs fahrt darfKurs darfFahrt v tempo meter strom ziel art fern extra still',
   licht: 'st w ziel halb weit kraft trueb darfKegel darfPing bereit ping alter ort extra',
-  maschine: 'st druck hitze heiss laerm kabel darfKurbel darfKabel batterie extra',
-  arm: 'st w d dinge munition laden kraft frei haelt arm darfZiel darfGreif extra',
+  maschine: 'st druck hitze heiss laerm kabel darfHerz darfKabel batterie extra',
+  arm: 'st w d dinge munition laden kraft frei haelt arm darfZiel darfGreif daneben extra',
 };
 const GEMEINSAM =
-  'phase ich platz laeuft muede schlaf klang hinweis dran hilf plan anfrage gefahr lehre gelernt i job aufstieg hafen crew helfer klar weiter';
+  'phase ich platz laeuft muede schlaf klang hinweis dran hilf plan anfrage gefahr lehre einfach gelernt i job aufstieg hafen crew helfer klar weiter';
 
 test('jede Station sieht nur ihr eigenes Wissen', () => {
   const G = neuesSpiel({ saat: 3 });
@@ -50,8 +50,8 @@ test('ungültige Handlungen richten nichts an', () => {
     5,
     { a: 'platz', p: 'constructor1' },
     { a: 'platz', p: 7 },
-    { a: 'ruder', x: Number.NaN },
-    { a: 'ruder', x: '1' },
+    { a: 'kurs', w: Number.NaN },
+    { a: 'fahrt', v: '1' },
     { a: 'kabel', z: '__proto__' },
     { a: 'wecken', id: 'constructor' },
     { a: 'sag', s: 'toString' },

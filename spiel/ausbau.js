@@ -2,9 +2,9 @@
 export const AUSBAUTEN = {
   licht: { name: 'Weiter Lichtkegel', text: 'Doppelt so breit, weckt aber leichter' },
   arm: { name: 'Zweiter Greifarm', text: 'Zwei Dinge gleichzeitig halten' },
-  still: { name: 'Stiller Antrieb', text: 'Volle Fahrt ohne Lärm' },
+  still: { name: 'Stille Schwimmarme', text: 'Volle Fahrt ohne Lärm' },
   panzer: { name: 'Panzerhülle', text: 'Ein Rammstoss je Abschnitt prallt ab' },
-  batterie: { name: 'Batterie', text: 'Strom auf Vorrat' },
+  batterie: { name: 'Leuchtzellen', text: 'Kraft auf Vorrat' },
   matten: { name: 'Hängematten', text: 'Ihr werdet langsamer müde' },
 };
 export const AUSBAU_IDS = Object.keys(AUSBAUTEN);

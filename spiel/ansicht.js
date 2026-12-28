@@ -28,10 +28,10 @@ const STATION = {
     const z = ziel(G, karte);
     const e = G.extra.steuer;
     return {
-      ruder: rund(b.ruder, 2),
-      tiefe: rund(b.tiefe, 2),
-      darfRuder: darf(G, f, 'ruder'),
-      darfTiefe: darf(G, f, 'tiefe'),
+      kurs: rund(b.kurs, 2),
+      fahrt: rund(b.fahrt, 2),
+      darfKurs: darf(G, f, 'kurs'),
+      darfFahrt: darf(G, f, 'fahrt'),
       v: [Math.round(b.vx / 6), Math.round(b.vy / 6)],
       tempo: rund(b.vmax / 250, 1),
       meter: meter(G),
@@ -81,7 +81,7 @@ const STATION = {
       heiss: s.heissBis > G.zeit,
       laerm: rund(G.laerm, 1),
       kabel: { ...s.kabel },
-      darfKurbel: darf(G, f, 'kurbel'),
+      darfHerz: darf(G, f, 'herz'),
       darfKabel: darf(G, f, 'kabel'),
       batterie: hat(G, 'batterie'),
       extra: e ? { typ: e.typ, offen: e.offen } : null,
@@ -119,16 +119,14 @@ const STATION = {
       arm: G.arme[0].phase,
       darfZiel: darf(G, f, 'ziel'),
       darfGreif: darf(G, f, 'greif'),
+      daneben: f.daneben ?? 0,
       extra: G.extra.arm ? { typ: 'perle' } : null,
     };
   },
 };
 const JOB = {
-  leck: (G, f) => {
-    const l = G.lecks[f.platz.at(-1)];
-    return { dicht: l ? rund(l.dicht, 1) : 1, zuege: l ? l.zuege : W.leck.pumpen, von: W.leck.pumpen };
-  },
-  laden: (G, f) => ({ n: f.job.n ?? 0, munition: G.stoss.munition }),
+  leck: (G, f) => ({ dicht: rund(G.lecks[f.platz.at(-1)]?.dicht ?? 1, 1) }),
+  laden: (G) => ({ munition: G.stoss.munition }),
   kueche: (_G, f) => ({ rezept: f.job.rezept ?? [], n: f.job.n }),
   fenster: (G) => ({ algen: rund(G.algen, 1) }),
   funk: (_G, f) => ({ ziel: f.job.ziel ?? [], n: f.job.n }),
@@ -138,20 +136,20 @@ export const meter = (G) => Math.max(0, Math.round((karteVon(G.level).D.tiefe + 
 const WEG_HINWEIS = {
   steuer: 'Frag, wo frei ist!',
   licht: 'Ruf! Sag, wo frei ist',
-  maschine: 'Wer braucht Strom?',
+  maschine: 'Pump das Herz im Takt',
   arm: 'Greif alles Türkise',
 };
 /** Je Station der Satz für den ersten und, bei geteiltem Platz, für den zweiten Handgriff */
 const PROBIER = {
-  steuer: ['ruder', 'Dreh das Rad: So lenkst du', 'Schieb: tiefer oder höher'],
+  steuer: ['kurs', 'Dreh das Rad', 'Zieh den Hebel: Tempo'],
   licht: ['ping', 'Tippe Ruf: Echo zeigt Wände', 'Zieh das Licht herum'],
-  maschine: ['kurbel', 'Kurble: Das gibt Strom', 'Tippe, wer Strom bekommt'],
+  maschine: ['herz', 'Drück das Herz im Takt', 'Tippe, wer Kraft bekommt'],
   arm: ['ziel', 'Zieh das Kreuz aufs Ziel', 'Tippe Greif: Der Arm holt'],
 };
 const DU = {
-  strom: 'Du bist dran: Kurble!',
+  strom: 'Du bist dran: Im Takt drücken!',
   ping: 'Du bist dran: Tippe Ruf!',
-  steuer: 'Du bist dran: Fahr los!',
+  steuer: 'Dreh den Griff auf den Pfeil!',
   greifen: 'Du bist dran: Greif Türkises!',
 };
 const ohneBots = (G) => !Object.values(G.figuren).some((f) => f.bot && f.da);
@@ -210,6 +208,22 @@ export function hauptsache(G) {
   return { haupt: a ? { art: 'auftrag', text: a.text } : null, blase: blase ? { id: blase[0], ...blase[1] } : null };
 }
 
+/** Jede Aufgabe sagt zuerst, wozu sie gut ist, und am Schluss, was sie gebracht hat */
+const WOZU = {
+  leck: () => 'Halt zu, sonst läuft sie voll',
+  laden: () => 'Damit der Arm stossen kann',
+  kueche: (j) => (j.wem ? `Suppe macht ${j.wem} munter` : 'Suppe macht munter'),
+  fenster: () => 'Trübes Auge, kurzes Licht',
+  funk: () => 'Lausch, wo ein Fund liegt',
+};
+const WIRKUNG = {
+  leck: () => 'Zu! Das Wasser läuft ab',
+  laden: () => 'Drei Stösse sind bereit',
+  kueche: (j) => (j.wem ? `${j.wem} ist wieder munter` : 'Alle sind munter'),
+  fenster: () => 'Das Licht reicht wieder weit',
+  funk: () => 'Gehört! Schau zum Fernseher',
+};
+
 /** Kurzer Satz im Band oben. art steuert die Farbe. */
 function hinweis(G, f) {
   const st = stationVon(f.platz);
@@ -220,7 +234,8 @@ function hinweis(G, f) {
   if (f.schlaf) return { text: 'Eingenickt! Tippe dich wach', art: 'gefahr' };
   if (G.auftrag?.schritt) return schrittHinweis(G, f, st);
   if (!f.platz) return { text: 'Tippe unten auf einen Platz', art: 'dran' };
-  if (f.job) return f.job.fertig ? { text: 'Fertig! Wohin jetzt?', art: 'gut' } : null;
+  if (f.job)
+    return f.job.fertig ? { text: WIRKUNG[f.job.typ](f.job), art: 'gut' } : { text: WOZU[f.job.typ](f.job), art: 'ruhig' };
   const a = G.auftrag;
   if (a) {
     if (a.st === st && a.was !== 'stille') return { text: a.text.replace(/^[A-ZÄÖÜ][a-z]+: /, ''), art: 'dran' };
@@ -231,12 +246,12 @@ function hinweis(G, f) {
     if (a.was === 'stoss' && st === 'licht') return { text: 'Licht auf das Wesen!', art: 'dran' };
     if (a.was === 'befreien')
       return {
-        text: { arm: 'Zieh an der hellen Ranke!', steuer: 'Halte still beim Wesen', maschine: 'Strom für Licht und Arm!' }[st],
+        text: { arm: 'Zieh an der hellen Ranke!', steuer: 'Halte still beim Wesen', maschine: 'Kraft für Licht und Arm!' }[st],
         art: 'dran',
       };
     if (a.was === 'riegel' && st !== 'arm')
       return {
-        text: { licht: 'Licht auf den Fels!', steuer: 'Bleib vor dem Fels', maschine: 'Strom für den Arm!' }[st],
+        text: { licht: 'Licht auf den Fels!', steuer: 'Bleib vor dem Fels', maschine: 'Kraft für den Arm!' }[st],
         art: 'dran',
       };
     if (a.was === 'stille')
@@ -244,25 +259,29 @@ function hinweis(G, f) {
         text: {
           steuer: 'Halt an! Ganz leise',
           licht: 'Nicht rufen! Leise',
-          maschine: 'Nicht kurbeln! Leise',
+          maschine: 'Nicht pumpen! Leise',
           arm: 'Kein Stoss! Leise',
         }[st],
         art: 'gefahr',
       };
     if (a.was === 'bergen')
       return {
-        text: { licht: 'Licht auf die Fracht!', steuer: 'Halte gegen die Strömung!', maschine: 'Strom für Arm und Antrieb!' }[st],
+        text: { licht: 'Licht auf die Fracht!', steuer: 'Halte gegen die Strömung!', maschine: 'Kraft für Arm und Schwimmen!' }[
+          st
+        ],
         art: 'dran',
       };
     if (a.was === 'holen')
       return {
-        text: { licht: 'Leuchte auf die Boje!', steuer: 'Bleib nahe bei der Boje', maschine: 'Strom für den Arm!' }[st],
+        text: { licht: 'Leuchte auf die Boje!', steuer: 'Bleib nahe bei der Boje', maschine: 'Kraft für den Arm!' }[st],
         art: 'dran',
       };
   }
   if (G.flucht)
     return {
-      text: { steuer: 'Weg hier!', licht: 'Zeig den Weg!', maschine: 'Alles in den Antrieb!', arm: 'Greif im Vorbeifahren!' }[st],
+      text: { steuer: 'Weg hier!', licht: 'Zeig den Weg!', maschine: 'Alle Kraft zum Schwimmen!', arm: 'Greif im Vorbeifahren!' }[
+        st
+      ],
       art: 'gefahr',
     };
   if (G.gefahr)
@@ -270,12 +289,12 @@ function hinweis(G, f) {
       text: {
         steuer: 'Weich aus, weg davon!',
         licht: 'Es ist wach! Licht drauf!',
-        maschine: 'Strom für Arm und Licht!',
+        maschine: 'Kraft für Arm und Licht!',
         arm: 'Ziel auf das Wesen, Stoss!',
       }[st],
       art: 'gefahr',
     };
-  if (offenesLeck(G) && ohneBots(G)) return { text: 'Ein Leck! Tippe es unten an', art: 'dran' };
+  if (offenesLeck(G) && ohneBots(G)) return { text: 'Eine Wunde! Tippe sie unten an', art: 'dran' };
   if (muedeStufe(f) >= 2) return { text: 'Du bist müde. Tausch!', art: 'dran' };
   const e = G.extra[st];
   if (e)
@@ -283,7 +302,7 @@ function hinweis(G, f) {
       text: {
         reiten: 'Extra: Reite die Strömung',
         logbuch: 'Extra: Leuchte die Qualle an',
-        rohre: 'Extra: Drück die Ventile zu',
+        rohre: 'Extra: Tippe, wo es zischt',
         perle: 'Extra: Perle in Reichweite',
       }[e.typ],
       art: 'extra',
@@ -312,6 +331,7 @@ export function ansicht(G, id) {
     anfrage: f.anfrage ? { hut: f.anfrage.hut, name: f.anfrage.name } : null,
     gefahr: G.gefahr,
     lehre: G.lehre,
+    einfach: !!G.auftrag?.schritt,
     gelernt: Object.keys(f.gelernt),
     i: null,
     job: null,

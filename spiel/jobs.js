@@ -9,7 +9,7 @@ export function leckAuf(G) {
   const frei = [0, 1, 2].filter((i) => !G.lecks[i]);
   if (3 - frei.length >= hoechstens) return false;
   const i = frei[Math.floor(zufall(G) * frei.length)];
-  G.lecks[i] = { dicht: 0, zuege: 0, seit: G.zeit };
+  G.lecks[i] = { dicht: 0, seit: G.zeit };
   melde(G, 'leck', { i });
   return true;
 }
@@ -57,15 +57,20 @@ export function schrittJobs(G, karte, dt) {
       j.fertig = true;
       continue;
     }
+    j.wem ??= j.typ === 'kueche' ? (muedeste(G)?.f.name ?? null) : null;
     if (j.typ === 'kueche' && !j.rezept) Object.assign(j, { rezept: rezept(G), n: 0 });
     if (j.typ === 'funk' && !j.ziel) Object.assign(j, { ziel: rezept(G).map((v) => v + 1), n: 0, zeiger: 0, da: 0 });
-    if (j.typ === 'laden' && j.n === undefined) j.n = 0;
     if (j.typ === 'leck') {
       const i = Number(f.platz.at(-1));
       const l = G.lecks[i];
-      if (l && j.drueckt && l.dicht < 1) {
-        l.dicht = Math.min(1, l.dicht + dt / W.leck.halten);
+      if (l && !j.drueckt) l.dicht = Math.max(0, l.dicht - dt / W.leck.zurueck);
+      else if (l) {
+        l.dicht += (dt / W.leck.halten) * (f.leicht?.leck ? W.leicht.tempo : 1);
         if (l.dicht >= 1) {
+          G.lecks[i] = null;
+          j.fertig = true;
+          j.drueckt = false;
+          G.statistik.jobs++;
           klang(f, 'gut');
           melde(G, 'leckdicht', { i });
         }
@@ -85,31 +90,13 @@ export function jobGriff(G, karte, f, m) {
     klang(f, 'gut');
   };
   if (j.typ === 'leck') {
-    const i = Number(f.platz.at(-1));
-    const l = G.lecks[i];
-    if (!l) return;
     if (m.s === 'druck') j.drueckt = !!m.an;
-    if (m.s === 'zug' && l.dicht >= 1) {
-      l.zuege++;
-      G.wasser = Math.max(0, G.wasser - 0.09);
-      klang(f, 'kurbel');
-      if (l.zuege >= W.leck.pumpen) {
-        G.lecks[i] = null;
-        fertig();
-      }
-    }
   } else if (j.typ === 'laden') {
-    if (m.s === 'ein' && j.n === 0) {
-      j.n = 1;
-      klang(f, 'tipp');
-    } else if (m.s === 'riegel' && j.n === 1) {
-      j.n = 0;
-      G.stoss.munition = Math.min(W.stoss.munition, G.stoss.munition + 1);
-      G.statistik.jobs++;
-      klang(f, 'gut');
-      melde(G, 'geladen');
-      if (G.stoss.munition >= W.stoss.munition) j.fertig = true;
-    }
+    if (m.s !== 'ein') return;
+    G.stoss.munition = Math.min(W.stoss.munition, G.stoss.munition + 1);
+    melde(G, 'geladen');
+    if (G.stoss.munition >= W.stoss.munition) fertig();
+    else klang(f, 'gut');
   } else if (j.typ === 'kueche') {
     if (m.s !== 'zutat' || !j.rezept) return;
     if (m.i === j.rezept[j.n]) {
@@ -123,10 +110,7 @@ export function jobGriff(G, karte, f, m) {
         melde(G, 'suppe', { hut: z?.f.hut });
         fertig();
       }
-    } else {
-      j.n = 0;
-      klang(f, 'schlecht');
-    }
+    } else klang(f, 'schlecht');
   } else if (j.typ === 'fenster') {
     if (m.s !== 'wisch') return;
     G.algen = Math.max(0, G.algen - klemme(Number(m.n) || 0, 0, 0.12));
@@ -153,10 +137,10 @@ function funkspruch(G) {
   if (z && entfernung(G, z.x, z.y) < 5000) {
     const w = Math.atan2(z.y - G.boot.y, z.x - G.boot.x);
     G.ruf = { typ: 'fund', w, t: G.zeit, von: null };
-    G.meldung = { text: `Funk: Fund ${richtungswort(w).toLowerCase()}`, bis: G.zeit + 5, art: 'gut' };
+    G.meldung = { text: `Gehört: Fund ${richtungswort(w).toLowerCase()}`, bis: G.zeit + 5, art: 'gut' };
   } else {
     G.huelle = Math.min(1, G.huelle + 0.05);
-    G.meldung = { text: 'Funk: Weg vor uns ist gut', bis: G.zeit + 4, art: 'gut' };
+    G.meldung = { text: 'Gehört: Der Weg ist ruhig', bis: G.zeit + 4, art: 'gut' };
   }
   melde(G, 'funk');
 }
@@ -180,7 +164,7 @@ function schrittExtras(G, karte, dt) {
     let ok = false;
     if (e.typ === 'reiten') {
       const b = G.boot;
-      const passt = Math.hypot(b.ruder, b.tiefe) > 0.3 && Math.abs(winkelDiff(Math.atan2(b.tiefe, b.ruder), e.w)) < 0.5;
+      const passt = b.fahrt > 0.3 && Math.abs(winkelDiff(b.kurs, e.w)) < 0.5;
       e.n = klemme(e.n + (passt ? dt / 3 : -dt / 4), 0, 1);
       ok = e.n >= 1;
       if (ok) G.strom.druck = Math.min(1, G.strom.druck + 0.35);
@@ -224,7 +208,7 @@ function neuesExtra(G, karte, st) {
     }
     return best;
   };
-  if (st === 'steuer') return { typ: 'reiten', t: 0, n: 0, w: Math.atan2(b.tiefe, b.ruder || 1) + zwischen(G, -0.7, 0.7) };
+  if (st === 'steuer') return { typ: 'reiten', t: 0, n: 0, w: b.kurs + zwischen(G, -0.7, 0.7) };
   if (st === 'maschine') return { typ: 'rohre', t: 0, offen: [true, true, true] };
   if (st === 'licht') {
     let w = G.wesen.find((q) => q.typ === 'qualle' && !q.bekannt && entfernung(G, q.x, q.y) < 1100);

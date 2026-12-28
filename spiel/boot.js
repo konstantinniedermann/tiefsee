@@ -1,5 +1,5 @@
 // Fahrt, Strom, Licht, Ping, Greifarm und Schallstoss.
-import { besetzt, erlaubt, wirkung } from './crew.js';
+import { arbeitende, besetzt, erlaubt, wirkung } from './crew.js';
 import { klemme, melde, rund, winkelDiff } from './hilfen.js';
 import { W } from './werte.js';
 
@@ -53,7 +53,7 @@ export function schrittBoot(G, karte, dt) {
     s.druck - (W.strom.verlust + W.strom.verlustJeKabel * last) * (batterie ? 0.5 : 1) * dt,
   );
   s.hitze = Math.max(0, s.hitze - W.strom.kuehlen * dt);
-  s.kurbelt = Math.max(0, s.kurbelt - dt);
+  s.pumpt = Math.max(0, s.pumpt - dt);
   // Fahrt
   const da = besetzt(G, 'steuer');
   const schub = G.schub ?? 1;
@@ -62,13 +62,9 @@ export function schrittBoot(G, karte, dt) {
     wirkung(G, 'steuer') *
     (1 - W.boot.wasserBremse * G.wasser) *
     schub;
-  let zx = b.ruder;
-  let zy = b.tiefe;
-  const l = Math.hypot(zx, zy);
-  if (l > 1) {
-    zx /= l;
-    zy /= l;
-  }
+  const zx = Math.cos(b.kurs) * b.fahrt;
+  const zy = Math.sin(b.kurs) * b.fahrt;
+  const l = b.fahrt;
   let v = b.vmax * (da ? 1 : W.boot.unbesetzt);
   // Unbesetzt hält das Boot vor Wänden an.
   if (!da && l > 0.05 && karte.frei(b.x + (zx / l) * 430, b.y + (zy / l) * 430) < 60) v = 0;
@@ -100,7 +96,7 @@ export function schrittBoot(G, karte, dt) {
   }
   // Lärm
   const fahrt = Math.hypot(b.vx, b.vy) / 125;
-  const laut = (hat(G, 'still') ? 0.12 : 1) * (fahrt * 0.75 + (s.kurbelt > 0 ? 0.12 : 0)) * (G.rohreBis > G.zeit ? 0.6 : 1);
+  const laut = (hat(G, 'still') ? 0.12 : 1) * (fahrt * 0.75 + (s.pumpt > 0 ? 0.12 : 0)) * (G.rohreBis > G.zeit ? 0.6 : 1);
   G.laermStoss = Math.max(0, G.laermStoss - dt * 0.5);
   G.laerm += (klemme(laut + G.laermStoss, 0, 1) - G.laerm) * Math.min(1, dt * 2);
   // Trüb wird es erst, wenn man auch putzen kann
@@ -111,13 +107,15 @@ export function schrittBoot(G, karte, dt) {
   li.w = Math.atan2(Math.sin(li.w + li.v * dt), Math.cos(li.w + li.v * dt));
 }
 
-export function kurble(G, umdrehungen) {
+/** Ein Druck aufs Herz. Im Takt gibt er viel Kraft, daneben wenig, zu hastig heizt er nur auf. */
+export function druecke(G, gut) {
   const s = G.strom;
   if (s.heissBis > G.zeit) return false;
-  const u = klemme(umdrehungen, 0, 0.6);
-  s.druck = Math.min(1, s.druck + u * W.strom.jeUmdrehung * wirkung(G, 'maschine'));
-  s.hitze += u * W.strom.hitzeJeUmdrehung;
-  s.kurbelt = 0.6;
+  const hastig = G.zeit - (s.schlag ?? -9) < W.herz.hektik;
+  s.schlag = G.zeit;
+  s.druck = Math.min(1, s.druck + (gut && !hastig ? W.herz.gut : W.herz.matt) * wirkung(G, 'maschine'));
+  s.hitze += hastig ? W.herz.rasen : W.herz.warm;
+  s.pumpt = 0.6;
   if (s.hitze >= 1) {
     s.hitze = 0.7;
     s.heissBis = G.zeit + W.strom.heiss;
@@ -162,7 +160,7 @@ export function ping(G, karte) {
 }
 
 export const freierArm = (G) => G.arme.find((a, i) => a.phase === 'ruhe' && (i === 0 || hat(G, 'arm')));
-export function greife(G) {
+export function greife(G, f = null) {
   const a = freierArm(G);
   if (!a || G.zielen.pause > G.zeit) return false;
   const d = Math.min(G.zielen.d, W.arm.reichweite);
@@ -172,6 +170,7 @@ export function greife(G) {
     x: G.boot.x + Math.cos(G.zielen.w) * d,
     y: G.boot.y + Math.sin(G.zielen.w) * d,
     id: null,
+    wer: f?.id ?? null,
   });
   melde(G, 'strecken');
   return true;
@@ -181,11 +180,14 @@ function schrittArm(G, a, dt) {
   a.t += dt * wirkung(G, 'arm') * (0.8 + 0.2 * Math.min(2, leistung(G, 'arm')));
   const f = a.id && G.funde.find((q) => q.id === a.id);
   if (a.phase === 'strecken' && a.t >= W.arm.strecken) {
+    const wer = G.figuren[a.wer];
+    const nah = W.arm.treffer * (wer?.leicht?.greif ? W.leicht.treffer : 1);
     const z = G.funde
-      .filter((q) => !q.fest && Math.hypot(q.x - a.x, q.y - a.y) < W.arm.treffer && !G.arme.some((o) => o.id === q.id))
+      .filter((q) => !q.fest && Math.hypot(q.x - a.x, q.y - a.y) < nah && !G.arme.some((o) => o.id === q.id))
       .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
     if (!z) {
       a.phase = 'ruhe';
+      if (wer) wer.daneben = (wer.daneben ?? 0) + 1;
       G.zielen.pause = G.zeit + W.arm.pause;
       melde(G, 'daneben');
       return;
@@ -235,10 +237,12 @@ export function schrittArme(G, dt) {
   }
   if (s.ladend && s.munition > 0) {
     if (!s.laden) melde(G, 'laden');
-    s.laden += (dt / W.stoss.laden) * wirkung(G, 'arm') * (0.6 + 0.4 * Math.min(1.2, leistung(G, 'arm')));
-    if (s.laden >= 1) {
+    const leicht = arbeitende(G, 'arm').some((f) => f.leicht?.stoss) ? W.leicht.tempo : 1;
+    const luft = wirkung(G, 'arm') * (0.6 + 0.4 * Math.min(1.2, leistung(G, 'arm')));
+    s.laden = Math.min(1, s.laden + (dt / W.stoss.laden) * leicht * luft);
+  } else {
+    if (s.los && s.laden >= 0.95 && s.munition > 0) {
       s.laden = 0;
-      s.ladend = false;
       s.munition--;
       s.zuletzt = G.zeit;
       G.laermStoss = Math.max(G.laermStoss, 0.5);
@@ -267,5 +271,7 @@ export function schrittArme(G, dt) {
         }
       }
     }
-  } else s.laden = Math.max(0, s.laden - dt * 1.2);
+    s.los = false;
+    s.laden = Math.max(0, s.laden - dt * 1.2);
+  }
 }

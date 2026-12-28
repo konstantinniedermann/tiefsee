@@ -71,8 +71,10 @@ export class Bot {
     const a = tv.auftrag;
     if (!a.st || a.danach || t - a.seit < W.einstieg.botWartet) return this.aus;
     if (a.frei) this.waehlePlatz(v, tv, t);
-    // Am geteilten Arm greift der eine, sobald der andere richtig zielt
-    const geteilt = a.was === 'greifen' && v.i?.st === 'arm' && v.i.darfZiel !== v.i.darfGreif;
+    // An geteilten Plätzen tut jeder seine Hälfte
+    const geteilt =
+      v.i?.st === a.st &&
+      ((a.st === 'arm' && v.i.darfZiel !== v.i.darfGreif) || (a.st === 'steuer' && v.i.darfKurs !== v.i.darfFahrt));
     if (!a.frei && v.i && (a.wer === this.id || geteilt || (v.i.st === a.st && a.hilf))) this[v.i.st](v.i, v, tv, t);
     return this.aus;
   }
@@ -186,9 +188,11 @@ export class Bot {
       x /= l;
       y /= l;
     }
-    if (i.darfRuder && Math.abs(x - i.ruder) > 0.06) this.aus.push({ a: 'ruder', x });
-    if (i.darfTiefe && Math.abs(y - i.tiefe) > 0.06) this.aus.push({ a: 'tiefe', y });
-    if (i.darfRuder && tv.auftrag?.was !== 'stille' && t - (this.zielGesagt ?? -99) > 22) {
+    const fahrt = Math.min(1, Math.hypot(x, y));
+    const kurs = Math.atan2(y, x);
+    if (i.darfKurs && fahrt > 0.05 && Math.abs(winkelDiff(kurs, i.kurs)) > 0.06) this.aus.push({ a: 'kurs', w: kurs });
+    if (i.darfFahrt && Math.abs(fahrt - i.fahrt) > 0.06) this.aus.push({ a: 'fahrt', v: fahrt });
+    if (i.darfKurs && tv.auftrag?.was !== 'stille' && t - (this.zielGesagt ?? -99) > 22) {
       this.zielGesagt = t;
       this.sage('ziel', t, i.ziel);
     }
@@ -269,11 +273,14 @@ export class Bot {
   }
 
   maschine(i, v, tv, t) {
-    this.kurbelt = i.druck < 0.72 || (this.kurbelt && i.druck < 0.97);
-    if (tv.auftrag?.was === 'finale-maschine' || tv.auftrag?.was === 'strom') this.kurbelt = this.lange('strom', true, 1.5, t);
+    this.pumpt = i.druck < 0.72 || (this.pumpt && i.druck < 0.97);
+    if (tv.auftrag?.was === 'finale-maschine' || tv.auftrag?.was === 'strom') this.pumpt = this.lange('strom', true, 1.5, t);
     if (tv.auftrag?.was === 'stille' && this.lange('leise', true, 2, t)) return;
     if (tv.auftrag?.was !== 'stille') delete this.seit.leise;
-    if (i.darfKurbel && this.kurbelt && !i.heiss && i.hitze < 0.8) this.aus.push({ a: 'kurbel', n: 0.3 + this.zufall() * 0.1 });
+    if (i.darfHerz && this.pumpt && !i.heiss && t - (this.schlag ?? -9) >= W.herz.takt) {
+      this.schlag = t;
+      this.aus.push({ a: 'herz', gut: this.zufall() < 0.85 });
+    }
     if (i.extra?.typ === 'rohre' && this.zufall() < 0.3) {
       const n = i.extra.offen.indexOf(true);
       if (n >= 0) this.aus.push({ a: 'extra', i: n });
@@ -325,6 +332,8 @@ export class Bot {
   stoss(i, w, t, dauer) {
     if (i.darfZiel && Math.abs(winkelDiff(i.w, w)) > 0.05)
       this.aus.push({ a: 'ziel', w: w + (this.zufall() - 0.5) * 0.12, d: 600 });
+    // Voll Luft: loslassen
+    if (i.darfGreif && i.laden >= 1) return void this.aus.push({ a: 'stoss', an: false });
     if (i.darfGreif && i.munition > 0 && this.lange('stoss', Math.abs(winkelDiff(i.w, w)) < 0.4, dauer, t)) {
       if (!i.laden) this.sage('stoss', t);
       this.aus.push({ a: 'stoss', an: true });
@@ -335,9 +344,8 @@ export class Bot {
     if (j.fertig) return;
     const r = this.zufall();
     if (j.typ === 'leck') {
-      if (j.dicht < 1) this.aus.push({ a: 'job', s: 'druck', an: true });
-      else if (r < 0.7) this.aus.push({ a: 'job', s: 'zug' });
-    } else if (j.typ === 'laden' && r < 0.35) this.aus.push({ a: 'job', s: j.n ? 'riegel' : 'ein' });
+      this.aus.push({ a: 'job', s: 'druck', an: true });
+    } else if (j.typ === 'laden' && r < 0.35) this.aus.push({ a: 'job', s: 'ein' });
     else if (j.typ === 'kueche' && r < 0.3 && j.rezept.length)
       this.aus.push({ a: 'job', s: 'zutat', i: this.zufall() < 0.1 ? 0 : j.rezept[j.n] });
     else if (j.typ === 'fenster') this.aus.push({ a: 'job', s: 'wisch', n: 0.035 });

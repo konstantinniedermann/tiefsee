@@ -4,23 +4,23 @@ import { anwesend, darf, inhaber, stationVon } from './crew.js';
 import { klang, melde } from './hilfen.js';
 import { W } from './werte.js';
 
-export const STATIONSNAME = { steuer: 'ans Steuer', licht: 'ans Licht', maschine: 'an die Maschine', arm: 'an den Arm' };
+export const STATIONSNAME = { steuer: 'ans Steuer', licht: 'ans Licht', maschine: 'ans Herz', arm: 'an den Arm' };
 /** bot: was der Fernseher sagt, wenn ein Computer-Mitspieler dran ist. mensch: Aufforderung mit Namen. */
 export const SCHRITTE = [
   {
     was: 'strom',
     st: 'maschine',
-    griff: 'kurbel',
-    bot: 'kurbelt am Herz',
-    mensch: 'Kurble am Herz!',
-    wozu: 'Das gibt der Krake Strom',
+    griffe: ['herz'],
+    bot: 'pumpt das Herz',
+    mensch: 'Pump das Herz im Takt!',
+    wozu: 'Das gibt der Krake Kraft',
     fertig: 'Das Herz schlägt!',
-    dann: 'Mit Strom schwimmt und leuchtet sie',
+    dann: 'Mit Kraft schwimmt und leuchtet sie',
   },
   {
     was: 'ping',
     st: 'licht',
-    griff: 'ping',
+    griffe: ['ping'],
     bot: 'ruft ins Dunkel',
     mensch: 'Ruf ins Dunkel!',
     wozu: 'Das Echo zeigt, wo Wände sind',
@@ -30,7 +30,7 @@ export const SCHRITTE = [
   {
     was: 'steuer',
     st: 'steuer',
-    griff: 'ruder',
+    griffe: ['kurs', 'fahrt'],
     bot: 'steuert hinaus',
     mensch: 'Fahr los!',
     wozu: 'Der Pfeil oben rechts zeigt zum Leuchtfeuer',
@@ -41,7 +41,7 @@ export const SCHRITTE = [
   {
     was: 'greifen',
     st: 'arm',
-    griff: 'greif',
+    griffe: ['ziel', 'greif'],
     bot: 'greift nach dem Fund',
     mensch: 'Greif das Türkise!',
     wozu: 'Türkises ist Material für die Krake',
@@ -51,9 +51,9 @@ export const SCHRITTE = [
   },
 ];
 
-/** Wer den Handgriff gerade tun darf. Menschen gehen vor. Am geteilten Arm zählen Zielen und Greifen. */
-const macher = (G, griff) => {
-  const p = anwesend(G).filter((f) => darf(G, f, griff) || (griff === 'greif' && darf(G, f, 'ziel')));
+/** Wer den Handgriff gerade tun darf. Menschen gehen vor. Bei geteilten Plätzen zählen beide Hälften. */
+const macher = (G, griffe) => {
+  const p = anwesend(G).filter((f) => griffe.some((q) => darf(G, f, q)));
   return p.find((f) => !f.bot) ?? p[0];
 };
 export const freierPunkt = (G, karte, d) => {
@@ -79,7 +79,7 @@ function beginne(G, L, karte) {
   L.y = G.boot.y;
   if (s.was === 'strom') G.strom.druck = Math.min(G.strom.druck, 0.35);
   // Das Rad steht vom Probieren noch schräg. Losfahren soll, wer jetzt dreht.
-  if (s.was === 'steuer') G.boot.ruder = G.boot.tiefe = 0;
+  if (s.was === 'steuer') Object.assign(G.boot, { kurs: -Math.PI / 2, fahrt: 0 });
   if (s.was === 'greifen') {
     L.id = `a${++G.laufNr}`;
     G.funde.push({ id: L.id, art: 'material', hell: true, ...freierPunkt(G, karte, W.einstieg.fund) });
@@ -92,7 +92,7 @@ function geschafft(G, L, was) {
   return G.genommen.includes(L.id);
 }
 function auftrag(G, s, L) {
-  const wer = macher(G, s.griff);
+  const wer = macher(G, s.griffe);
   const da = wer ?? inhaber(G, `${s.st}1`) ?? inhaber(G, `${s.st}2`);
   const alt = G.zeit - L.seit;
   let text = `Wer geht ${STATIONSNAME[s.st]}?`;
@@ -149,7 +149,7 @@ export const EINSTIEG = {
       return false;
     }
     const s = SCHRITTE[L.nr];
-    // Der Strom soll beim Lernen der anderen Stationen nicht ausgehen
+    // Die Kraft soll beim Lernen der anderen Stationen nicht ausgehen
     if (L.nr > 0) G.strom.druck = Math.max(G.strom.druck, 0.6);
     if (s.was === 'greifen') {
       G.schub = 0.25;

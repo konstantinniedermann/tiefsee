@@ -1,6 +1,6 @@
 // Spielstand, fester Schritt und alle Handlungen. Kennt weder Bild noch Netz noch Uhr.
 import { AUSBAU_IDS, AUSBAUTEN, crewCode } from './ausbau.js';
-import { greife, hat, kurble, ping, schrittArme, schrittBoot, stecke } from './boot.js';
+import { druecke, greife, hat, ping, schrittArme, schrittBoot, stecke } from './boot.js';
 import {
   anwesend,
   besetzt,
@@ -32,7 +32,7 @@ export function karteVon(nr) {
   return karten.get(nr);
 }
 /** Erhöhen, sobald alte Speicherstände nicht mehr passen, etwa nach neuen Lagen in einem Level */
-export const STANDVERSION = 2;
+export const STANDVERSION = 3;
 const leereStatistik = () => ({
   schaden: 0,
   funde: 0,
@@ -98,8 +98,8 @@ export function setzeLevel(G, nr) {
     gefahrZeit: 0,
     levelZeit: 0,
     schutz: 0,
-    boot: { x, y, vx: 0, vy: 0, ruder: 0, tiefe: 0, vmax: 0, sx: 0, sy: 0, stossZeit: -99 },
-    strom: { druck: 0.7, hitze: 0, heissBis: 0, kurbelt: 0, kabel: { antrieb: 2, licht: 1, arm: 1 } },
+    boot: { x, y, vx: 0, vy: 0, kurs: 0, fahrt: 0, vmax: 0, sx: 0, sy: 0, stossZeit: -99 },
+    strom: { druck: 0.7, hitze: 0, heissBis: 0, pumpt: 0, kabel: { antrieb: 2, licht: 1, arm: 1 } },
     licht: { ziel: 0, w: 0, v: 0 },
     ping: null,
     zielen: { w: 0.4, d: 480, pause: 0 },
@@ -107,7 +107,7 @@ export function setzeLevel(G, nr) {
       { phase: 'ruhe', t: 0, id: null, x: 0, y: 0 },
       { phase: 'ruhe', t: 0, id: null, x: 0, y: 0 },
     ],
-    stoss: { munition: 3, nach: 0, laden: 0, ladend: false, zuletzt: -99 },
+    stoss: { munition: 3, nach: 0, laden: 0, ladend: false, los: false, zuletzt: -99 },
     lecks: [null, null, null],
     jobs: {},
     pause: { kueche: 0, funk: G.zeit + 40 },
@@ -407,13 +407,13 @@ const RUFE = {
   frei: 'ist frei',
   dahin: 'Dorthin!',
   ziel: 'Dort müssen wir hin',
-  strom: 'Strom!',
-  stromarm: 'Strom für den Arm!',
+  strom: 'Mehr Kraft!',
+  stromarm: 'Kraft für den Arm!',
   stromlicht: 'Mehr Licht!',
   wach: 'Es ist wach!',
   schlaf: 'Leise, es schläft!',
   fund: 'Da liegt etwas!',
-  leck: 'Ich dichte ab!',
+  leck: 'Ich halte die Wunde zu!',
   muede: 'Wer löst mich ab?',
   stoss: 'Schallstoss!',
   danke: 'Mach ich!',
@@ -504,16 +504,21 @@ export function handle(G, id, m) {
     if (w !== null && (m.s === 'frei' || m.s === 'dahin' || m.s === 'fund')) G.ruf = { typ: m.s, w, t: G.zeit, von: id };
     return;
   }
+  // Das Handy hat mehrere Fehlversuche gezählt
+  if (m.a === 'leicht') {
+    if (['stoss', 'greif', 'leck'].includes(m.k)) f.leicht = { ...f.leicht, [m.k]: true };
+    return;
+  }
   if (m.a === 'job') return jobGriff(G, karteVon(G.level), f, m);
   if (!sitzt(f) || f.schlaf) return;
   const st = stationVon(f.platz);
   f.probiert ??= G.auftrag?.was === 'probieren' ? G.zeit : null;
   switch (m.a) {
-    case 'ruder':
-      if (darf(G, f, 'ruder')) G.boot.ruder = zahl(m.x, -1, 1) ?? G.boot.ruder;
+    case 'kurs':
+      if (darf(G, f, 'kurs')) G.boot.kurs = zahl(m.w, -10, 10) ?? G.boot.kurs;
       break;
-    case 'tiefe':
-      if (darf(G, f, 'tiefe')) G.boot.tiefe = zahl(m.y, -1, 1) ?? G.boot.tiefe;
+    case 'fahrt':
+      if (darf(G, f, 'fahrt')) G.boot.fahrt = zahl(m.v, 0, 1) ?? G.boot.fahrt;
       break;
     case 'licht':
       if (darf(G, f, 'kegel')) G.licht.ziel = zahl(m.w, -10, 10) ?? G.licht.ziel;
@@ -521,8 +526,8 @@ export function handle(G, id, m) {
     case 'ping':
       if (darf(G, f, 'ping')) klang(f, ping(G, karteVon(G.level)) ? 'gut' : 'schlecht');
       break;
-    case 'kurbel':
-      if (darf(G, f, 'kurbel') && !kurble(G, zahl(m.n, 0, 0.6) ?? 0)) klang(f, 'schlecht');
+    case 'herz':
+      if (darf(G, f, 'herz') && !druecke(G, m.gut === true)) klang(f, 'schlecht');
       break;
     case 'kabel':
       if (darf(G, f, 'kabel') && typeof m.z === 'string') klang(f, stecke(G, m.z) ? 'gut' : 'schlecht');
@@ -534,10 +539,12 @@ export function handle(G, id, m) {
       }
       break;
     case 'greif':
-      if (darf(G, f, 'greif')) klang(f, greife(G) ? 'tipp' : 'schlecht');
+      if (darf(G, f, 'greif')) klang(f, greife(G, f) ? 'tipp' : 'schlecht');
       break;
     case 'stoss':
-      if (darf(G, f, 'greif')) G.stoss.ladend = m.an === true && G.stoss.munition > 0;
+      if (!darf(G, f, 'greif')) break;
+      if (m.an !== true && G.stoss.ladend) G.stoss.los = true;
+      G.stoss.ladend = m.an === true && G.stoss.munition > 0;
       break;
     case 'extra': {
       const e = G.extra[st];

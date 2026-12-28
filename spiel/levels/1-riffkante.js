@@ -57,7 +57,7 @@ export default {
     { typ: 'einstieg', bei: 'hafen0', text: 'Wir holen die verlorene Boje', wozu: 'Dafür braucht die Krake euch alle' },
     { typ: 'lehre', was: 'tausch', bei: 'e', vor: 300 },
     { typ: 'lehre', was: 'stoss', bei: 'g' },
-    { typ: 'leck', bei: 'h', vor: 200, text: 'Es knackt … ein Leck!' },
+    { typ: 'leck', bei: 'h', vor: 200, text: 'Es knackt … eine Wunde!' },
     { typ: 'rammer', bei: 'j', anzahl: 1 },
     {
       typ: 'bergen',

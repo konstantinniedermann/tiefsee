@@ -6,8 +6,8 @@ export const STATIONEN = ['maschine', 'steuer', 'licht', 'arm']; // Reihenfolge,
 export const JOBS = ['leck0', 'leck1', 'leck2', 'laden', 'kueche', 'fenster', 'funk'];
 /** Welche Handgriffe Platz 1 und Platz 2 behalten, wenn beide besetzt sind */
 export const GRIFFE = {
-  maschine: [['kurbel'], ['kabel']],
-  steuer: [['ruder'], ['tiefe']],
+  maschine: [['herz'], ['kabel']],
+  steuer: [['kurs'], ['fahrt']],
   licht: [['kegel'], ['ping']],
   arm: [['ziel'], ['greif']],
 };
@@ -92,6 +92,7 @@ export function neueFigur(G, id, name, hut, bot) {
     job: null,
     klang: null,
     gelernt: {},
+    leicht: {},
     stimme: null,
     bereit: false,
     zuege: 0,
@@ -116,6 +117,7 @@ export function geh(G, f, platz) {
   if (stationVon(platz)) G.platzwechsel++;
   f.schlaf = false;
   f.weckTipps = 0;
+  f.leicht = {};
   f.anfrage = null;
   f.platz = platz;
   f.job = platz && JOBS.includes(platz) ? { typ: platz.replace(/\d$/, ''), n: 0 } : null;

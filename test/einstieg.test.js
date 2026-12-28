@@ -122,9 +122,9 @@ test('am Steuer fährt erst los, wer selbst dreht, und ohne Zutun wird kein Erfo
   laufe(
     G,
     () => G.auftrag?.was === 'steuer',
-    () => G.auftrag?.was === 'probieren' && handle(G, 'p0', { a: 'ruder', x: 1 }),
+    () => G.auftrag?.was === 'probieren' && handle(G, 'p0', { a: 'fahrt', v: 1 }),
   );
-  assert.equal(G.boot.ruder, 0);
+  assert.equal(G.boot.fahrt, 0);
   laufe(G, () => G.auftrag?.danach);
   assert.ok(G.zeit - G.auftrag.seit > 40, 'wartet auf den Menschen');
   assert.doesNotMatch(G.auftrag.text, /Wir fahren/);

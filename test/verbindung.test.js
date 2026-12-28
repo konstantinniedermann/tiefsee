@@ -52,11 +52,11 @@ test('zehn Handys, eine Minute, eines kehrt zurück', { timeout: 90000 }, async 
       const m = !i
         ? null
         : i.st === 'steuer'
-          ? { a: 'ruder', x: Math.sin(t) }
+          ? { a: 'kurs', w: Math.sin(t) }
           : i.st === 'licht'
             ? { a: 'licht', w: Math.sin(t) * 3 }
             : i.st === 'maschine'
-              ? { a: 'kurbel', n: 0.05 }
+              ? { a: 'herz', gut: true }
               : { a: 'ziel', w: Math.sin(t), d: 500 };
       if (m) h.ws.send(JSON.stringify(m));
     }
