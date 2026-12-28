@@ -107,7 +107,7 @@ export function setzeLevel(G, nr) {
       { phase: 'ruhe', t: 0, id: null, x: 0, y: 0 },
       { phase: 'ruhe', t: 0, id: null, x: 0, y: 0 },
     ],
-    stoss: { munition: 3, nach: 0, laden: 0, ladend: false, los: false, zuletzt: -99 },
+    stoss: { munition: 3, nach: 0, laden: 0, ladend: false, los: false, wer: null, zuletzt: -99 },
     lecks: [null, null, null],
     jobs: {},
     pause: { kueche: 0, funk: G.zeit + 40 },
@@ -282,6 +282,7 @@ function schrittLevel(G, dt) {
     G.notWeg = true;
     G.statistik.aufstiege++;
     G.aufstieg = { t: W.aufstieg.dauer, zuege: 0, noetig: Math.max(1, da(G)) * W.aufstieg.zuegeJePerson };
+    Object.assign(G.stoss, { ladend: false, los: false, laden: 0 });
     melde(G, 'aufstieg');
   }
   if (!G.lagen.some((L) => L.z !== 'fertig') && G.s > karte.laenge - 260) ankommen(G);
@@ -543,8 +544,9 @@ export function handle(G, id, m) {
       break;
     case 'stoss':
       if (!darf(G, f, 'greif')) break;
-      if (m.an !== true && G.stoss.ladend) G.stoss.los = true;
+      if (m.an !== true && G.stoss.ladend && G.stoss.wer === f.id && m.ab !== true) G.stoss.los = true;
       G.stoss.ladend = m.an === true && G.stoss.munition > 0;
+      G.stoss.wer = f.id;
       break;
     case 'extra': {
       const e = G.extra[st];

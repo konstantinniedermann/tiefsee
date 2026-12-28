@@ -59,7 +59,7 @@ vorher an [S], mit Ton und Bild. Keine Aufgabe verlangt, beide Bildschirme gleic
 - **Seitenansicht mit freier Fahrt [N]:** Das Boot ist im Querschnitt zu sehen, die Figuren laufen darin. Es fährt träge
   in alle Richtungen, auch zurück. Das Boot ist eine von vorne gezeichnete Krake. Sie wendet nie, der Innenraum bleibt
   aufrecht, Arme, Blick und Laterne zeigen die Richtung (Session 2, siehe `docs/stil.md`).
-- **Steuern:** Das Ruder gibt Schub nach links oder rechts, der Tiefenschieber nach oben oder unten.
+- **Steuern:** Das Rad gibt die Schwimmrichtung vor, der Hebel das Tempo.
 - **Karte:** Höhlen und Gassen mit einem klaren Hauptweg, kurzen Abstechern und höchstens zwei Abzweigungen zugleich.
   Verirren verhindern der Hafenklang aus der Zielrichtung und ein Zielpfeil am Steuer.
 - **Kamera** folgt dem Boot und hält das Innere gross genug, um die Figuren auf 3 m zu erkennen.
@@ -94,7 +94,7 @@ Seit dem zweiten Spieltest heisst die Maschine Herz und der Strom Kraft. Wo unte
 - **Verzögerung verstecken [N]**, solange der Techniktest zeigt, dass man sie so nicht wahrnimmt:
   - **Licht und Steuer** folgen als träge Motoren: Das Handy zeigt den Zielwinkel, der schwere Scheinwerfer schwenkt hörbar
     nach. Handy und Fernseher zeigen dieselbe Bewegung.
-  - **Schallstoss und Greifarm** laufen in Schritten: zielen, festlegen, aufkurbeln, Vorankündigung am Fernseher, Wirkung.
+  - **Schallstoss und Greifarm** laufen in Schritten: zielen, Luft holen, loslassen, am Fernseher, Wirkung.
 - Der Schallstoss vertreibt Wesen, er tötet nie.
 - **Unbesetzte Station:** behält ihre letzte Einstellung. Der Generator liefert dann Grundstrom, das Boot fährt
   langsam geradeaus und stoppt vor Wänden.
@@ -229,7 +229,7 @@ Richtwert. Die Entwicklung darf abweichen, wenn jemand zu wenig zu tun hat [N].
 | Minute | Was anders ist |
 |---|---|
 | 0–1 | Acht Plätze an Stationen, zwei Personen als Zulieferer |
-| 1–3 | Sonar lotst Ruder und Tiefe getrennt: «Links!» «Und runter!» Funk findet den Abstecher |
+| 1–3 | Sonar lotst Rad und Hebel getrennt: «Nach links unten!» «Langsam!» Funk findet den Abstecher |
 | 3–4 | Mehr schlafende Wesen. Putzen hält das Licht klar, die Kombüse versorgt Müde |
 | 4–5 | Zwei Wesen aus zwei Richtungen. Zielen und Auslösen zählen gemeinsam ein, jemand lädt nach |
 | 5–6 | Zwei Lecks, grosse Tauschrunde zwischen Stationen und Zulieferern |

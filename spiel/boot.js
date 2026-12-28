@@ -1,5 +1,5 @@
 // Fahrt, Kraft, Licht, Ping, Greifarm und Schallstoss.
-import { arbeitende, besetzt, erlaubt, wirkung } from './crew.js';
+import { arbeitende, besetzt, darf, erlaubt, wirkung } from './crew.js';
 import { klemme, melde, rund, winkelDiff } from './hilfen.js';
 import { W } from './werte.js';
 
@@ -126,7 +126,7 @@ export function druecke(G, gut) {
 /** Steckt ein Kabel um: nimmt es dort weg, wo am meisten steckt */
 export function stecke(G, z) {
   const k = G.strom.kabel;
-  if (!(z in k) || k[z] >= 3) return false;
+  if (!Object.hasOwn(k, z) || k[z] >= 3) return false;
   const summe = Object.values(k).reduce((a, v) => a + v, 0);
   if (summe >= W.strom.kabel) {
     const von = Object.keys(k)
@@ -235,6 +235,8 @@ export function schrittArme(G, dt) {
       s.munition++;
     }
   }
+  // Wer den Platz verliert oder einschläft, lässt die Luft ohne Stoss ab
+  if (s.ladend && !(G.figuren[s.wer] && darf(G, G.figuren[s.wer], 'greif'))) s.ladend = false;
   if (s.ladend && s.munition > 0) {
     if (!s.laden) melde(G, 'laden');
     const leicht = arbeitende(G, 'arm').some((f) => f.leicht?.stoss) ? W.leicht.tempo : 1;

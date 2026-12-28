@@ -12,13 +12,13 @@ export function ausschlag(k) {
   const s = (performance.now() - (wann.get(k) ?? -9e9)) / 1000;
   return s < 0.45 ? Math.sin(s * 42) * 9 * (1 - s / 0.45) : 0;
 }
-/** Hat nicht geklappt. Ab dem zweiten Mal macht die Hand es vor, ab dem vierten wird es leichter. */
-export function fehl(k, wort) {
+/** Hat nicht geklappt. zeig: welchen Handgriff die Hand vormacht. Ab dem zweiten Mal macht die Hand es vor, ab dem vierten wird es leichter. */
+export function fehl(k, wort, zeig = k) {
   const n = (zahl.get(k) ?? 0) + 1;
   zahl.set(k, n);
   wackle(k);
   spuere(25);
-  if (n >= 2) not = { k, wort };
+  if (n >= 2) not = { k, wort, zeig };
   if (n >= 4 && !leichte.has(k)) {
     leichte.add(k);
     melde(k);

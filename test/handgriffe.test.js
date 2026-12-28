@@ -98,3 +98,61 @@ test('nach mehreren Fehlversuchen geht es leichter, bis man den Platz wechselt',
   geh(G, G.figuren.p0, 'licht1');
   assert.deepEqual(G.figuren.p0.leicht, {});
 });
+test('wer den Arm beim Luftholen verlässt, hinterlässt keinen geladenen Stoss', () => {
+  const G = allein('arm1');
+  tu(G, 'stoss', { an: true });
+  lauf(G, 5);
+  geh(G, G.figuren.p0, 'licht1');
+  lauf(G, 3);
+  assert.deepEqual([G.stoss.ladend, G.stoss.laden, G.statistik.stoesse], [false, 0, 0]);
+  const H = allein('arm1');
+  tu(H, 'stoss', { an: true });
+  lauf(H, 5);
+  tu(H, 'stoss', { an: false, ab: true });
+  lauf(H, 0.2);
+  assert.equal(H.statistik.stoesse, 0, 'vom Gerät unterbrochen');
+});
+test('fremde Namen in Nachrichten verderben die Kraft nicht', () => {
+  const G = allein('maschine1');
+  tu(G, 'kabel', { z: 'constructor' });
+  lauf(G, 1);
+  assert.deepEqual(Object.keys(G.strom.kabel), ['antrieb', 'licht', 'arm']);
+  assert.ok(Number.isFinite(G.boot.x + G.strom.druck));
+});
+test('beim Lauschen steht das gesuchte Zeichen nie schon oben', () => {
+  for (let i = 0; i < 20; i++) {
+    const G = allein('funk');
+    G.figuren.p0.job = { typ: 'funk', n: 0 };
+    lauf(G, 0.1 + i / 30);
+    const z = [0, ...G.figuren.p0.job.ziel];
+    assert.ok(z.slice(1).every((v, k) => v !== z[k] && v >= 0 && v < 8));
+  }
+});
+test('am geteilten Steuer sind im Einstieg beide dran', () => {
+  const G = allein('steuer1');
+  beitreten(G, 'p1', { name: 'Q', hut: 1 });
+  geh(G, G.figuren.p1, 'steuer2');
+  lauf(G, 1.5);
+  G.auftrag = { schritt: true, was: 'steuer', st: 'steuer', wer: 'p0', text: '', seit: G.zeit };
+  const [a, b] = ['p0', 'p1'].map((id) => ansicht(G, id));
+  assert.deepEqual([a.dran, b.dran], ['steuer', 'steuer']);
+  assert.match(a.hinweis.text, /Griff/);
+  assert.match(b.hinweis.text, /Hebel/);
+});
+test('das Handy zählt Fehlversuche je Handgriff, Gelingen löscht sie', async () => {
+  Object.defineProperty(globalThis, 'navigator', { value: { vibrate: () => true }, configurable: true });
+  const H = await import('../handy/hilfe.js');
+  const leichter = [];
+  H.beiLeichter((k) => leichter.push(k));
+  H.fehl('leck', 'Halten!');
+  assert.equal(H.notfall(), null);
+  H.fehl('leck', 'Halten!');
+  assert.equal(H.notfall().wort, 'Halten!');
+  H.gelungen('leck');
+  assert.equal(H.notfall(), null);
+  for (let i = 0; i < 4; i++) H.fehl('greif', 'Zielen', 'ziel');
+  assert.equal(H.notfall().zeig, 'ziel');
+  assert.deepEqual(leichter, ['greif']);
+  H.vergissFehler();
+  assert.ok(!H.leichter('greif') && !H.notfall());
+});

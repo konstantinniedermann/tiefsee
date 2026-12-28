@@ -337,7 +337,7 @@ export const ARTEN = {
       const RUF = {
         licht: { st: 'licht', text: 'Licht: Leuchte ihm ins Auge!' },
         ping: { st: 'licht', text: 'Licht: Antworte mit einem Ruf!' },
-        maschine: { st: 'maschine', text: 'Herz: Pumpt, so fest ihr könnt!' },
+        maschine: { st: 'maschine', text: 'Herz: Pump im Takt!' },
         steuer: { st: 'steuer', text: 'Steuer: Schwimm in den Ring!' },
         arm: { st: 'arm', text: 'Arm: Antworte mit Schallstoss!' },
       };

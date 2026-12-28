@@ -12,6 +12,8 @@ const TAU = Math.PI * 2;
 export const L = {
   rad: 0,
   fahrt: 0,
+  radT: -9,
+  fahrtT: -9,
   licht: 0,
   lw: 0,
   lv: 0,
@@ -152,8 +154,11 @@ function steuer(bl, i, o) {
   const R = Math.min(beide ? 104 : 118, (unten - oben) / 2 - 24);
   const cx = beide ? 140 : i.darfKurs ? 195 : 112;
   const r = i.darfKurs ? R : 78;
-  if (!i.darfKurs) L.rad = i.kurs;
-  if (!i.darfFahrt) L.fahrt = i.fahrt;
+  // Es gilt, was der Fernseher führt. Nur kurz nach der eigenen Bewegung ist das Handy voraus.
+  if (bl.gedrueckt('rad')) L.radT = t;
+  if (bl.gedrueckt('fahrt')) L.fahrtT = t;
+  if (!i.darfKurs || t - L.radT > 0.7) L.rad = i.kurs;
+  if (!i.darfFahrt || t - L.fahrtT > 0.7) L.fahrt = i.fahrt;
   const ab = Math.abs(winkelDiff(L.rad, i.ziel));
   const passt = ab < 0.3;
   an(g, cx + ausschlag('kurs'), cy, 1, 0, () => {
@@ -213,8 +218,8 @@ function steuer(bl, i, o) {
         if (Math.floor(L.rad / 0.3) !== alt) raste(o);
         spaeter('kurs', { a: 'kurs', w: rechne(L.rad) });
       },
-      auf: () => {
-        if (weg < 0.12) return fehl('kurs', 'Drehen!');
+      auf: (_x, _y, q) => {
+        if (weg < 0.12 && q.weit < 10) return fehl('kurs', 'Drehen!');
         // Nahe am Pfeil rastet er ein
         if (Math.abs(winkelDiff(L.rad, i.ziel)) < (leichter('kurs') ? 0.8 : 0.15)) L.rad = i.ziel;
         spaeter('kurs', { a: 'kurs', w: rechne(L.rad) });
@@ -734,7 +739,8 @@ function arm(bl, i, o) {
   }
   if (i.daneben !== L.daneben) {
     L.daneben = i.daneben;
-    fehl('greif', 'Zuerst das Kreuz aufs Ziel ziehen');
+    if (i.darfZiel) fehl('greif', 'Zuerst das Kreuz aufs Ziel ziehen', 'ziel');
+    else fehl('greif', 'Warte, bis das Kreuz auf dem Ziel ist');
   } else if (i.arm === 'holen' || i.arm === 'halten') gelungen('greif');
   const y = unten + 6;
   const wort = i.haelt && !i.frei ? 'Hält …' : i.arm === 'strecken' ? '…' : 'Greifen';
@@ -760,7 +766,7 @@ function arm(bl, i, o) {
     haltering(g, sx + 36, y + 33, 24, i.laden, voll ? F.greif : F.gold);
     kreis(g, sx + 36, y + 33, drauf ? 14 : 17, bereit ? F.creme : F.tiefe[2]);
     symbol(g, 'stoss', sx + 36, y + 33, 0.6, K);
-    text(g, !bereit ? 'Leer' : voll ? 'Loslassen!' : drauf ? 'Luft holen' : 'Halten', sx + 114, y + 32, 23, {
+    text(g, !bereit ? 'Leer' : voll && drauf ? 'Loslassen!' : drauf ? 'Luft holen' : 'Halten', sx + 114, y + 32, 23, {
       farbe: voll ? F.greif : bereit ? F.creme : F.tiefe[0],
       breit: 98,
     });
@@ -782,18 +788,22 @@ function arm(bl, i, o) {
           o.gelernt('stoss', true);
         } else fehl('stoss', 'Halten, bis der Ring voll ist');
       },
+      abbruch: () => sende({ a: 'stoss', an: false, ab: true }),
     });
     L.luft = i.laden;
   }
   for (let k = 0; k < 3; k++)
     fuell(g, `M352 ${unten - 58 + k * 24}m-8 6v-12q0 -8 8 -10q8 2 8 10v12z`, k < i.munition ? F.gold : K);
+  const nah = i.dinge
+    .filter((d) => !['wach', 'schlaf', 'brocken'].includes(d.art) && Math.hypot(d.x, d.y) < W.arm.reichweite)
+    .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
   if (i.kraft < 0.2) text(g, 'Wenig Kraft', 195, oben + 14, 19, { farbe: F.leben });
   return [
     {
       k: 'ziel',
       an: i.darfZiel,
       satz: 'Zieh das Kreuz aufs Ziel',
-      weg: (u) => [cx + 30 + u * 70, cy + 40 - u * 90],
+      weg: (u) => (nah ? [cx + (nah.x * m - 40) + u * 40, cy + (nah.y * m + 40) - u * 40] : [cx + 30 + u * 70, cy + 40 - u * 90]),
       marke: [cx, cy + R - 20],
     },
     {
@@ -884,13 +894,16 @@ export function aufgabe(bl, j, o) {
     });
     fuell(g, new Path2D(`M-16 ${-r - 16}H16L0 ${-r + 10}Z`), F.gold);
   });
+  const fern = () => Math.abs(winkelDiff(-j.ziel[j.n] * FELD, L.dreh));
   let w0 = 0;
   let weg = 0;
+  let vorher = 0;
   bl.flaeche(mx - r - 26, ry - r - 20, 2 * r + 52, 2 * r + 40, {
     id: 'funk',
     ab: (x, y) => {
       w0 = Math.atan2(y - ry, x - mx);
       weg = 0;
+      vorher = fern();
     },
     zieh: (x, y) => {
       const w = Math.atan2(y - ry, x - mx);
@@ -903,9 +916,10 @@ export function aufgabe(bl, j, o) {
     },
     auf: () => {
       if (weg < 0.12) return fehl('funk', 'Drehen!');
-      if (da() === j.ziel[j.n]) gelungen('funk');
-      else fehl('funk', 'Weiter, bis das Zeichen oben steht');
-      sende({ a: 'job', s: 'dreh', i: da() });
+      if (da() === j.ziel[j.n]) {
+        gelungen('funk');
+        sende({ a: 'job', s: 'dreh', i: da() });
+      } else if (fern() >= vorher) fehl('funk', 'Das goldene Zeichen nach oben');
     },
   });
   return [
@@ -945,8 +959,11 @@ function wunde(bl, j, o) {
     },
     auf: () => {
       sende({ a: 'job', s: 'druck', an: false });
-      fehl('leck', 'Halten, bis der Ring voll ist');
+      const jetzt = o.lage().job;
+      if (jetzt?.typ !== 'leck' || jetzt.fertig) gelungen('leck');
+      else fehl('leck', 'Halten, bis der Ring voll ist');
     },
+    abbruch: () => sende({ a: 'job', s: 'druck', an: false }),
   });
   return [{ k: 'leck', an: true, satz: 'Finger drauf und halten', weg: () => [cx, cy], marke: [cx, cy - R + 30], immer: true }];
 }

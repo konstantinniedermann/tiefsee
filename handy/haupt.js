@@ -105,7 +105,15 @@ function empfange(d) {
     zustand = 'voll';
     return;
   }
-  const alt = { platz: v.platz, st: v.i?.st, klang: v.klang?.n, lauft: v.laeuft, job: v.job?.typ };
+  const alt = {
+    platz: v.platz,
+    st: v.i?.st,
+    klang: v.klang?.n,
+    lauft: v.laeuft,
+    job: v.job?.typ,
+    schlaf: !!v.schlaf,
+    aufstieg: !!v.aufstieg,
+  };
   for (const k in d) if (k !== 'alles') v[k] = d[k];
   if (v.neu) {
     // Kennt der Fernseher uns schon vom letzten Mal, geht es ohne Eingabe weiter
@@ -119,7 +127,8 @@ function empfange(d) {
   setzeSchrift(!!v.klar);
   if (v.i && (alt.st !== v.i.st || alt.lauft)) uebernimm(v.i);
   if (v.platz !== alt.platz) vergissFehler();
-  if (v.job?.typ !== alt.job) L.wasch = null;
+  if (v.platz !== alt.platz || !!v.schlaf !== alt.schlaf || !!v.aufstieg !== alt.aufstieg) bl.loslassen();
+  if (v.job?.typ !== alt.job) Object.assign(L, { wasch: null, dreh: 0 });
   if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
   // Zu Beginn der Lektion steht das Rad wieder gerade
   if (d.dran === 'steuer' && v.i) uebernimm(v.i);
@@ -229,7 +238,19 @@ bl.beiTipp = () => {
 };
 
 /* ---------- Zeichnen ---------- */
-const o = { oben: 0, unten: 0, t: 0, dt: 0, sende, ort: [0, 0], pingN: 0, pingT: 0, klang: (k) => ton.spiele(k), gelernt };
+const o = {
+  oben: 0,
+  unten: 0,
+  t: 0,
+  dt: 0,
+  sende,
+  ort: [0, 0],
+  pingN: 0,
+  pingT: 0,
+  klang: (k) => ton.spiele(k),
+  gelernt,
+  lage: () => v,
+};
 function gelernt(k, wahr) {
   if (!wahr || bekannt.includes(k)) return;
   bekannt.push(k);
@@ -330,7 +351,16 @@ function spiel(H, jetzt) {
       v.aufstieg.n,
     );
     if (v.aufstieg.n < 0.3)
-      vormachen([{ k: 'auf', an: true, immer: true, satz: 'Rauf und runter!', weg: (u) => [270, cy + Math.sin(u * 12) * 70] }]);
+      vormachen([
+        {
+          k: 'auf',
+          an: true,
+          immer: true,
+          satz: 'Rauf und runter!',
+          marke: [195, o.oben + 18],
+          weg: (u) => [270, cy + Math.sin(u * 12) * 70],
+        },
+      ]);
     return;
   }
   if (v.schlaf) {
@@ -365,7 +395,7 @@ const IM_EINSTIEG = {
 function vormachen(liste) {
   // Klappt etwas mehrmals nicht, geht das vor
   const not = notfall();
-  const hilf = not && liste.find((q) => q.an && q.k === not.k);
+  const hilf = not && liste.find((q) => q.an && q.k === not.zeig);
   if (!hilf && v.hinweis?.text === 'Schau zum Fernseher') return;
   // Im Einstieg zeigt die Hand nur, wer dran ist. Zögert jemand, zeigt sie es auch, wenn es schon einmal gelang.
   const nur = v.dran === 'probieren' ? [liste.find((q) => q.an)?.k] : IM_EINSTIEG[v.dran];
@@ -382,7 +412,7 @@ function vormachen(liste) {
   const [x, y] = h.weg((o.t / 2.2) % 1);
   bl.hand(x, y, 1);
   // Direkt am Element: was der Finger tun soll. Das Band oben sagt weiter, wozu.
-  if (hilf || v.job || nur) return zettel(hilf ? not.wort : h.satz, h.marke);
+  if (hilf || v.job || nur || v.aufstieg) return zettel(hilf ? not.wort : h.satz, h.marke);
   if (v.hinweis?.art === 'gefahr') return;
   fuell(g, band(16, 78, 358, 42), F.creme);
   text(g, h.satz, 195, 108, 25, { farbe: K, breit: 320 });

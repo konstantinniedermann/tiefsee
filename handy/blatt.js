@@ -49,13 +49,21 @@ export class Blatt {
       if (!q) return;
       this.finger.delete(e.pointerId);
       const drin = q.x >= q.f.x - 12 && q.x <= q.f.x + q.f.b + 12 && q.y >= q.f.y - 12 && q.y <= q.f.y + q.f.h + 12;
+      // Unterbricht das Gerät die Berührung, zählt das weder als Handgriff noch als Fehlversuch
+      if (e.type !== 'pointerup') return q.f.abbruch?.();
       q.f.auf?.(q.x, q.y, q);
-      if (drin && e.type === 'pointerup') q.f.tipp?.();
+      if (drin) q.f.tipp?.();
     };
     leinwand.addEventListener('pointerup', auf);
     leinwand.addEventListener('pointercancel', auf);
     leinwand.addEventListener('contextmenu', (e) => e.preventDefault());
     this.beiTipp = null;
+  }
+  /** Der Platz ist weg: Was die Finger noch halten, gilt nicht mehr */
+  loslassen() {
+    const alle = [...this.finger.values()];
+    this.finger.clear();
+    for (const q of alle) q.f.abbruch?.();
   }
   passe() {
     const W = innerWidth;

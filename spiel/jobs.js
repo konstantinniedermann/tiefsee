@@ -59,7 +59,11 @@ export function schrittJobs(G, karte, dt) {
     }
     j.wem ??= j.typ === 'kueche' ? (muedeste(G)?.f.name ?? null) : null;
     if (j.typ === 'kueche' && !j.rezept) Object.assign(j, { rezept: rezept(G), n: 0 });
-    if (j.typ === 'funk' && !j.ziel) Object.assign(j, { ziel: rezept(G).map((v) => v + 1), n: 0, zeiger: 0, da: 0 });
+    if (j.typ === 'funk' && !j.ziel) {
+      // Nie zweimal dasselbe Zeichen hintereinander, sonst stünde es schon oben
+      let z = 0;
+      Object.assign(j, { ziel: rezept(G).map((v) => (z = (z + 1 + v) % 8)), n: 0, zeiger: 0, da: 0 });
+    }
     if (j.typ === 'leck') {
       const i = Number(f.platz.at(-1));
       const l = G.lecks[i];

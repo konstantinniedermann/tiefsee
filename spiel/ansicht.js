@@ -156,6 +156,9 @@ const ohneBots = (G) => !Object.values(G.figuren).some((f) => f.bot && f.da);
 const offenesLeck = (G) => G.lecks.some((l, i) => l && G.zeit - l.seit > 5 && !inhaber(G, `leck${i}`));
 
 /** Wird genau diese Person gerade gebraucht? Der Schlüssel wechselt mit dem Anlass, dann ruft das Handy. */
+/** An geteilten Plätzen braucht es im Einstieg beide Hälften */
+const istDran = (G, f, a) =>
+  a.wer === f.id || (!!a.wer && ['steuer', 'greifen'].includes(a.was) && !!sitzt(f) && stationVon(f.platz) === a.st);
 function gerufen(G, f) {
   if (G.phase !== 'level' || G.pausiert) return null;
   if (G.aufstieg) return 'aufstieg';
@@ -166,7 +169,7 @@ function gerufen(G, f) {
   if (a?.schritt) {
     if (a.was === 'probieren') return st && !f.probiert ? a.was : null;
     if (a.frei && ohneBots(G)) return `geh-${a.st}`;
-    return a.wer === f.id ? a.was : null;
+    return istDran(G, f, a) ? a.was : null;
   }
   if (a?.wer) return a.wer === f.id ? a.was : null;
   if (G.flucht) return st === 'steuer' || st === 'maschine' ? 'flucht' : null;
@@ -185,8 +188,11 @@ function schrittHinweis(G, f, st) {
       ? { text: 'Gut! Gleich geht es los', art: 'gut' }
       : { text: PROBIER[st][darf(G, f, PROBIER[st][0]) ? 1 : 2], art: 'dran' };
   if (a.frei && ohneBots(G)) return { text: `Geh ${STATIONSNAME[a.st]}!`, art: 'dran' };
-  if (a.wer === f.id)
-    return { text: a.was === 'greifen' && !darf(G, f, 'greif') ? 'Zieh das Kreuz aufs Türkise!' : DU[a.was], art: 'dran' };
+  if (istDran(G, f, a)) {
+    if (a.was === 'greifen' && !darf(G, f, 'greif')) return { text: 'Zieh das Kreuz aufs Türkise!', art: 'dran' };
+    if (a.was === 'steuer' && !darf(G, f, 'kurs')) return { text: 'Zieh den Hebel hoch: Los!', art: 'dran' };
+    return { text: DU[a.was], art: 'dran' };
+  }
   return { text: 'Schau zum Fernseher', art: 'ruhig' };
 }
 
