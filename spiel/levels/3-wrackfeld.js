@@ -1,7 +1,7 @@
 export default {
   nr: 3,
   name: 'Wrackfeld',
-  auftrag: 'Bergt die Fracht aus dem Wrack',
+  auftrag: 'Bergt das Horn aus dem Wrack',
   ort: 'wrack',
   tiefe: 420,
   knoten: {
@@ -67,7 +67,15 @@ export default {
     { typ: 'leck', bei: 'h', n: 2, text: 'Die Hülle ächzt …' },
     { typ: 'stille', bei: 'i', text: 'Still! Es zieht vorbei', fertig: 'Es hat uns nicht gehört' },
     { typ: 'rammer', bei: 'j', anzahl: 2, text: 'Sie jagen zu zweit!' },
-    { typ: 'bergen', bei: 'l', dx: 60, dy: 430, text: 'Arm: Holt die Fracht heraus!', fertig: 'Alles an Bord!' },
+    {
+      typ: 'bergen',
+      wohin: 'Horn',
+      bei: 'l',
+      dx: 60,
+      dy: 430,
+      text: 'Arm: Holt die Kisten mit dem Horn!',
+      fertig: 'Das Horn ist an Bord!',
+    },
     { typ: 'flucht', bei: 'l', bis: 'o', art: 'wrack', text: 'Das Wrack kippt! Weg!', fertig: 'Das war knapp' },
   ],
 };

@@ -1,5 +1,7 @@
 // Spielstand, fester Schritt und alle Handlungen. Kennt weder Bild noch Netz noch Uhr.
+
 import { AUSBAU_IDS, AUSBAUTEN, crewCode } from './ausbau.js';
+import { baue, neuerBau, schrittBau } from './bauen.js';
 import { druecke, greife, hat, ping, schrittArme, schrittBoot, stecke } from './boot.js';
 import {
   anwesend,
@@ -18,6 +20,7 @@ import {
   wechsle,
   wecke,
 } from './crew.js';
+import { neueSzene, schrittBegegnung, schrittSzene } from './geschichte.js';
 import { klang, klemme, melde, zufall, zwischen } from './hilfen.js';
 import { jobGriff, schrittJobs } from './jobs.js';
 import { baueKarte } from './karte.js';
@@ -32,7 +35,7 @@ export function karteVon(nr) {
   return karten.get(nr);
 }
 /** Erhöhen, sobald alte Speicherstände nicht mehr passen, etwa nach neuen Lagen in einem Level */
-export const STANDVERSION = 3;
+export const STANDVERSION = 4;
 const leereStatistik = () => ({
   schaden: 0,
   funde: 0,
@@ -49,7 +52,7 @@ const leereStatistik = () => ({
 });
 
 /** Neues Spiel im Warteraum. reise: Stand aus einem Crew-Code. */
-export function neuesSpiel({ saat = 1, reise = null } = {}) {
+export function neuesSpiel({ saat = 1, reise = null, geschichte = false } = {}) {
   const G = {
     v: STANDVERSION,
     saat: saat | 0,
@@ -75,6 +78,11 @@ export function neuesSpiel({ saat = 1, reise = null } = {}) {
     reiseStatistik: leereStatistik(),
     sicherung: null,
     einfuehrung: !reise,
+    geschichte,
+    szene: null,
+    gesehen: {},
+    begegnung: null,
+    begegnungBis: -99,
   };
   setzeLevel(G, G.level);
   return G;
@@ -135,6 +143,8 @@ export function setzeLevel(G, nr) {
     hilfe: false,
     statistik: leereStatistik(),
     stau: { s: 0, t: 0, bis: 0 },
+    szene: null,
+    begegnung: null,
   });
   for (const [art, k, dx, dy] of D.funde ?? [])
     G.funde.push({ id: `f${++G.laufNr}`, art, x: karte.knoten[k][0] + dx, y: karte.knoten[k][1] + dy });
@@ -163,6 +173,10 @@ export function starte(G, nr = G.level) {
   }
   verteile(G);
   sichere(G);
+  if (G.geschichte) {
+    G.szene = neueSzene();
+    for (const f of figuren(G)) f.gelesen = null;
+  }
   melde(G, 'levelstart', { nr });
 }
 
@@ -248,6 +262,7 @@ export function schritt(G, dt = SCHRITT) {
   if (!G.gefahr || G.phase !== 'level') G.stufe = Math.max(1, da.length);
   for (const id in G.blasen) if (G.blasen[id].bis < G.zeit) delete G.blasen[id];
   if (G.meldung && G.meldung.bis < G.zeit) G.meldung = null;
+  if (G.phase === 'level' && G.szene) return schrittSzene(G, dt);
   schrittCrew(G, dt);
   if (G.phase === 'level') schrittLevel(G, dt);
   else if (G.phase === 'hafen') schrittHafen(G, dt);
@@ -262,6 +277,7 @@ function schrittLevel(G, dt) {
   schrittArme(G, dt);
   schrittWesen(G, karte, dt);
   schrittJobs(G, karte, dt);
+  schrittBegegnung(G);
   const b = G.boot;
   G.statistik.meter += (Math.hypot(b.vx, b.vy) * dt) / 20;
   const st = karte.wegStelle(b.x, b.y, G.s, Math.min(G.s + 2500, sperre(G, karte)));
@@ -378,6 +394,9 @@ function schrittHafen(G, dt) {
       h.t = h.los ? 0 : 2.4;
     }
   } else if (h.zustand === 'los' && h.t > 3.2) {
+    h.zustand = 'bauen';
+    h.bau = neuerBau();
+  } else if (h.zustand === 'bauen' && schrittBau(G, h, dt)) {
     G.ausbau.push(h.sieger);
     melde(G, 'ausbau', { a: h.sieger });
     h.zustand = 'waechst';
@@ -474,6 +493,10 @@ export function handle(G, id, m) {
     else starte(G);
     return;
   }
+  if (G.phase === 'level' && G.szene && m.a !== 'gelernt') {
+    if (m.a === 'weiter') f.gelesen = G.szene.karte;
+    return;
+  }
   if (m.a === 'platz') return void wechsle(G, f, m.p);
   if (m.a === 'tausch') return tauscheJa(G, f, m.ja === true);
   if (m.a === 'gelernt' && typeof m.k === 'string' && m.k.length < 12) {
@@ -481,6 +504,7 @@ export function handle(G, id, m) {
     return;
   }
   if (G.phase === 'hafen') {
+    if (m.a === 'bau') baue(G, f, m);
     if (m.a === 'stimme' && G.hafen.zustand === 'wahl' && G.hafen.wahl.includes(m.k)) f.stimme = m.k;
     if (m.a === 'bereit') f.bereit = true;
     return;

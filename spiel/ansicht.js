@@ -1,5 +1,7 @@
 // Was ein Handy wissen darf. Je Station genau eine Funktion, damit sich prüfen lässt, dass kein Handy zu viel erfährt.
+
 import { AUSBAUTEN } from './ausbau.js';
+import { bauAnsicht } from './bauen.js';
 import { entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
 import { aufteilung, darf, doppelOffen, inhaber, JOBS, muedeStufe, STATIONEN, sitzt, stationVon } from './crew.js';
 import { STATIONSNAME } from './einstieg.js';
@@ -160,7 +162,7 @@ const offenesLeck = (G) => G.lecks.some((l, i) => l && G.zeit - l.seit > 5 && !i
 const istDran = (G, f, a) =>
   a.wer === f.id || (!!a.wer && ['steuer', 'greifen'].includes(a.was) && !!sitzt(f) && stationVon(f.platz) === a.st);
 function gerufen(G, f) {
-  if (G.phase !== 'level' || G.pausiert) return null;
+  if (G.phase !== 'level' || G.pausiert || G.szene) return null;
   if (G.aufstieg) return 'aufstieg';
   if (f.schlaf) return 'schlaf';
   if (f.lauf) return null;
@@ -211,6 +213,7 @@ export function hauptsache(G) {
   const blase = Object.entries(G.blasen)
     .filter((e) => G.figuren[e[0]] && (mensch(e) || passt(e[1])))
     .sort((p, q) => Number(mensch(q)) - Number(mensch(p)) || p[1].bis - q[1].bis)[0];
+  if (!a && !G.gefahr && G.begegnung) return { haupt: { art: 'begegnung', text: G.begegnung.text }, blase: null };
   return { haupt: a ? { art: 'auftrag', text: a.text } : null, blase: blase ? { id: blase[0], ...blase[1] } : null };
 }
 
@@ -234,7 +237,7 @@ const WIRKUNG = {
 function hinweis(G, f) {
   const st = stationVon(f.platz);
   if (G.phase === 'warten') return { text: f.platz ? 'Gleich geht es los' : 'Such dir einen Platz', art: 'ruhig' };
-  if (G.phase !== 'level') return null;
+  if (G.phase !== 'level' || G.szene) return null;
   if (G.aufstieg) return { text: 'Pumpt! Alle zusammen!', art: 'gefahr' };
   if (f.lauf) return { text: 'Unterwegs …', art: 'ruhig' };
   if (f.schlaf) return { text: 'Eingenickt! Tippe dich wach', art: 'gefahr' };
@@ -323,7 +326,7 @@ export function ansicht(G, id) {
   const st = sitzt(f) && !f.schlaf ? stationVon(f.platz) : null;
   const n = Object.keys(G.figuren).length;
   const v = {
-    phase: G.pausiert ? 'pause' : G.phase,
+    phase: G.pausiert ? 'pause' : G.phase === 'level' && G.szene ? 'szene' : G.phase,
     ich: { id, name: f.name, hut: f.hut },
     platz: f.platz,
     laeuft: !!f.lauf,
@@ -345,10 +348,11 @@ export function ansicht(G, id) {
     hafen: null,
     crew: n,
     helfer: aufteilung(G.stufe)[1],
+    szene: G.szene ? { karte: G.szene.karte, gelesen: f.gelesen === G.szene.karte } : null,
     klar: !!G.klar,
     weiter: !!G.gemerkt,
   };
-  if (G.phase === 'level') {
+  if (G.phase === 'level' && !G.szene) {
     if (G.aufstieg) v.aufstieg = { t: Math.ceil(G.aufstieg.t), n: rund(Math.min(1, G.aufstieg.zuege / G.aufstieg.noetig), 2) };
     else if (st) v.i = { st, ...STATION[st](G, f) };
     else if (f.job && sitzt(f)) v.job = { typ: f.job.typ, fertig: !!f.job.fertig, ...(f.job.fertig ? {} : JOB[f.job.typ](G, f)) };
@@ -365,6 +369,7 @@ export function ansicht(G, id) {
       bereit: f.bereit,
       code: h.code,
       runde: h.runde,
+      bau: h.zustand === 'bauen' ? bauAnsicht(G, f) : null,
     };
   }
   if (G.phase === 'schluss') v.hafen = { zustand: 'schluss' };

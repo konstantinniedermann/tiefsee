@@ -1,7 +1,7 @@
 export default {
   nr: 2,
   name: 'Kelpwald',
-  auftrag: 'Befreit das grosse Wesen',
+  auftrag: 'Befreit den Wegweiser',
   ort: 'kelp',
   tiefe: 180,
   knoten: {
@@ -81,7 +81,7 @@ export default {
       art: 'kelp',
       hilfe: true,
       text: 'Der Kelp reisst! Los!',
-      fertig: 'Es begleitet euch heim',
+      fertig: 'Es zeigt euch den Weg hinab',
     },
   ],
 };

@@ -9,7 +9,7 @@ import { feindlich, neuesWesen, rufeRammer } from './wesen.js';
 /** Hinweis am Fernseher, der eine Station hervorhebt */
 export const LEHREN = {
   tausch: { st: null, text: 'Jemand gähnt', wozu: 'Wer lange dasselbe tut, wird müde. Wechselt!' },
-  stoss: { st: 'arm', text: 'Arm: Ziel darauf, halt Stoss!', wozu: 'Der Schall vertreibt es, er tut ihm nicht weh' },
+  stoss: { st: 'arm', text: 'Arm: Ziel darauf, halt Stoss!', wozu: 'Es ist erschrocken, nicht böse. Schall schickt es heim' },
 };
 const LEHRDAUER = 70;
 
@@ -450,7 +450,7 @@ export function ziel(G, karte) {
   const punkte = [
     ...D.feuer.map((k) => ({ k, art: 'feuer', name: 'Leuchtfeuer' })),
     ...D.lagen.filter((l) => ARTEN[l.typ].auftrag).map((l) => ({ k: l.bei, art: 'auftrag', name: l.wohin ?? 'Auftrag' })),
-    { k: D.weg.at(-1), art: 'hafen', name: D.nr < 4 ? 'Hafen' : 'Signal' },
+    { k: D.weg.at(-1), art: 'hafen', name: D.nr < 4 ? 'Hafen' : 'Der Schlafende' },
   ]
     .map((q) => ({ ...q, s: karte.stelle(q.k) }))
     .filter((q) => q.s > G.s + (q.art === 'hafen' ? -1e9 : 60))

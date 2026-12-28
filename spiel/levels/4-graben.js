@@ -1,7 +1,7 @@
 export default {
   nr: 4,
   name: 'Graben',
-  auftrag: 'Folgt dem Signal aus der Tiefe',
+  auftrag: 'Weckt den Schlafenden',
   ort: 'graben',
   tiefe: 700,
   knoten: {
@@ -59,11 +59,11 @@ export default {
     ['schlaefer', 'n', 100, 500, 6],
   ],
   lagen: [
-    { typ: 'text', bei: 'a', vor: 500, text: 'Etwas ruft aus der Tiefe' },
+    { typ: 'text', bei: 'a', vor: 500, text: 'Hört ihr den Ruf?' },
     { typ: 'rammer', bei: 'b', anzahl: 1 },
     { typ: 'leck', bei: 'd', n: 1 },
     { typ: 'rammer', bei: 'f', anzahl: 1, text: 'Hinter uns!' },
-    { typ: 'text', bei: 'g', text: 'Das Signal wird lauter' },
+    { typ: 'text', bei: 'g', text: 'Der Ruf wird lauter' },
     {
       typ: 'bergen',
       art: 'stein',
@@ -71,13 +71,13 @@ export default {
       dx: 0,
       dy: 370,
       text: 'Arm: Holt die Klangsteine!',
-      fertig: 'Sie summen das Signal',
+      fertig: 'Sie summen seinen Ruf',
     },
     { typ: 'leck', bei: 'i', n: 2, text: 'Der Druck steigt …' },
     { typ: 'stille', bei: 'j', text: 'Still! Es zieht vorbei', fertig: 'Es hat uns nicht gehört' },
     { typ: 'rammer', bei: 'l', anzahl: 2, text: 'Es sind zwei!' },
     { typ: 'riegel', bei: 'n', text: 'Arm: Stoss den Fels weg!', fertig: 'Freie Fahrt!' },
-    { typ: 'text', bei: 'o', text: 'Gleich sind wir da' },
+    { typ: 'text', bei: 'o', text: 'Gleich sind wir bei ihm' },
     { typ: 'finale', bei: 'q', dx: 420, dy: 60, vor: 500 },
   ],
 };

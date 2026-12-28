@@ -33,9 +33,16 @@ export class Bot {
     const t = tv.zeit;
     const aus = [];
     this.aus = aus;
+    if (v.phase === 'szene') return aus;
     if (v.phase === 'hafen') {
       if (v.hafen.zustand === 'wahl' && !v.hafen.stimme && this.lange(`wahl${v.hafen.runde}`, true, 5, t))
         aus.push({ a: 'stimme', k: v.hafen.wahl[Math.floor(this.zufall() * v.hafen.wahl.length)] });
+      // Einbauen: ungefähr ein Handgriff in anderthalb Sekunden, nach dem eigenen Teil helfen sie aus
+      const b = v.hafen.bau;
+      if (b && (b.mein < b.je || b.helfen) && t - (this.gebaut ?? -9) > 1 + this.zufall()) {
+        this.gebaut = t;
+        aus.push({ a: 'bau', nr: b.nr, n: b.mein + 1 });
+      }
       if (v.hafen.zustand === 'bereit' && !v.hafen.bereit) aus.push({ a: 'bereit' });
       return aus;
     }
