@@ -104,7 +104,7 @@ function empfange(d) {
     zustand = 'voll';
     return;
   }
-  const alt = { platz: v.platz, st: v.i?.st, klang: v.klang?.n, dran: v.hinweis?.art, lauft: v.laeuft, job: v.job?.typ };
+  const alt = { platz: v.platz, st: v.i?.st, klang: v.klang?.n, lauft: v.laeuft, job: v.job?.typ };
   for (const k in d) if (k !== 'alles') v[k] = d[k];
   if (v.neu) {
     // Kennt der Fernseher uns schon vom letzten Mal, geht es ohne Eingabe weiter
@@ -119,11 +119,36 @@ function empfange(d) {
   if (v.i && (alt.st !== v.i.st || alt.lauft)) uebernimm(v.i);
   if (v.job?.typ !== alt.job) L.wasch = null;
   if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
-  if (v.hinweis?.art === 'dran' && alt.dran !== 'dran' && alt.dran) {
-    ton.spiele('dran');
-    navigator.vibrate?.(60);
+  if (d.dran) rufe();
+}
+
+/* ---------- Du bist dran: Bildschirm, Ton und, wo es geht, Vibration ---------- */
+const ruf = { t: -99, nochmals: false };
+let beruehrt = 0;
+addEventListener('pointerdown', () => (beruehrt = performance.now()), true);
+function rufe(nochmals = false) {
+  ruf.t = performance.now();
+  ruf.nochmals = nochmals;
+  const st = v.platz?.slice(0, -1);
+  ton.spiele(['steuer', 'licht', 'maschine', 'arm'].includes(st) ? `dran-${st}` : 'dran');
+  navigator.vibrate?.(['aufstieg', 'wach', 'flucht'].includes(v.dran) ? [70, 60, 70] : 80);
+}
+/** Goldener Rand, solange man gebraucht wird, und ein Aufleuchten beim Ruf */
+function leuchte(H, jetzt) {
+  if (!v.dran) return;
+  const s = (jetzt - ruf.t) / 1000;
+  if (s > 8 && !ruf.nochmals && beruehrt < ruf.t) rufe(true);
+  g.save();
+  if (s < 1.4) {
+    g.globalAlpha = 0.6 * Math.sin((s / 1.4) * Math.PI * 2) ** 2;
+    g.fillStyle = F.gold;
+    g.fillRect(0, 0, B, H);
   }
-  if (v.gefahr && d.gefahr) navigator.vibrate?.([50, 60, 50]);
+  g.globalAlpha = 1;
+  g.strokeStyle = F.gold;
+  g.lineWidth = 9;
+  g.strokeRect(0, 0, B, H);
+  g.restore();
 }
 
 /* ---------- Beitritt ---------- */
@@ -227,6 +252,7 @@ function runde(jetzt) {
     spiel(H, jetzt);
     plan(H);
   }
+  if (v.phase === 'level') leuchte(H, jetzt);
   if (v.anfrage) anfrage(H);
   if (hilfe) hilfekarte(H);
   if (!verbunden || !fernseher) {
@@ -321,9 +347,20 @@ function spiel(H, jetzt) {
       });
   }
 }
+/** Im Einstieg zeigt die Hand nur den einen Handgriff, um den es gerade geht */
+const IM_EINSTIEG = {
+  probieren: ['kurbel', 'ruder', 'ping', 'ziel'],
+  strom: ['kurbel'],
+  ping: ['ping'],
+  steuer: ['ruder'],
+  greifen: ['ziel', 'greif'],
+};
 /** Beim ersten Besuch macht eine Hand die Bewegung vor. Sie geht weg, sobald es einmal gelungen ist. */
 function vormachen(liste) {
-  const h = liste.find((q) => q.an && (q.immer || !bekannt.includes(q.k)));
+  // Im Einstieg zeigt die Hand nur, wer dran ist. Zögert jemand, zeigt sie es auch, wenn es schon einmal gelang.
+  if (v.hinweis?.text === 'Schau zum Fernseher') return;
+  const nur = IM_EINSTIEG[v.dran];
+  const h = liste.find((q) => q.an && (!nur || nur.includes(q.k)) && (q.immer || v.hilf || !bekannt.includes(q.k)));
   if (!h || (bl.finger.size && !h.immer)) return;
   if (h.immer && bl.finger.size) return;
   const u = (o.t / 2.2) % 1;
@@ -455,7 +492,7 @@ function hafen(H) {
 
 const HILFE = {
   steuer: ['Dreh das Rad, schieb die Tiefe', 'Siehst Ziel und Strömung', 'Frag das Licht, wo frei ist'],
-  licht: ['Ping zeigt Wände, Zieh das Licht', 'Siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
+  licht: ['Ruf: Das Echo zeigt Wände', 'Siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
   maschine: ['Kurble und verteile den Strom', 'Siehst Strom und Lärm', 'Frag, wer Strom braucht'],
   arm: ['Greif Türkises, Stoss vertreibt', 'Siehst die Munition', 'Du brauchst Licht auf dem Ziel'],
   sonst: ['Tippe unten auf einen Platz', 'Runde Knöpfe sind kleine Aufgaben', 'Müde? Wechsle den Platz'],

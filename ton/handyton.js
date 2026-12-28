@@ -1,7 +1,7 @@
 // Kurze, leise Klänge am Handy.
 import { datei, KLAENGE, PEGEL } from './klaenge.js';
 
-const NAMEN = ['tipp', 'gut', 'schlecht', 'kurbel', 'dran', 'tausch'];
+const NAMEN = ['tipp', 'gut', 'schlecht', 'kurbel', 'dran', 'dran-steuer', 'dran-licht', 'dran-maschine', 'dran-arm', 'tausch'];
 export class Handyton {
   constructor() {
     /** @type {AudioContext|null} */
@@ -15,6 +15,9 @@ export class Handyton {
       if (this.c.state !== 'running') this.c.resume().catch(() => {});
       return;
     }
+    // Sonst schluckt der Stummschalter am iPhone den Ruf. Andere Browser kennen das nicht.
+    const sitzung = /** @type {any} */ (navigator).audioSession;
+    if (sitzung) sitzung.type = 'playback';
     const c = new AudioContext();
     this.c = c;
     this.lade(c);

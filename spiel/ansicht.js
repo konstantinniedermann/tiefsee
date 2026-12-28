@@ -143,7 +143,7 @@ const WEG_HINWEIS = {
 };
 const PROBIER = {
   steuer: 'Dreh das Rad: So lenkst du',
-  licht: 'Zieh das Licht herum',
+  licht: 'Tippe Ruf, zieh das Licht',
   maschine: 'Kurble: Das gibt Strom',
   arm: 'Zieh das Kreuz, tippe Greif',
 };
@@ -220,7 +220,7 @@ function hinweis(G, f) {
     if (a.st === st && a.was !== 'stille') return { text: a.text.replace(/^[A-ZÄÖÜ][a-z]+: /, ''), art: 'dran' };
     if (a.was === 'tausch')
       return a.wer === f.id
-        ? { text: 'Du bist müde. Tippe unten weiter', art: 'dran' }
+        ? { text: 'Du bist müde. Wechsle unten!', art: 'dran' }
         : { text: 'Jemand möchte tauschen', art: 'ruhig' };
     if (a.was === 'stoss' && st === 'licht') return { text: 'Licht auf das Wesen!', art: 'dran' };
     if (a.was === 'befreien')

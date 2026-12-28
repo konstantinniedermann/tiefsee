@@ -27,7 +27,7 @@ export function beleuchtet(G, x, y, rand = 0) {
 }
 export const entfernung = (G, x, y) => Math.hypot(x - G.boot.x, y - G.boot.y);
 /** Was der Arm erkennt: nahe Dinge und alles im Licht */
-export const erkennbar = (G, o) => entfernung(G, o.x, o.y) < W.arm.naheSicht || beleuchtet(G, o.x, o.y, 60);
+export const erkennbar = (G, o) => o.hell || entfernung(G, o.x, o.y) < W.arm.naheSicht || beleuchtet(G, o.x, o.y, 60);
 
 export function schaden(G, menge, grund, mehr = {}) {
   if (G.aufstieg || G.phase !== 'level' || G.schutz > G.zeit) return false;
@@ -103,7 +103,8 @@ export function schrittBoot(G, karte, dt) {
   const laut = (hat(G, 'still') ? 0.12 : 1) * (fahrt * 0.75 + (s.kurbelt > 0 ? 0.12 : 0)) * (G.rohreBis > G.zeit ? 0.6 : 1);
   G.laermStoss = Math.max(0, G.laermStoss - dt * 0.5);
   G.laerm += (klemme(laut + G.laermStoss, 0, 1) - G.laerm) * Math.min(1, dt * 2);
-  G.algen = Math.min(1, G.algen + dt / 260);
+  // Trüb wird es erst, wenn man auch putzen kann
+  if (erlaubt(G, 'jobs')) G.algen = Math.min(1, G.algen + dt / 260);
   // Licht: schwerer Schwenk mit leichtem Nachfedern
   const li = G.licht;
   li.v += (winkelDiff(li.ziel, li.w) * W.licht.feder * wirkung(G, 'licht') - li.v * W.licht.daempfung) * dt;

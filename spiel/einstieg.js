@@ -33,9 +33,9 @@ export const SCHRITTE = [
     griff: 'ruder',
     bot: 'steuert hinaus',
     mensch: 'Fahr los!',
-    wozu: 'Der Pfeil oben rechts zeigt zum Ziel',
+    wozu: 'Der Pfeil oben rechts zeigt zum Leuchtfeuer',
     fertig: 'Wir fahren!',
-    dann: 'Immer dem Pfeil nach',
+    dann: 'Beim Leuchtfeuer sind wir sicher',
   },
   {
     was: 'greifen',
@@ -77,7 +77,7 @@ function beginne(G, L, karte) {
   if (s.was === 'strom') G.strom.druck = Math.min(G.strom.druck, 0.35);
   if (s.was === 'greifen') {
     L.id = `a${++G.laufNr}`;
-    G.funde.push({ id: L.id, art: 'material', ...freierPunkt(G, karte, W.einstieg.fund) });
+    G.funde.push({ id: L.id, art: 'material', hell: true, ...freierPunkt(G, karte, W.einstieg.fund) });
   }
 }
 function geschafft(G, L, was) {

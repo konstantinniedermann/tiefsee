@@ -407,6 +407,26 @@ const BAU = {
     s.ton(0, A4, 0.3, 0.6);
     s.ton(0.17, D5, 0.33, 0.7);
   },
+  // Je Station ein eigener Ruf: gleiche Lautheit, andere Bewegung
+  'handy-dran-steuer': (s) => {
+    s.ton(0, D5, 0.3, 0.6);
+    s.ton(0.16, A4, 0.3, 0.6);
+    s.ton(0.32, D5, 0.36, 0.7);
+  },
+  'handy-dran-licht': (s) => {
+    s.ton(0, A5, 0.4, 0.6, 'glas');
+    s.ton(0.22, A5 * 1.5, 0.55, 0.6, 'glas');
+  },
+  'handy-dran-maschine': (s) => {
+    s.stoss(0, 300, 0.8, 0.1);
+    s.stoss(0.14, 300, 0.8, 0.1);
+    s.ton(0.28, A4, 0.4, 0.7);
+  },
+  'handy-dran-arm': (s) => {
+    s.ton(0, A4, 0.2, 0.7);
+    s.ton(0.12, A4, 0.2, 0.7);
+    s.ton(0.3, A5, 0.38, 0.7);
+  },
   'handy-tausch': (s) => {
     s.stoss(0, 300, 0.7, 0.08);
     s.stoss(0.14, 300, 0.7, 0.08);

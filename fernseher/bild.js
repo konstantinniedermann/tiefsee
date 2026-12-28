@@ -1,10 +1,11 @@
 // Zeichnet ein laufendes Level am Fernseher.
 
-import { meter } from '../spiel/ansicht.js';
+import { hauptsache, meter } from '../spiel/ansicht.js';
 import { halbwinkel, laterne as laternenort, leistung, reichweite } from '../spiel/boot.js';
 import { muedeStufe, stationVon } from '../spiel/crew.js';
 import { klemme, richtungswort } from '../spiel/hilfen.js';
-import { karteVon } from '../spiel/spiel.js';
+import { ziel } from '../spiel/lagen.js';
+import { karteVon, kurs } from '../spiel/spiel.js';
 import { MASS } from '../spiel/werte.js';
 import { bildnis } from '../zeichnen/figur.js';
 import { BLICK, krake, langerArm } from '../zeichnen/krake.js';
@@ -242,8 +243,9 @@ export class LevelBild {
       }
       g.globalAlpha = 1;
     }
-    if (!G.halt) this.ansagen(g, G, sx, sy, t);
-    this.anzeige(g, G, t, dt);
+    const { haupt, blase } = hauptsache(G);
+    if (!G.halt) this.ansagen(g, G, blase, sx, sy, t);
+    this.anzeige(g, G, haupt, t, dt);
   }
 
   leuchtendes(g, G, W, kx, ky, t) {
@@ -392,14 +394,11 @@ export class LevelBild {
       g.globalAlpha = 1;
     }
   }
-  /** Sprechblasen neben der Krake, mit Bildnis und Symbol */
-  ansagen(g, G, sx, sy, t) {
-    const liste = Object.entries(G.blasen)
-      .filter(([id]) => G.figuren[id])
-      .slice(-5);
-    const zeile = { '-1': 0, 1: 0 };
-    for (const [id, b] of liste) {
-      const f = G.figuren[id];
+  /** Eine Sprechblase neben der Krake, mit Bildnis und Symbol */
+  ansagen(g, G, blase, sx, sy, t) {
+    if (blase) {
+      const b = blase;
+      const f = G.figuren[b.id];
       const s = f.x < 0 ? -1 : 1;
       const w = b.w ?? 0;
       const wort =
@@ -417,7 +416,7 @@ export class LevelBild {
       g.font = schriftart(50);
       const breit = Math.min(620, g.measureText(wort).width) + 178;
       const x = klemme(s < 0 ? sx - 330 - breit : sx + 330, 20, 1900 - breit);
-      const y = sy - 250 + zeile[s]++ * 104;
+      const y = sy - 250;
       g.globalAlpha = klemme((b.bis - G.zeit) * 3, 0, 1);
       strich(g, `M${s < 0 ? x + breit - 20 : x + 20} ${y + 40}L${sx + f.x * MASS} ${sy + (f.y - 110) * MASS}`, 5, F.creme);
       fuell(g, schild(x, y, breit, 82), F.creme);
@@ -427,7 +426,7 @@ export class LevelBild {
       g.globalAlpha = 1;
     }
     const r = G.ruf;
-    if (r && G.zeit - r.t < 3 && r.typ !== 'ziel') {
+    if (r && G.zeit - r.t < 3 && r.typ !== 'ziel' && (r.von === null || r.von === blase?.id)) {
       const d = 430 + Math.sin(t * 7) * 14;
       an(g, sx + Math.cos(r.w) * d, sy + Math.sin(r.w) * d, 3.4, r.w, () => {
         strich(g, 'M-14 -5H2V-13L16 0L2 13V5H-14Z', 5, K);
@@ -436,29 +435,45 @@ export class LevelBild {
     }
   }
 
-  anzeige(g, G, t, dt) {
+  /** Klein und immer da: wohin es geht */
+  wohin(g, G, t) {
+    if (G.halt || G.aufstieg || G.flucht || G.auftrag?.was === 'probieren') return;
+    const z = ziel(G, this.karte);
+    const ring = G.auftrag?.was === 'steuer' && !G.auftrag.danach ? 1 + Math.sin(t * 5) * 0.12 : 1;
+    text(g, z.name, 1790, 190, 50, { rand: 12, mitte: 'right', farbe: F.gold });
+    kreis(g, 1838, 174, 34, K);
+    an(g, 1838, 174, 1.7 * ring, kurs(G, this.karte, z), () => fuell(g, 'M-14 -5H2V-13L16 0L2 13V5H-14Z', F.gold));
+  }
+
+  anzeige(g, G, haupt, t, dt) {
+    this.wohin(g, G, t);
     const voll = G.huelle * 5;
-    for (let i = 0; i < 5; i++)
-      an(g, 80 + i * 62, 82, 1.22, 0, () => {
-        const rest = klemme(voll - i, 0, 1);
-        strich(g, SCHILD, 9, K);
-        fuell(g, SCHILD, F.tiefe[3]);
-        if (rest > 0.02) {
-          g.save();
-          g.beginPath();
-          g.rect(-30, 27 - 51 * rest, 60, 52);
-          g.clip();
-          fuell(g, SCHILD, voll < 1.5 && Math.sin(t * 8) > 0 ? F.creme : F.leben);
-          g.restore();
-        }
-      });
-    fuell(g, viel(eck(78, 172, 27, 4)), K);
-    fuell(g, viel(eck(78, 172, 17, 4)), F.greif);
-    text(g, String(Math.floor(G.material + 0.02)), 116, 190, 56, { rand: 13, mitte: 'left' });
+    // Was noch nie gezählt hat, steht nicht im Weg
+    const neu = G.level === 1 && G.einfuehrung;
+    if (!neu || G.huelle < 0.999 || G.statistik.schaden > 0 || G.feuer.length > 1)
+      for (let i = 0; i < 5; i++)
+        an(g, 80 + i * 62, 82, 1.22, 0, () => {
+          const rest = klemme(voll - i, 0, 1);
+          strich(g, SCHILD, 9, K);
+          fuell(g, SCHILD, F.tiefe[3]);
+          if (rest > 0.02) {
+            g.save();
+            g.beginPath();
+            g.rect(-30, 27 - 51 * rest, 60, 52);
+            g.clip();
+            fuell(g, SCHILD, voll < 1.5 && Math.sin(t * 8) > 0 ? F.creme : F.leben);
+            g.restore();
+          }
+        });
+    if (!neu || G.material > 0) {
+      fuell(g, viel(eck(78, 172, 27, 4)), K);
+      fuell(g, viel(eck(78, 172, 17, 4)), F.greif);
+      text(g, String(Math.floor(G.material + 0.02)), 116, 190, 56, { rand: 13, mitte: 'left' });
+    }
     text(g, `${meter(G)} m`, 1870, 108, 74, { rand: 16, mitte: 'right' });
     const a = G.aufstieg;
-    // Überschrift: kurze Meldung, sonst nichts
-    const m = a ? { text: 'Pumpt! Alle!', art: 'gefahr' } : G.meldung;
+    // Überschrift: nur, wenn sie gerade die Hauptsache ist
+    const m = a ? { text: haupt?.text, art: 'gefahr' } : haupt?.art === 'meldung' ? G.meldung : null;
     const M = this.meldung;
     if (m && m.text !== M.text && M.s < 0.05) Object.assign(M, { text: m.text, art: m.art });
     M.s = klemme(M.s + (m && m.text === M.text ? dt * 7 : -dt * 7), 0, 1);
@@ -474,14 +489,19 @@ export class LevelBild {
       fuell(g, schild(460, 880, 1000, 110), K);
       fuell(g, schild(480, 900, Math.max(10, 960 * Math.min(1, a.zuege / a.noetig)), 70, 3), F.leben);
       text(g, String(Math.ceil(a.t)), 960, 800, 170, { rand: 22 });
-    } else if (G.auftrag) {
+    } else if (haupt?.art === 'auftrag') {
       const q = G.auftrag;
       g.font = schriftart(56);
-      const b = Math.min(1300, g.measureText(q.text).width) + 150;
-      const y = 962;
-      fuell(g, schild(960 - b / 2, y, b, 88), K);
-      strich(g, schild(960 - b / 2, y, b, 88), 4, F.gold);
-      symbol(g, q.st ?? 'tausch', 960 - b / 2 + 58, y + 44, 1.7, F.gold);
+      const erste = Math.min(1300, g.measureText(q.text).width);
+      g.font = schriftart(48);
+      const b = Math.max(erste, q.wozu ? Math.min(1300, g.measureText(q.wozu).width) : 0) + 150;
+      const h = q.wozu ? 152 : 88;
+      const y = 1050 - h;
+      fuell(g, schild(960 - b / 2, y, b, h), K);
+      strich(g, schild(960 - b / 2, y, b, h), 4, F.gold);
+      if (q.wozu) text(g, q.wozu, 960 - b / 2 + 108, y + 124, 48, { farbe: F.gold, mitte: 'left', breit: 1300 });
+      if (q.was === 'ziel') ding(g, { art: 'boje' }, 960 - b / 2 - 80, y + 40, t, true);
+      symbol(g, q.st ?? (q.schritt ? 'fund' : 'tausch'), 960 - b / 2 + 58, y + 44, 1.7, F.gold);
       text(g, q.text, 960 - b / 2 + 108, y + 63, 56, { farbe: F.creme, mitte: 'left', breit: 1300 });
       if (q.fortschritt !== undefined) {
         fuell(g, schild(960 - b / 2 + 30, y + 80, b - 60, 12, 1), F.tiefe[1]);

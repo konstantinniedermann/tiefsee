@@ -34,7 +34,7 @@ auf die man reagieren muss). Musik läuft auf *Hintergrund*, bei Gefahr auf *lei
 **Prompts:** Jeder ist vollständig und lässt sich einzeln kopieren. Sie sind englisch, weil die meisten Werkzeuge das besser
 verstehen. Hat dein Werkzeug ein eigenes Feld für Unerwünschtes, gehört der Teil ab «no» dorthin.
 
-**Reihenfolge:** Priorität 1 (30 Klänge) reicht für das erste spielbare Level. Priorität 2 (20) macht das Spiel vollständig,
+**Reihenfolge:** Priorität 1 (34 Klänge) reicht für das erste spielbare Level. Priorität 2 (20) macht das Spiel vollständig,
 3 (2) ist Zugabe.
 
 ## 3. Musik (Fernseher)
@@ -461,6 +461,38 @@ Diese Person wird gebraucht. Länge 0.5 s, Schleife nein, Pegel mittel, Priorit�
 
 ```text
 Two soft felt piano notes rising a fourth, A then D, clear and inviting. Extremely short isolated interface sound, very quiet, dry, no reverb tail, no electronic beep.
+```
+
+### `handy-dran-steuer`
+
+Ruf an die Person am Steuer. Länge 0.7 s, Schleife nein, Pegel mittel, Priorität 1.
+
+```text
+Three soft felt piano notes swaying down and up again, D, A, D. Extremely short isolated interface sound, clear, dry, no reverb tail, no electronic beep.
+```
+
+### `handy-dran-licht`
+
+Ruf an die Person am Licht. Länge 0.8 s, Schleife nein, Pegel mittel, Priorität 1.
+
+```text
+Two bright glass harmonica notes rising a fifth. Extremely short isolated interface sound, clear, dry, no reverb tail, no electronic beep.
+```
+
+### `handy-dran-maschine`
+
+Ruf an die Person an der Maschine. Länge 0.7 s, Schleife nein, Pegel mittel, Priorität 1.
+
+```text
+Two warm knocks on hollow wood like a heartbeat, then one low felt piano note. Extremely short isolated interface sound, clear, dry, no reverb tail, no electronic beep.
+```
+
+### `handy-dran-arm`
+
+Ruf an die Person am Arm. Länge 0.7 s, Schleife nein, Pegel mittel, Priorität 1.
+
+```text
+Two quick muted cello plucks, then one an octave higher. Extremely short isolated interface sound, clear, dry, no reverb tail, no electronic beep.
 ```
 
 ### `handy-tausch`

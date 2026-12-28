@@ -437,18 +437,26 @@ export function schrittLagen(G, karte, dt) {
 
 /** Nächstes grosses Ziel: Auftrag, Leuchtfeuer oder Hafen. Dorthin zeigt der Pfeil am Steuer. */
 export function ziel(G, karte) {
-  if (G.auftrag?.x !== undefined) return { x: G.auftrag.x, y: G.auftrag.y, art: 'auftrag' };
   const D = karte.D;
+  if (G.auftrag?.was === 'ziel') {
+    const l = D.lagen.find((q) => q.typ === 'holen');
+    const [x, y] = karte.knoten[l.bei];
+    return { x, y, art: 'auftrag', name: l.wohin };
+  }
+  if (G.auftrag?.x !== undefined) {
+    const L = G.lagen.find((q) => q.z === 'laeuft' && ARTEN[D.lagen[q.i].typ].auftrag);
+    return { x: G.auftrag.x, y: G.auftrag.y, art: 'auftrag', name: D.lagen[L?.i]?.wohin ?? 'Auftrag' };
+  }
   const punkte = [
-    ...D.feuer.map((k) => ({ k, art: 'feuer' })),
-    ...D.lagen.filter((l) => ARTEN[l.typ].auftrag).map((l) => ({ k: l.bei, art: 'auftrag' })),
-    { k: D.weg.at(-1), art: 'hafen' },
+    ...D.feuer.map((k) => ({ k, art: 'feuer', name: 'Leuchtfeuer' })),
+    ...D.lagen.filter((l) => ARTEN[l.typ].auftrag).map((l) => ({ k: l.bei, art: 'auftrag', name: l.wohin ?? 'Auftrag' })),
+    { k: D.weg.at(-1), art: 'hafen', name: D.nr < 4 ? 'Hafen' : 'Signal' },
   ]
     .map((q) => ({ ...q, s: karte.stelle(q.k) }))
     .filter((q) => q.s > G.s + (q.art === 'hafen' ? -1e9 : 60))
     .sort((a, b) => a.s - b.s);
   const [x, y] = karte.knoten[punkte[0].k];
-  return { x, y, art: punkte[0].art };
+  return { x, y, art: punkte[0].art, name: punkte[0].name };
 }
 /** Bis hierher lässt sich der Weg im Moment zurücklegen: offene Aufträge halten den Fortschritt fest */
 export function sperre(G, karte) {

@@ -1,4 +1,4 @@
-// Alle 52 Klänge aus docs/audio.md: Länge in Sekunden, Schleife, Pegel. Musik und Umgebung sind stereo.
+// Alle 56 Klänge aus docs/audio.md: Länge in Sekunden, Schleife, Pegel. Musik und Umgebung sind stereo.
 const K = (sekunden, pegel, schleife = false) => ({ sekunden, pegel, schleife });
 export const PEGEL = { hintergrund: 0.13, leise: 0.26, mittel: 0.5, deutlich: 0.85 };
 /** @type {Record<string, {sekunden: number, pegel: string, schleife: boolean}>} */
@@ -54,6 +54,10 @@ export const KLAENGE = {
   'handy-schlecht': K(0.3, 'leise'),
   'handy-kurbel': K(0.1, 'leise'),
   'handy-dran': K(0.5, 'mittel'),
+  'handy-dran-steuer': K(0.7, 'mittel'),
+  'handy-dran-licht': K(0.8, 'mittel'),
+  'handy-dran-maschine': K(0.7, 'mittel'),
+  'handy-dran-arm': K(0.7, 'mittel'),
   'handy-tausch': K(0.6, 'leise'),
 };
 /** Schleifen tragen vorn und hinten so viel Überhang, damit der Verlust beim Packen nicht knackt */

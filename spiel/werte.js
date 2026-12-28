@@ -56,7 +56,7 @@ export const W = {
   extra: { von: 8, bis: 15, dauer: 40 },
   vorwarnung: 2,
   // Sanfter Einstieg: ziel zeigen, probieren nach dem ersten Griff, lesen vor dem Weitergehen, hilfe, dann von selbst weiter
-  einstieg: { ziel: 7, probieren: 4, lesen: 5, botWartet: 3, hilfe: 20, weiter: 45, danach: 3.5, fund: 400 },
+  einstieg: { ziel: 7, probieren: 4, lesen: 5, botWartet: 3, hilfe: 20, weiter: 45, danach: 3.5, fund: 540 },
 };
 
 /** Grösse der Crew → [Doppelplätze, Zulieferer] */

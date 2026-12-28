@@ -9,7 +9,7 @@ import { KLAENGE } from '../ton/klaenge.js';
 
 test('Klangnamen stimmen mit audio.md überein, Platzhalter vorhanden', () => {
   const doku = [...readFileSync('docs/audio.md', 'utf8').matchAll(/^### `([a-z-]+)`/gm)].map((m) => m[1]);
-  assert.equal(doku.length, 52);
+  assert.equal(doku.length, 56);
   assert.deepEqual(Object.keys(KLAENGE).toSorted(), doku.toSorted());
   for (const n of doku) assert.ok(existsSync(`ton/klang/${n}.m4a`), n);
   const summe = readdirSync('ton/klang').reduce((a, f) => a + statSync(`ton/klang/${f}`).size, 0);

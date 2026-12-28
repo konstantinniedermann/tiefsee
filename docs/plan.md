@@ -96,8 +96,8 @@ Ziel: Wer noch nie gespielt hat, tut nach einer Minute das Richtige. Bilder und 
    ist deine Station. Redet miteinander, denn jede Person weiss etwas anderes.
 2. **Am Handy beim ersten Besuch einer Station:** eine Hand macht die Bewegung vor, darunter ein Satz («Zieh, um zu leuchten»). Sie
    verschwindet, sobald die Bewegung einmal gelungen ist. Währenddessen passiert nichts Gefährliches.
-3. **Level 1 als Lehrgang:** eine kleine Lage je Station, dann Wechseln, dann Müdigkeit. Der Fernseher nennt jeweils in wenigen Worten,
-   was gerade zu tun ist, und hebt die zuständige Station hervor.
+3. **Level 1 als Lehrgang:** Die Krake liegt still, bis Ziel und Stationen klar sind. Dann kommt eine Station nach der anderen, später
+   Tauschen, Abwehr und Leck. Der Fernseher nennt jeweils, wer was tut und wozu. Details in `entscheidungen.md`, «Sanfter Einstieg».
 4. **Jederzeit:** Der Knopf «?» am Handy zeigt die Karte der aktuellen Station: was du tust, was nur du siehst, wen du brauchst.
 5. **Später Dazugekommene** sehen Punkt 2, ohne das Spiel anzuhalten. Wer das Spiel kennt, überspringt die Einführung am Fernseher.
 

@@ -317,7 +317,7 @@ function licht(bl, i, o) {
       }
     }
     g.restore();
-  } else text(g, 'Dunkel. Ping!', cx, cy + R * 0.62, 24, { farbe: F.schlaf });
+  } else text(g, 'Dunkel. Ruf!', cx, cy + R * 0.62, 24, { farbe: F.schlaf });
   g.restore();
   mini(g, cx, cy, 0.052);
   if (i.darfKegel) {
@@ -358,7 +358,7 @@ function licht(bl, i, o) {
   const y = unten + 6;
   bl.knopf('ping', 20, y, 170, 66, {
     sym: 'ping',
-    wort: 'Ping',
+    wort: 'Ruf',
     an: i.darfPing && i.bereit,
     tu: {
       tipp: () => {
@@ -382,7 +382,7 @@ function licht(bl, i, o) {
   });
   if (i.trueb > 0.3) text(g, 'Fenster trüb', 195, oben + 14, 18, { farbe: '#a6c05a' });
   return [
-    { k: 'ping', an: i.darfPing, satz: 'Tippe Ping: Wo ist Wand?', weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 8] },
+    { k: 'ping', an: i.darfPing, satz: 'Tippe Ruf: Wo ist Wand?', weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 8] },
     {
       k: 'kegel',
       an: i.darfKegel,
