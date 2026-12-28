@@ -71,7 +71,9 @@ export class Bot {
     const a = tv.auftrag;
     if (!a.st || a.danach || t - a.seit < W.einstieg.botWartet) return this.aus;
     if (a.frei) this.waehlePlatz(v, tv, t);
-    else if (v.i && (a.wer === this.id || (v.i.st === a.st && a.hilf))) this[v.i.st](v.i, v, tv, t);
+    // Am geteilten Arm greift der eine, sobald der andere richtig zielt
+    const geteilt = a.was === 'greifen' && v.i?.st === 'arm' && v.i.darfZiel !== v.i.darfGreif;
+    if (!a.frei && v.i && (a.wer === this.id || geteilt || (v.i.st === a.st && a.hilf))) this[v.i.st](v.i, v, tv, t);
     return this.aus;
   }
   waehlePlatz(v, tv, t) {

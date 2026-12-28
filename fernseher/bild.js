@@ -426,7 +426,7 @@ export class LevelBild {
       g.globalAlpha = 1;
     }
     const r = G.ruf;
-    if (r && G.zeit - r.t < 3 && r.typ !== 'ziel' && (r.von === null || r.von === blase?.id)) {
+    if (r && G.zeit - r.t < 3 && r.typ !== 'ziel' && (r.von === null || r.typ === 'dahin' || r.von === blase?.id)) {
       const d = 430 + Math.sin(t * 7) * 14;
       an(g, sx + Math.cos(r.w) * d, sy + Math.sin(r.w) * d, 3.4, r.w, () => {
         strich(g, 'M-14 -5H2V-13L16 0L2 13V5H-14Z', 5, K);

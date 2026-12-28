@@ -200,13 +200,13 @@ function steuer(bl, i, o) {
     {
       k: 'ruder',
       an: i.darfRuder,
-      satz: 'Dreh, um zu lenken',
+      satz: 'Dreh: So lenkst du die Krake',
       weg: (u) => [cx + Math.cos(-1.9 + u * 1.5) * R, cy + Math.sin(-1.9 + u * 1.5) * R],
     },
     {
       k: 'tiefe',
       an: i.darfTiefe,
-      satz: 'Schieb: rauf und runter',
+      satz: 'Schieb: tiefer oder höher',
       weg: (u) => [beide ? 330 : 292, cy + Math.sin(u * TAU) * 60],
     },
   ];
@@ -382,11 +382,11 @@ function licht(bl, i, o) {
   });
   if (i.trueb > 0.3) text(g, 'Fenster trüb', 195, oben + 14, 18, { farbe: '#a6c05a' });
   return [
-    { k: 'ping', an: i.darfPing, satz: 'Tippe Ruf: Wo ist Wand?', weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 8] },
+    { k: 'ping', an: i.darfPing, satz: 'Tippe Ruf: Echo zeigt Wände', weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 8] },
     {
       k: 'kegel',
       an: i.darfKegel,
-      satz: 'Zieh, um zu leuchten',
+      satz: 'Zieh: Licht zeigt, was da ist',
       weg: (u) => [cx + Math.cos(-0.9 + u * 1.8) * R, cy + Math.sin(-0.9 + u * 1.8) * R],
     },
   ];
@@ -650,7 +650,7 @@ function arm(bl, i, o) {
     {
       k: 'greif',
       an: i.darfGreif && i.dinge.some((d) => !['wach', 'schlaf', 'brocken'].includes(d.art)),
-      satz: 'Greif Türkises',
+      satz: 'Greif Türkises: Material!',
       weg: (u) => [105, y + 30 + Math.sin(u * TAU * 2) * 7],
     },
     {

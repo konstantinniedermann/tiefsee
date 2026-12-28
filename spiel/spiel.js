@@ -31,6 +31,8 @@ export function karteVon(nr) {
   if (!karten.has(nr)) karten.set(nr, baueKarte(LEVELS[nr - 1]));
   return karten.get(nr);
 }
+/** Erhöhen, sobald alte Speicherstände nicht mehr passen, etwa nach neuen Lagen in einem Level */
+export const STANDVERSION = 2;
 const leereStatistik = () => ({
   schaden: 0,
   funde: 0,
@@ -49,7 +51,7 @@ const leereStatistik = () => ({
 /** Neues Spiel im Warteraum. reise: Stand aus einem Crew-Code. */
 export function neuesSpiel({ saat = 1, reise = null } = {}) {
   const G = {
-    v: 1,
+    v: STANDVERSION,
     saat: saat | 0,
     zeit: 0,
     phase: 'warten',

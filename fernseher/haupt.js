@@ -3,7 +3,18 @@ import { BotCrew } from '../bots/bot.js';
 import { AUSBAUTEN, liesCode } from '../spiel/ausbau.js';
 import { leckAuf } from '../spiel/jobs.js';
 import { LEVELS } from '../spiel/levels/alle.js';
-import { karteVon, neueRunde, neuesSpiel, oeffneHafen, schritt, setzeBots, setzeLevel, sichere, starte } from '../spiel/spiel.js';
+import {
+  karteVon,
+  neueRunde,
+  neuesSpiel,
+  oeffneHafen,
+  STANDVERSION,
+  schritt,
+  setzeBots,
+  setzeLevel,
+  sichere,
+  starte,
+} from '../spiel/spiel.js';
 import { SCHRITT } from '../spiel/werte.js';
 import { rufeRammer } from '../spiel/wesen.js';
 import { Ton } from '../ton/ton.js';
@@ -38,7 +49,7 @@ const leitung = new Leitung({ spiel: G, sende: (m) => ws?.readyState === 1 && ws
 function liesStand() {
   try {
     const s = JSON.parse(localStorage.getItem(MERK) ?? 'null');
-    return s?.v === 1 && Date.now() - s.wann < 12 * 3600e3 ? s : null;
+    return s?.v === STANDVERSION && Date.now() - s.wann < 12 * 3600e3 ? s : null;
   } catch {
     return null;
   }

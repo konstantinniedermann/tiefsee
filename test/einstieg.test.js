@@ -117,3 +117,35 @@ test('eine fortgesetzte Reise überspringt den Einstieg', () => {
   schritt(G);
   assert.equal(einstieg(G).z, 'fertig');
 });
+test('am Steuer fährt erst los, wer selbst dreht, und ohne Zutun wird kein Erfolg gemeldet', () => {
+  const G = spiel({ menschen: ['steuer1'] });
+  laufe(
+    G,
+    () => G.auftrag?.was === 'steuer',
+    () => G.auftrag?.was === 'probieren' && handle(G, 'p0', { a: 'ruder', x: 1 }),
+  );
+  assert.equal(G.boot.ruder, 0);
+  laufe(G, () => G.auftrag?.danach);
+  assert.ok(G.zeit - G.auftrag.seit > 40, 'wartet auf den Menschen');
+  assert.doesNotMatch(G.auftrag.text, /Wir fahren/);
+});
+test('am geteilten Arm zielt der Mensch und der Bot greift', () => {
+  const G = spiel({ menschen: ['arm1'], bots: 9 });
+  laufe(G, () => G.auftrag?.was === 'greifen');
+  schritt(G);
+  assert.equal(ansicht(G, 'p0').dran, 'greifen');
+  laufe(G, fertig, () => {
+    const d = ansicht(G, 'p0').i?.dinge?.find((q) => q.art === 'material');
+    if (d) handle(G, 'p0', { a: 'ziel', w: Math.atan2(d.y, d.x), d: Math.hypot(d.x, d.y) });
+  });
+  assert.equal(G.statistik.funde > 0, true);
+});
+test('«Dorthin!» eines Menschen ist auch bei einem Auftrag zu sehen', () => {
+  const G = spiel({ menschen: ['licht1'] });
+  laufe(G, fertig, () => {}, 330);
+  G.auftrag = { st: 'arm', text: 'x', was: 'holen' };
+  G.meldung = null;
+  G.blasen = { b0: { s: 'stoss', w: null, text: '', bis: G.zeit + 1 } };
+  handle(G, 'p0', { a: 'sag', s: 'dahin', w: 1 });
+  assert.equal(hauptsache(G).blase.id, 'p0');
+});

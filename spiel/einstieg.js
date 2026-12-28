@@ -36,6 +36,7 @@ export const SCHRITTE = [
     wozu: 'Der Pfeil oben rechts zeigt zum Leuchtfeuer',
     fertig: 'Wir fahren!',
     dann: 'Beim Leuchtfeuer sind wir sicher',
+    offen: 'Am Steuer könnt ihr jederzeit losfahren',
   },
   {
     was: 'greifen',
@@ -46,12 +47,13 @@ export const SCHRITTE = [
     wozu: 'Türkises ist Material für die Krake',
     fertig: 'Gefunden!',
     dann: 'Damit wächst sie im Hafen',
+    offen: 'Unterwegs liegt noch mehr Türkises',
   },
 ];
 
-/** Wer den Handgriff gerade tun darf. Menschen gehen vor. */
+/** Wer den Handgriff gerade tun darf. Menschen gehen vor. Am geteilten Arm zählen Zielen und Greifen. */
 const macher = (G, griff) => {
-  const p = anwesend(G).filter((f) => darf(G, f, griff));
+  const p = anwesend(G).filter((f) => darf(G, f, griff) || (griff === 'greif' && darf(G, f, 'ziel')));
   return p.find((f) => !f.bot) ?? p[0];
 };
 export const freierPunkt = (G, karte, d) => {
@@ -71,10 +73,13 @@ function beginne(G, L, karte) {
   const s = SCHRITTE[L.nr];
   L.seit = G.zeit;
   L.danach = 0;
+  L.offen = false;
   L.ping = G.ping?.n ?? 0;
   L.x = G.boot.x;
   L.y = G.boot.y;
   if (s.was === 'strom') G.strom.druck = Math.min(G.strom.druck, 0.35);
+  // Das Rad steht vom Probieren noch schräg. Losfahren soll, wer jetzt dreht.
+  if (s.was === 'steuer') G.boot.ruder = G.boot.tiefe = 0;
   if (s.was === 'greifen') {
     L.id = `a${++G.laufNr}`;
     G.funde.push({ id: L.id, art: 'material', hell: true, ...freierPunkt(G, karte, W.einstieg.fund) });
@@ -96,8 +101,8 @@ function auftrag(G, s, L) {
   return {
     st: s.st,
     was: s.was,
-    text: L.danach ? s.fertig : text,
-    wozu: L.danach ? s.dann : s.wozu,
+    text: L.danach ? (L.offen ? 'Weiter geht es' : s.fertig) : text,
+    wozu: L.danach ? (L.offen ? s.offen : s.dann) : s.wozu,
     seit: L.seit,
     wer: L.danach ? null : (wer?.id ?? null),
     frei: !da && !L.danach,
@@ -160,6 +165,7 @@ export const EINSTIEG = {
         // Von selbst weiter, damit niemand hängen bleibt
         else if (s.was === 'strom') G.strom.druck = 0.8;
         else if (s.was === 'ping') ping(G, karte);
+        else L.offen = true;
         const f = G.figuren[G.auftrag?.wer];
         if (ok && f) klang(f, 'gut');
       }

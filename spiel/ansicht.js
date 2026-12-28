@@ -141,11 +141,12 @@ const WEG_HINWEIS = {
   maschine: 'Wer braucht Strom?',
   arm: 'Greif alles Türkise',
 };
+/** Je Station der Satz für den ersten und, bei geteiltem Platz, für den zweiten Handgriff */
 const PROBIER = {
-  steuer: 'Dreh das Rad: So lenkst du',
-  licht: 'Tippe Ruf, zieh das Licht',
-  maschine: 'Kurble: Das gibt Strom',
-  arm: 'Zieh das Kreuz, tippe Greif',
+  steuer: ['ruder', 'Dreh das Rad: So lenkst du', 'Schieb: tiefer oder höher'],
+  licht: ['ping', 'Tippe Ruf: Echo zeigt Wände', 'Zieh das Licht herum'],
+  maschine: ['kurbel', 'Kurble: Das gibt Strom', 'Tippe, wer Strom bekommt'],
+  arm: ['ziel', 'Zieh das Kreuz aufs Ziel', 'Tippe Greif: Der Arm holt'],
 };
 const DU = {
   strom: 'Du bist dran: Kurble!',
@@ -182,9 +183,12 @@ function gerufen(G, f) {
 function schrittHinweis(G, f, st) {
   const a = G.auftrag;
   if (a.was === 'probieren' && st)
-    return f.probiert ? { text: 'Gut! Gleich geht es los', art: 'gut' } : { text: PROBIER[st], art: 'dran' };
+    return f.probiert
+      ? { text: 'Gut! Gleich geht es los', art: 'gut' }
+      : { text: PROBIER[st][darf(G, f, PROBIER[st][0]) ? 1 : 2], art: 'dran' };
   if (a.frei && ohneBots(G)) return { text: `Geh ${STATIONSNAME[a.st]}!`, art: 'dran' };
-  if (a.wer === f.id) return { text: DU[a.was], art: 'dran' };
+  if (a.wer === f.id)
+    return { text: a.was === 'greifen' && !darf(G, f, 'greif') ? 'Zieh das Kreuz aufs Türkise!' : DU[a.was], art: 'dran' };
   return { text: 'Schau zum Fernseher', art: 'ruhig' };
 }
 
@@ -196,11 +200,13 @@ export function hauptsache(G) {
   if (m?.art === 'gefahr') return { haupt: { art: 'meldung', text: m.text }, blase: null };
   const a = G.auftrag;
   if (!a && m) return { haupt: { art: 'meldung', text: m.text }, blase: null };
+  // Sagt ein Mensch «Dorthin!», sehen es immer alle
+  const mensch = ([id, b]) => b.s === 'dahin' && !G.figuren[id].bot;
   const passt = (b) => (G.lehre ? a?.was === 'ping' && b.s === 'frei' : a || G.gefahr ? PASST.includes(b.s) : true);
   // Die älteste bleibt stehen, bis sie abläuft, damit nichts flackert
   const blase = Object.entries(G.blasen)
-    .filter(([id, b]) => G.figuren[id] && passt(b))
-    .sort((p, q) => p[1].bis - q[1].bis)[0];
+    .filter((e) => G.figuren[e[0]] && (mensch(e) || passt(e[1])))
+    .sort((p, q) => Number(mensch(q)) - Number(mensch(p)) || p[1].bis - q[1].bis)[0];
   return { haupt: a ? { art: 'auftrag', text: a.text } : null, blase: blase ? { id: blase[0], ...blase[1] } : null };
 }
 

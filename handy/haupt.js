@@ -119,6 +119,8 @@ function empfange(d) {
   if (v.i && (alt.st !== v.i.st || alt.lauft)) uebernimm(v.i);
   if (v.job?.typ !== alt.job) L.wasch = null;
   if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
+  // Zu Beginn der Lektion steht das Rad wieder gerade
+  if (d.dran === 'steuer' && v.i) uebernimm(v.i);
   if (d.dran) rufe();
 }
 
@@ -349,7 +351,6 @@ function spiel(H, jetzt) {
 }
 /** Im Einstieg zeigt die Hand nur den einen Handgriff, um den es gerade geht */
 const IM_EINSTIEG = {
-  probieren: ['kurbel', 'ruder', 'ping', 'ziel'],
   strom: ['kurbel'],
   ping: ['ping'],
   steuer: ['ruder'],
@@ -359,14 +360,14 @@ const IM_EINSTIEG = {
 function vormachen(liste) {
   // Im Einstieg zeigt die Hand nur, wer dran ist. Zögert jemand, zeigt sie es auch, wenn es schon einmal gelang.
   if (v.hinweis?.text === 'Schau zum Fernseher') return;
-  const nur = IM_EINSTIEG[v.dran];
+  const nur = v.dran === 'probieren' ? [liste.find((q) => q.an)?.k] : IM_EINSTIEG[v.dran];
   const h = liste.find((q) => q.an && (!nur || nur.includes(q.k)) && (q.immer || v.hilf || !bekannt.includes(q.k)));
   if (!h || (bl.finger.size && !h.immer)) return;
   if (h.immer && bl.finger.size) return;
   const u = (o.t / 2.2) % 1;
   const [x, y] = h.weg(u);
   // Der Satz ersetzt für kurze Zeit den Hinweis darüber, damit nichts vom Instrument verdeckt ist
-  if (v.hinweis?.art !== 'gefahr' || h.immer) {
+  if (!nur && (v.hinweis?.art !== 'gefahr' || h.immer)) {
     fuell(g, band(16, 78, 358, 42), F.creme);
     text(g, h.satz, 195, 108, 25, { farbe: K, breit: 320 });
   }

@@ -123,7 +123,7 @@ Neue Tests entstehen für Regeln, die leicht kaputtgehen, und für gefundene Feh
 | 3 | Alle Stationen, Doppelplätze, Zulieferer, Extrajobs, Müdigkeit, Tausch, Notaufstieg | Level 1 läuft mit 2, 4 und 10 Personen durch |
 | 4 | Vier Levels, Hafen, Ausbauten, Speichern | Jedes Level mit 2, 4 und 10 Personen je dreimal geschafft, einmal mit Kommen und Gehen. Drei verschiedene Ausbau-Wege schaffbar. Crew-Code stellt den Stand her |
 | 5 | Grafik | Alle Orte, Wesen, Ausbauten, beide Kraken und alle Handystationen gezeichnet und im Bild gegen `stil.md` geprüft. Budgets eingehalten |
-| 6 | Ton | Alle 52 Namen angeschlossen, Platzhalter vorhanden, eigene Dateien ohne Codeänderung austauschbar |
+| 6 | Ton | Alle 56 Namen angeschlossen, Platzhalter vorhanden, eigene Dateien ohne Codeänderung austauschbar |
 | 7 | Feinschliff | Ganze Reise mit 4 Personen am Stück im Testbrowser ohne Fehler. Eine Prüfung durch `merge-reviewer`, schwere Befunde behoben. README und Bericht |
 
 - **Zielwerte aus denselben Läufen**, keine eigenen Testreihen: 8 bis 10 Minuten je Level, Leerlauf höchstens 20 s, in Gefahr 10 s.
@@ -149,7 +149,7 @@ Ausgangspunkt, frei veränderbar. Level 2 steht ausführlich in `spec.md`, Absch
 
 | Level | Ablauf |
 |---|---|
-| 1 Riffkante | Steuer: aus dem Hafen gleiten. Licht: Ping zeigt die Lücke im Riff. Maschine: Strom für das Licht. Arm: erstes Fundstück. Jemand gähnt, Tausch. Neugieriges Wesen, erster Schallstoss. Boje greifen und heimbringen |
+| 1 Riffkante | Einstieg im Hafen: Maschine gibt Strom, Licht ruft, Steuer fährt los, Arm greift das erste Fundstück. Ruhige Fahrt zum Leuchtfeuer. Jemand gähnt, Tausch. Neugieriges Wesen, erster Schallstoss. Boje greifen und heimbringen |
 | 2 Kelpwald | Schlafende Wesen umfahren, Licht und Lärm dosieren. Rammstoss. Grosses Wesen aus den Ranken befreien |
 | 3 Wrackfeld | Strömung zwischen Masten, erste Engstelle, Lecks. Fracht im Wrack: Licht hält, Arm greift, Steuer gleicht die Strömung aus. Flucht, während das Wrack kippt |
 | 4 Graben | Funksignal führt in die Tiefe. Dunkelheit, Wesen, Strömung und Lecks im Wechsel. Finale: Alle Stationen antworten nacheinander auf das Signal, das riesige Wesen erwacht friedlich, Gold bricht auf. Schlussbild |
