@@ -76,7 +76,7 @@ export default {
     { typ: 'leck', bei: 'i', n: 2, text: 'Der Druck steigt …' },
     { typ: 'stille', bei: 'j', text: 'Still! Es zieht vorbei', fertig: 'Es hat uns nicht gehört' },
     { typ: 'rammer', bei: 'l', anzahl: 2, text: 'Es sind zwei!' },
-    { typ: 'riegel', bei: 'n', text: 'Arm: Stoss den Fels weg!', fertig: 'Freie Fahrt!' },
+    { typ: 'riegel', bei: 'n', text: 'Arm: Spreng den Fels!', fertig: 'Freie Fahrt!' },
     { typ: 'text', bei: 'o', text: 'Gleich sind wir bei ihm' },
     { typ: 'finale', bei: 'q', dx: 420, dy: 60, vor: 500 },
   ],

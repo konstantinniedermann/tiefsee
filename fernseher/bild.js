@@ -6,10 +6,10 @@ import { muedeStufe, stationVon } from '../spiel/crew.js';
 import { klemme, richtungswort } from '../spiel/hilfen.js';
 import { ziel } from '../spiel/lagen.js';
 import { karteVon, kurs } from '../spiel/spiel.js';
-import { MASS } from '../spiel/werte.js';
+import { MASS, W as WERTE } from '../spiel/werte.js';
 import { bildnis } from '../zeichnen/figur.js';
 import { BLICK, krake, langerArm } from '../zeichnen/krake.js';
-import { an, eck, F, fuell, kegel, kreis, schild, schriftart, strich, text, viel } from '../zeichnen/stift.js';
+import { an, eck, F, fuell, kegel, kreis, leinwand, schild, schriftart, strich, text, viel } from '../zeichnen/stift.js';
 import { BLASENBILD, symbol } from '../zeichnen/symbole.js';
 import { haus, Welt } from '../zeichnen/welt.js';
 import { augen, ding, qualle, riese, wesen } from '../zeichnen/wesen.js';
@@ -51,6 +51,8 @@ export class LevelBild {
       v: 8 + Math.random() * 16,
     }));
     this.teile = 1;
+    /** @type {{c: HTMLCanvasElement, g: CanvasRenderingContext2D}|null} */
+    this.ebene = null;
     this.herz = 0;
     this.meldung = { s: 0, text: '', art: '' };
   }
@@ -87,6 +89,7 @@ export class LevelBild {
     if (e.typ === 'treffer' || e.typ === 'bums' || e.typ === 'panzer')
       E({ art: 'treffer', x: e.x, y: e.y, d: 0.6, farbe: e.typ === 'treffer' ? F.gefahr : F.creme });
     if (e.typ === 'fund' || e.typ === 'ranke') E({ art: 'fund', x: e.x, y: e.y, d: 0.9 });
+    if (e.typ === 'brocken') E({ art: 'splitter', x: e.x, y: e.y, d: 1.3 });
     if (e.typ === 'angriff') E({ art: 'warn', x: e.x, y: e.y, d: 2 });
     if (e.typ === 'leuchtfeuer') E({ art: 'feuer', k: e.k, d: 2.5 });
     if (e.typ === 'heiss') E({ art: 'dampf', d: 1.6 });
@@ -119,9 +122,11 @@ export class LevelBild {
     welt.zeichneFern(g, kx, ky, false);
     for (const { w, p } of W) if (w.typ === 'riese') riese(g, p[0], p[1], w.wach, t, f.fels, G.gold);
     welt.zeichneFels(g, kx, ky, false);
-    for (const { q, p } of D) ding(g, q, p[0], p[1], t, false);
+    for (const { q, p } of D) if (q.art !== 'brocken') ding(g, q, p[0], p[1], t, false);
     for (const { w, p } of W) if (w.typ !== 'qualle' && w.typ !== 'riese') wesen(g, w, p[0], p[1], false, f.fels, t);
     g.drawImage(welt.grund.loch, 0, 0);
+    // Was den Weg versperrt, steht vor dem Dunkel
+    for (const { q, p } of D) if (q.art === 'brocken') ding(g, q, p[0], p[1], t, false);
     if (G.schatten) {
       // Etwas Riesiges zieht hinter der Krake vorbei
       const w = { typ: 'gross', blick: 1, zust: 'frei', saat: 3, t };
@@ -132,33 +137,12 @@ export class LevelBild {
     }
     this.leuchtendes(g, G, W, kx, ky, t);
 
-    // Lichtkegel: harte Kante, helle Fassung der Welt dahinter
+    // Lichtkegel: helle Fassung der Welt auf eigener Ebene, zur Seite und nach vorn weich ausgeblendet
     const li = laternenort(G);
     const lx = li.x + bx - b.x - kx;
     const ly = li.y + by - b.y - ky;
     const kraft = leistung(G, 'licht');
-    const weit = reichweite(G) + 60;
-    const halb = halbwinkel(G) + 0.02;
-    g.save();
-    kegel(g, lx - Math.cos(G.licht.w) * 30, ly - Math.sin(G.licht.w) * 30, G.licht.w, halb, weit);
-    g.clip();
-    g.fillStyle = F.licht[3];
-    g.fillRect(0, 0, 1920, 1080);
-    [0.84, 0.58, 0.34].forEach((r, i) => {
-      kegel(g, lx, ly, G.licht.w, 1.4, weit * r);
-      g.fillStyle = F.licht[2 - i];
-      g.fill();
-    });
-    welt.zeichneFern(g, kx, ky, true);
-    for (const { w, p } of W) if (w.typ === 'riese') riese(g, p[0], p[1], Math.max(0.12, w.wach), t, K, G.gold);
-    welt.zeichneFels(g, kx, ky, true);
-    for (const { q, p } of D) ding(g, q, p[0], p[1], t, true);
-    for (const { w, p } of W) if (w.typ !== 'qualle' && w.typ !== 'riese') wesen(g, w, p[0], p[1], true, K, t);
-    if (G.algen > 0.3) {
-      g.fillStyle = `rgba(70,96,40,${G.algen * 0.35})`;
-      g.fillRect(0, 0, 1920, 1080);
-    }
-    g.restore();
+    this.kegelwelt(g, G, { W, D, kx, ky, lx, ly, t });
     for (const { w, p } of W) {
       if (w.typ === 'qualle') qualle(g, p[0], p[1], 0.62 + (w.saat % 4) * 0.09, t, w.saat);
       else augen(g, w, p[0], p[1], t);
@@ -249,6 +233,60 @@ export class LevelBild {
     this.anzeige(g, G, haupt, t, dt);
   }
 
+  kegelwelt(ziel, G, { W, D, kx, ky, lx, ly, t }) {
+    const welt = this.welt;
+    const w0 = G.licht.w;
+    const weit = reichweite(G) + 60;
+    const halb = halbwinkel(G);
+    const x0 = lx - Math.cos(w0) * 30;
+    const y0 = ly - Math.sin(w0) * 30;
+    const e = (this.ebene ??= leinwand(1920, 1080));
+    const g = e.g;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, 1920, 1080);
+    g.save();
+    kegel(g, x0, y0, w0, halb, weit);
+    g.clip();
+    g.fillStyle = F.licht[3];
+    g.fillRect(0, 0, 1920, 1080);
+    [0.84, 0.58, 0.34].forEach((r, i) => {
+      kegel(g, lx, ly, w0, 1.4, weit * r);
+      g.fillStyle = F.licht[2 - i];
+      g.fill();
+    });
+    welt.zeichneFern(g, kx, ky, true);
+    for (const { w, p } of W) if (w.typ === 'riese') riese(g, p[0], p[1], Math.max(0.12, w.wach), t, K, G.gold);
+    welt.zeichneFels(g, kx, ky, true);
+    for (const { q, p } of D) ding(g, q, p[0], p[1], t, true);
+    for (const { w, p } of W) if (w.typ !== 'qualle' && w.typ !== 'riese') wesen(g, w, p[0], p[1], true, K, t);
+    if (G.algen > 0.3) {
+      g.fillStyle = `rgba(70,96,40,${G.algen * 0.35})`;
+      g.fillRect(0, 0, 1920, 1080);
+    }
+    g.restore();
+    // Auslauf: innen voll, im äusseren Fünftel weich, dazu ein kurzer Auslauf nach vorn
+    g.globalCompositeOperation = 'destination-in';
+    const anteil = halb / Math.PI;
+    const rand = anteil * WERTE.licht.rand;
+    const seite = g.createConicGradient(w0 - Math.PI, x0, y0);
+    const stufen = /** @type {[number, number][]} */ ([
+      [0.5 - anteil / 2, 0],
+      [0.5 - anteil / 2 + rand / 4, 0.4],
+      [0.5 - anteil / 2 + rand / 2, 1],
+      [0.5 + anteil / 2 - rand / 2, 1],
+      [0.5 + anteil / 2 - rand / 4, 0.4],
+      [0.5 + anteil / 2, 0],
+    ]);
+    for (const [s, a] of stufen) seite.addColorStop(s, `rgba(0,0,0,${a})`);
+    g.fillStyle = seite;
+    g.fillRect(0, 0, 1920, 1080);
+    const vorn = g.createRadialGradient(x0, y0, weit * 0.86, x0, y0, weit);
+    vorn.addColorStop(0, '#000');
+    vorn.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = vorn;
+    g.fillRect(0, 0, 1920, 1080);
+    ziel.drawImage(e.c, 0, 0, 1920, 1080);
+  }
   leuchtendes(g, G, W, kx, ky, t) {
     for (const h of this.haefen) {
       if (Math.abs(h.x - kx - 960) > 1900 || Math.abs(h.y - ky - 540) > 1300) continue;
@@ -370,6 +408,21 @@ export class LevelBild {
         g.globalAlpha = 1 - u;
         for (let i = 0; i < 8; i++)
           kreis(g, e.x - kx + Math.cos(i * 0.78) * u * 130, e.y - ky + Math.sin(i * 0.78) * u * 130, 9 * (1 - u) + 2, F.greif);
+      } else if (e.art === 'splitter') {
+        for (let i = 0; i < 11; i++) {
+          const w = i * 0.57 + 0.3;
+          const r = 60 + u * (190 + (i % 4) * 70);
+          g.globalAlpha = 1 - u * u;
+          fuell(
+            g,
+            new Path2D(
+              viel(
+                eck(e.x - kx + Math.cos(w) * r, e.y - ky + Math.sin(w) * r + u * u * 260, 34 - (i % 3) * 8, 5, w + u * 4, 0.8),
+              ),
+            ),
+            i % 3 ? K : F.greif,
+          );
+        }
       } else if (e.art === 'warn') {
         // Vorankündigung: Zeichen am Bildrand oder beim Wesen
         const x = klemme(e.x - kx, 110, 1810);
@@ -491,8 +544,9 @@ export class LevelBild {
       fuell(g, schild(460, 880, 1000, 110), K);
       fuell(g, schild(480, 900, Math.max(10, 960 * Math.min(1, a.zuege / a.noetig)), 70, 3), F.leben);
       text(g, String(Math.ceil(a.t)), 960, 800, 170, { rand: 22 });
-    } else if (haupt?.art === 'auftrag' || haupt?.art === 'begegnung') {
-      const q = haupt.art === 'auftrag' ? G.auftrag : { ...G.begegnung, st: G.begegnung.sym };
+    } else if (['auftrag', 'begegnung', 'anstoss'].includes(haupt?.art)) {
+      const q =
+        haupt.art === 'auftrag' ? G.auftrag : haupt.art === 'anstoss' ? G.anstoss : { ...G.begegnung, st: G.begegnung.sym };
       g.font = schriftart(56);
       const erste = Math.min(1300, g.measureText(q.text).width);
       g.font = schriftart(48);
@@ -506,8 +560,9 @@ export class LevelBild {
       symbol(g, q.st ?? (q.schritt ? 'fund' : 'tausch'), 960 - b / 2 + 58, y + 44, 1.7, F.gold);
       text(g, q.text, 960 - b / 2 + 108, y + 63, 56, { farbe: F.creme, mitte: 'left', breit: 1300 });
       if (q.fortschritt !== undefined) {
-        fuell(g, schild(960 - b / 2 + 30, y + 80, b - 60, 12, 1), F.tiefe[1]);
-        if (q.fortschritt > 0) fuell(g, schild(960 - b / 2 + 30, y + 80, (b - 60) * q.fortschritt, 12, 1), F.greif);
+        const unter = y + h - (q.wozu ? 14 : 8);
+        fuell(g, schild(960 - b / 2 + 30, unter, b - 60, 12, 1), F.tiefe[1]);
+        if (q.fortschritt > 0) fuell(g, schild(960 - b / 2 + 30, unter, (b - 60) * q.fortschritt, 12, 1), F.greif);
       }
     }
   }

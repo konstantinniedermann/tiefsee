@@ -17,7 +17,7 @@ export function fehl(k, wort, zeig = k) {
   const n = (zahl.get(k) ?? 0) + 1;
   zahl.set(k, n);
   wackle(k);
-  spuere(25);
+  spuere(40);
   if (n >= 2) not = { k, wort, zeig };
   if (n >= 4 && !leichte.has(k)) {
     leichte.add(k);
@@ -39,8 +39,9 @@ export function vergissFehler() {
 
 /* Android vibriert. Das iPhone gibt nur beim Umlegen eines Schalters einen Tick, und nur während einer Berührung. */
 let schalter = null;
-export function spuere(ms = 12) {
-  if (navigator.vibrate) return void navigator.vibrate(ms);
+export function spuere(ms = 30) {
+  // Kürzere Impulse bringen schwache Motoren nicht in Gang
+  if (navigator.vibrate) return void navigator.vibrate(Math.max(20, ms));
   if (!schalter) {
     schalter = document.createElement('label');
     schalter.className = 'spuer';
@@ -53,4 +54,22 @@ export function spuere(ms = 12) {
     document.body.append(schalter);
   }
   schalter.click();
+}
+
+/* ---------- Alarm: dezent, nie öfter als alle fünf Sekunden ---------- */
+export const MUSTER = {
+  dran: [90],
+  stoss: [220],
+  wunde: [90, 90, 90],
+  not: [180, 110, 180, 110, 180],
+  test: [250, 120, 250],
+};
+export const PAUSE = 5000;
+export const kannBeben = () => typeof navigator.vibrate === 'function';
+let zuletzt = -PAUSE;
+/** Gibt zurück, ob es bebte. Notaufstieg und Test gehen immer durch. */
+export function bebe(art, jetzt = performance.now()) {
+  if (!kannBeben() || (jetzt - zuletzt < PAUSE && art !== 'not' && art !== 'test')) return false;
+  zuletzt = jetzt;
+  return navigator.vibrate(MUSTER[art]);
 }

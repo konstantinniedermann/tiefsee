@@ -15,6 +15,10 @@ export const L = {
   radT: -9,
   fahrtT: -9,
   licht: 0,
+  breite: 0.6,
+  breiteT: -9,
+  hebelT: {},
+  hebelN: {},
   lw: 0,
   lv: 0,
   zw: 0.4,
@@ -52,7 +56,10 @@ export function uebernimm(i) {
     L.rad = i.kurs;
     L.fahrt = i.fahrt;
   }
-  if (i.st === 'licht') L.licht = L.lw = i.ziel;
+  if (i.st === 'licht') {
+    L.licht = L.lw = i.ziel;
+    L.breite = i.breite;
+  }
   if (i.st === 'arm') {
     L.zw = i.w;
     L.zd = i.d;
@@ -311,8 +318,9 @@ function licht(bl, i, o) {
   const { g } = bl;
   const { oben, unten, t, dt, sende } = o;
   const cy = (oben + unten) / 2;
-  const cx = 195;
-  const R = Math.min(142, (unten - oben) / 2 - 18);
+  const R = Math.min(136, (unten - oben) / 2 - 18);
+  // Rechts daneben steht der Regler für breit oder tief
+  const cx = i.darfKegel ? 172 : 195;
   const m = R / SICHT;
   // Dieselbe träge Bewegung wie am Fernseher
   L.lv += (winkelDiff(i.darfKegel ? L.licht : i.ziel, L.lw) * W.licht.feder - L.lv * W.licht.daempfung) * dt;
@@ -323,9 +331,17 @@ function licht(bl, i, o) {
   g.arc(cx, cy, R, 0, TAU);
   g.clip();
   const weit = (i.weit + 430) * m * 1.25;
-  [1, 0.72, 0.42].forEach((r, k) => {
-    kegel(g, cx, cy, L.lw, i.halb, weit * r);
-    g.fillStyle = [F.licht[3], F.licht[2], F.licht[0]][k];
+  // Zur Seite hin läuft das Licht aus
+  [1, 0.93, 0.86, 0.8].forEach((r) => {
+    kegel(g, cx, cy, L.lw, i.halb * r, weit);
+    g.globalAlpha = r > 0.8 ? 0.35 : 1;
+    g.fillStyle = F.licht[3];
+    g.fill();
+  });
+  g.globalAlpha = 1;
+  [0.72, 0.42].forEach((r, k) => {
+    kegel(g, cx, cy, L.lw, i.halb * 0.8, weit * r);
+    g.fillStyle = [F.licht[2], F.licht[0]][k];
     g.fill();
   });
   o.ort[0] += (i.ort[0] - o.ort[0]) * Math.min(1, dt * 8);
@@ -417,7 +433,7 @@ function licht(bl, i, o) {
       L.licht = Math.atan2(y - cy, x - cx);
       spaeter('licht', { a: 'licht', w: L.licht });
     };
-    bl.flaeche(cx - R - 40, cy - R - 24, 2 * R + 80, 2 * R + 48, {
+    bl.flaeche(cx - R - 26, cy - R - 24, 2 * R + 52, 2 * R + 48, {
       id: 'kegel',
       ab: setze,
       zieh: (x, y) => {
@@ -425,6 +441,7 @@ function licht(bl, i, o) {
         o.gelernt('kegel', true);
       },
     });
+    regler(bl, i, o, 360, cy, R);
   }
   if (i.extra) {
     const x = cx + Math.cos(i.extra.w) * Math.min(R - 14, i.extra.d * m);
@@ -479,10 +496,48 @@ function licht(bl, i, o) {
       marke: [cx, cy + R - 20],
       weg: (u) => [cx + Math.cos(-0.9 + u * 1.8) * R, cy + Math.sin(-0.9 + u * 1.8) * R],
     },
+    {
+      k: 'breite',
+      an: i.darfKegel && !o.einfach,
+      satz: 'Oben breit, unten weit',
+      weg: (u) => [360, cy + Math.cos(u * TAU) * R * 0.5],
+      marke: [250, cy + R + 4],
+    },
   ];
+}
+/** Schieber für das Licht: oben breit und kurz, unten schmal und weit */
+function regler(bl, i, o, x, cy, R) {
+  const { g } = bl;
+  const { t } = o;
+  if (bl.gedrueckt('breite')) L.breiteT = t;
+  if (t - L.breiteT > 0.7) L.breite = i.breite;
+  const h = R - 6;
+  const lang = h - 42;
+  fuell(g, new Path2D(schild(x - 24, cy - h, 48, 2 * h, 4)), K);
+  strich(g, new Path2D(`M${x} ${cy - lang}V${cy + lang}`), 5, F.tiefe[1]);
+  const zeichen = (y, halb, r) => {
+    kegel(g, x, y + r / 2, -Math.PI / 2, halb, r);
+    g.fillStyle = F.licht[1];
+    g.fill();
+  };
+  zeichen(cy - h + 18, 0.85, 20);
+  zeichen(cy + h - 19, 0.24, 28);
+  const y = cy + lang - 14 - L.breite * (2 * lang - 28);
+  fuell(g, new Path2D(schild(x - 27, y - 18, 54, 36, 4)), K);
+  fuell(g, new Path2D(schild(x - 21, y - 13, 42, 26, 3)), F.gold);
+  rillen(g, x, y, 22);
+  const setze = (_x, yy) => {
+    const alt = L.breite;
+    L.breite = klemme((cy + lang - 14 - yy) / (2 * lang - 28), 0, 1);
+    if (Math.floor(alt * 5) !== Math.floor(L.breite * 5)) raste(o);
+    spaeter('breite', { a: 'breite', v: Math.round(L.breite * 100) / 100 });
+    o.gelernt('breite', true);
+  };
+  bl.flaeche(x - 34, cy - h - 6, 68, 2 * h + 12, { id: 'breite', ab: setze, zieh: setze });
 }
 
 /* ---------- Herz: im Takt drücken gibt Kraft, die Adern verteilen sie ---------- */
+/** @type {[string, string, string][]} */
 const ADERN = [
   ['antrieb', 'steuer', 'Schwimmen'],
   ['licht', 'licht', 'Licht'],
@@ -491,16 +546,19 @@ const ADERN = [
 function maschine(bl, i, o) {
   const { g } = bl;
   const { oben, unten, t, sende } = o;
-  const cy = (oben + unten) / 2;
+  // Die Hebel brauchen Höhe. Wer nur sie bedient, bekommt sie grösser.
+  const hoch = o.einfach ? 0 : i.darfHerz ? 134 : 210;
+  const y = unten + 76 - hoch;
+  const boden = o.einfach ? unten : y - 14;
+  const cy = (oben + boden) / 2;
   const cx = 195;
-  const R = Math.min(128, (unten - oben) / 2 - 14);
+  const R = Math.min(128, (boden - oben) / 2 - 10);
   const T = W.herz.takt;
-  const y = unten + 8;
-  // Adern vom Herz zu den drei Knöpfen, so dick wie das, was hindurchfliesst
+  // Adern vom Herz zu den drei Hebeln, so dick wie das, was hindurchfliesst
   if (!o.einfach)
     ADERN.forEach(([z], k) => {
       const x = 76 + k * 119;
-      const p = new Path2D(`M${cx + (k - 1) * 46} ${cy + R - 14}Q${cx + (k - 1) * 90} ${y - 20} ${x} ${y + 8}`);
+      const p = new Path2D(`M${cx + (k - 1) * 46} ${cy + R - 14}Q${cx + (k - 1) * 90} ${y - 14} ${x} ${y + 6}`);
       strich(g, p, 10 + i.kabel[z] * 5, K);
       strich(g, p, 3 + i.kabel[z] * 5, i.kabel[z] ? F.leben : F.tiefe[1]);
     });
@@ -573,34 +631,12 @@ function maschine(bl, i, o) {
       auf: (_x, _y, q) => q.weit > 60 && fehl('herz', 'Drücken statt drehen'),
     });
   if (!o.einfach) {
-    ADERN.forEach(([z, sym, wort], k) => {
-      const x = 20 + k * 119;
-      bl.taste(
-        `k${z}`,
-        x,
-        y,
-        112,
-        60,
-        i.darfKabel,
-        {
-          tipp: () => {
-            sende({ a: 'kabel', z });
-            spuere(12);
-            o.gelernt('kabel', true);
-          },
-        },
-        (yy) => {
-          symbol(g, sym, x + 25, yy + 22, 0.85, K);
-          for (let q = 0; q < 3; q++) kreis(g, x + 54 + q * 18, yy + 22, 7, q < i.kabel[z] ? F.rot : 'rgba(11,9,32,.2)');
-          text(g, wort, x + 56, yy + 47, 17, { farbe: K, breit: 98 });
-        },
-      );
-    });
+    ADERN.forEach((q, k) => hebel(bl, i, o, q, 76 + k * 119, y, hoch));
     // Lärm weckt Schlafende
-    fuell(g, schild(349, cy - 62, 26, 104, 2), K);
-    const h = 92 * klemme(i.laerm, 0.02, 1);
-    fuell(g, new Path2D(schild(355, cy + 36 - h, 14, h, 1)), i.laerm > 0.6 ? F.gefahr : F.schlaf);
-    text(g, 'Lärm', 362, cy + 62, 17, { farbe: F.creme });
+    fuell(g, new Path2D(schild(349, cy - 58, 26, 90, 2)), K);
+    const h = 78 * klemme(i.laerm, 0.02, 1);
+    fuell(g, new Path2D(schild(355, cy + 26 - h, 14, h, 1)), i.laerm > 0.6 ? F.gefahr : F.schlaf);
+    text(g, 'Lärm', 362, cy + 52, 17, { farbe: F.creme });
   }
   if (i.extra?.typ === 'rohre')
     i.extra.offen.forEach((offen, k) => {
@@ -629,11 +665,55 @@ function maschine(bl, i, o) {
     {
       k: 'kabel',
       an: i.darfKabel && !o.einfach,
-      satz: 'Tippe, wer Kraft braucht',
-      weg: (v) => [76 + Math.floor(v * 3) * 119, y + 28 + Math.sin(v * TAU * 3) * 6],
-      marke: [cx, y - 20],
+      satz: 'Hebel hoch: mehr Kraft dorthin',
+      weg: (v) => [76, y + hoch - 40 - Math.min(1, v * 1.5) * (hoch - 74)],
+      marke: [cx, y - 14],
     },
   ];
+}
+/** Hebel mit vier Stellungen. Vier Teile Kraft gibt es: Steigt einer, sinkt notfalls ein anderer. */
+function hebel(bl, i, o, [z, sym, wort], x, y, hoch) {
+  const { g } = bl;
+  const { t, sende } = o;
+  const id = `h${z}`;
+  if (bl.gedrueckt(id)) L.hebelT[z] = t;
+  const n = t - (L.hebelT[z] ?? -9) < 0.6 ? (L.hebelN[z] ?? i.kabel[z]) : i.kabel[z];
+  const oben = y + 20;
+  const lang = hoch - 62;
+  const stelle = (v) => oben + lang - (v / 3) * lang;
+  fuell(g, new Path2D(schild(x - 54, y, 108, hoch, 5)), K);
+  fuell(g, new Path2D(schild(x - 47, y + 6, 94, hoch - 12, 4)), F.tiefe[2]);
+  strich(g, new Path2D(`M${x} ${stelle(0)}V${stelle(3)}`), 15, K);
+  if (n) strich(g, new Path2D(`M${x} ${stelle(0)}V${stelle(n)}`), 8, F.leben);
+  for (let k = 0; k < 4; k++)
+    for (const s of [-1, 1])
+      strich(g, new Path2D(`M${x + s * 24} ${stelle(k)}h${s * 12}`), 4, k && k <= n ? F.leben : F.tiefe[0]);
+  const dy = stelle(n);
+  const f = i.darfKabel ? F.gold : F.tiefe[0];
+  fuell(g, new Path2D(schild(x - 31 + ausschlag(id), dy - 15, 62, 30, 4)), K);
+  fuell(g, new Path2D(schild(x - 26 + ausschlag(id), dy - 11, 52, 22, 3)), f);
+  if (i.darfKabel) rillen(g, x + ausschlag(id), dy, 28);
+  symbol(g, sym, x - 32, y + hoch - 19, 0.62, F.gold);
+  text(g, wort, x + 11, y + hoch - 13, 17, { farbe: F.creme, breit: 62 });
+  if (!i.darfKabel) return;
+  const setze = (_x, yy) => {
+    const soll = Math.round(klemme((stelle(0) - yy) / lang, 0, 1) * 3);
+    L.hebelT[z] = t;
+    if (soll === (L.hebelN[z] ?? -1) && bl.gedrueckt(id)) return;
+    L.hebelN[z] = soll;
+    if (soll === i.kabel[z]) return;
+    raste(o);
+    sende({ a: 'kabel', z, n: soll });
+    o.gelernt('kabel', true);
+  };
+  bl.flaeche(x - 58, y - 4, 116, hoch + 6, {
+    id,
+    ab: (xx, yy) => {
+      L.hebelN[z] = i.kabel[z];
+      setze(xx, yy);
+    },
+    zieh: setze,
+  });
 }
 
 /* ---------- Greifarm und Abwehr ---------- */
@@ -674,6 +754,7 @@ function arm(bl, i, o) {
       const s = 1 + Math.sin(t * 5) * 0.08;
       fuell(g, viel(eck(x, y, 30 * s, 7, 0.3)), K);
       strich(g, `M${Math.round(x - 8)} ${Math.round(y - 20)}l12 14l-12 10l10 16`, 6, F.gold);
+      for (let k = 0; k < (d.noch ?? 0); k++) kreis(g, x + (k - (d.noch - 1) / 2) * 13, y + 42, 5, F.gold);
     } else {
       const s = d.art === 'perle' ? 0.7 : d.richtig ? 1.15 + Math.sin(t * 6) * 0.15 : 1;
       const grau = d.art === 'ranke' && !d.richtig;

@@ -157,7 +157,11 @@ export class Bot {
         this.gezielt > t - 3
       );
     if (i.st === 'steuer')
-      return tv.auftrag && ['befreien', 'bergen', 'holen', 'riegel', 'stille'].includes(tv.auftrag.was) && i.fern < 5;
+      return (
+        tv.auftrag &&
+        ['befreien', 'bergen', 'holen', 'riegel', 'stille'].includes(tv.auftrag.was) &&
+        i.fern < (tv.auftrag.was === 'riegel' ? 9 : 5)
+      );
     return false;
   }
 
@@ -171,7 +175,7 @@ export class Bot {
       const d = Math.hypot(auftrag.ring.x, auftrag.ring.y);
       w = Math.atan2(auftrag.ring.y, auftrag.ring.x);
       k = klemme(d / 400, 0, 1);
-    } else if (arbeit && i.fern < 9) k = i.fern <= 3 ? 0 : 0.6;
+    } else if (arbeit && i.fern < 9) k = i.fern <= (auftrag.was === 'riegel' ? 8 : 3) ? 0 : 0.6;
     else if (auftrag?.was === 'stille') k = 0;
     else if (auftrag?.was === 'finale-licht' || auftrag?.was === 'finale-arm') k = 0;
     else if (auftrag?.was === 'greifen') k = 0.15;
@@ -252,6 +256,9 @@ export class Bot {
         this.sage('schlaf', t);
       }
     }
+    // Schmal und tief für Ferne, breit für alles rundum, schmal auch neben Schlafenden
+    const breite = tv.schlaf.length ? 0.15 : tv.wach.length ? 0.35 : 0.6;
+    if (Math.abs(breite - i.breite) > 0.1) this.aus.push({ a: 'breite', v: breite });
     if (ziel === null) return;
     this.gezielt = t;
     if (Math.abs(winkelDiff(ziel, i.ziel)) > 0.07) this.aus.push({ a: 'licht', w: ziel + (this.zufall() - 0.5) * 0.08 });

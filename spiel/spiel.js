@@ -1,8 +1,9 @@
 // Spielstand, fester Schritt und alle Handlungen. Kennt weder Bild noch Netz noch Uhr.
 
+import { schrittAnstoss } from './anstoss.js';
 import { AUSBAU_IDS, AUSBAUTEN, crewCode } from './ausbau.js';
 import { baue, neuerBau, schrittBau } from './bauen.js';
-import { druecke, greife, hat, ping, schrittArme, schrittBoot, stecke } from './boot.js';
+import { druecke, greife, hat, ping, schrittArme, schrittBoot, stecke, stelle } from './boot.js';
 import {
   anwesend,
   besetzt,
@@ -19,6 +20,7 @@ import {
   verteile,
   wechsle,
   wecke,
+  ziehZurueck,
 } from './crew.js';
 import { neueSzene, schrittBegegnung, schrittSzene } from './geschichte.js';
 import { klang, klemme, melde, zufall, zwischen } from './hilfen.js';
@@ -35,7 +37,7 @@ export function karteVon(nr) {
   return karten.get(nr);
 }
 /** Erhöhen, sobald alte Speicherstände nicht mehr passen, etwa nach neuen Lagen in einem Level */
-export const STANDVERSION = 4;
+export const STANDVERSION = 5;
 const leereStatistik = () => ({
   schaden: 0,
   funde: 0,
@@ -108,7 +110,7 @@ export function setzeLevel(G, nr) {
     schutz: 0,
     boot: { x, y, vx: 0, vy: 0, kurs: 0, fahrt: 0, vmax: 0, sx: 0, sy: 0, stossZeit: -99 },
     strom: { druck: 0.7, hitze: 0, heissBis: 0, pumpt: 0, kabel: { antrieb: 2, licht: 1, arm: 1 } },
-    licht: { ziel: 0, w: 0, v: 0 },
+    licht: { ziel: 0, w: 0, v: 0, breite: W.licht.start },
     ping: null,
     zielen: { w: 0.4, d: 480, pause: 0 },
     arme: [
@@ -145,6 +147,9 @@ export function setzeLevel(G, nr) {
     stau: { s: 0, t: 0, bis: 0 },
     szene: null,
     begegnung: null,
+    anstoss: null,
+    anstossBis: -99,
+    brach: {},
   });
   for (const [art, k, dx, dy] of D.funde ?? [])
     G.funde.push({ id: `f${++G.laufNr}`, art, x: karte.knoten[k][0] + dx, y: karte.knoten[k][1] + dy });
@@ -280,6 +285,7 @@ function schrittLevel(G, dt) {
   schrittWesen(G, karte, dt);
   schrittJobs(G, karte, dt);
   schrittBegegnung(G);
+  schrittAnstoss(G, dt);
   const b = G.boot;
   G.statistik.meter += (Math.hypot(b.vx, b.vy) * dt) / 20;
   const st = karte.wegStelle(b.x, b.y, G.s, Math.min(G.s + 2500, sperre(G, karte)));
@@ -501,6 +507,7 @@ export function handle(G, id, m) {
   }
   if (m.a === 'platz') return void wechsle(G, f, m.p);
   if (m.a === 'tausch') return tauscheJa(G, f, m.ja === true);
+  if (m.a === 'zurueck') return void ziehZurueck(G, f);
   if (m.a === 'gelernt' && typeof m.k === 'string' && m.k.length < 12) {
     f.gelernt[m.k] = true;
     return;
@@ -550,6 +557,9 @@ export function handle(G, id, m) {
     case 'licht':
       if (darf(G, f, 'kegel')) G.licht.ziel = zahl(m.w, -10, 10) ?? G.licht.ziel;
       break;
+    case 'breite':
+      if (darf(G, f, 'kegel')) G.licht.breite = zahl(m.v, 0, 1) ?? G.licht.breite;
+      break;
     case 'ping':
       if (darf(G, f, 'ping')) klang(f, ping(G, karteVon(G.level)) ? 'gut' : 'schlecht');
       break;
@@ -557,7 +567,8 @@ export function handle(G, id, m) {
       if (darf(G, f, 'herz') && !druecke(G, m.gut === true)) klang(f, 'schlecht');
       break;
     case 'kabel':
-      if (darf(G, f, 'kabel') && typeof m.z === 'string') klang(f, stecke(G, m.z) ? 'gut' : 'schlecht');
+      if (darf(G, f, 'kabel') && typeof m.z === 'string')
+        klang(f, (m.n === undefined ? stecke(G, m.z) : stelle(G, m.z, m.n)) ? 'gut' : 'schlecht');
       break;
     case 'ziel':
       if (darf(G, f, 'ziel')) {

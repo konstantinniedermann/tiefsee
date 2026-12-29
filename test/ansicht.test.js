@@ -7,12 +7,12 @@ import { beitreten, handle, neuesSpiel, schritt, starte } from '../spiel/spiel.j
 
 const ERLAUBT = {
   steuer: 'st kurs fahrt darfKurs darfFahrt v tempo meter strom ziel art fern extra still',
-  licht: 'st w ziel halb weit kraft trueb darfKegel darfPing bereit ping alter ort extra',
+  licht: 'st w ziel halb breite weit kraft trueb darfKegel darfPing bereit ping alter ort extra',
   maschine: 'st druck hitze heiss laerm kabel darfHerz darfKabel batterie extra',
   arm: 'st w d dinge munition laden kraft frei haelt arm darfZiel darfGreif daneben extra',
 };
 const GEMEINSAM =
-  'phase ich platz laeuft muede schlaf klang hinweis dran hilf plan anfrage gefahr lehre einfach gelernt i job aufstieg hafen szene crew helfer klar weiter';
+  'phase ich platz laeuft muede schlaf klang hinweis dran hilf plan anfrage gebeten beben gefahr lehre einfach gelernt i job aufstieg hafen szene crew helfer klar weiter';
 
 test('jede Station sieht nur ihr eigenes Wissen', () => {
   const G = neuesSpiel({ saat: 3 });

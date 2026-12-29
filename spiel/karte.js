@@ -5,7 +5,7 @@ const ZELLE = 800;
 
 export function baueKarte(D) {
   // Alle Strecken etwas länger, damit zwischen den Lagen Zeit zum Reden bleibt
-  const DEHNE = 1.16;
+  const DEHNE = D.dehne ?? 1.16;
   const K = Object.fromEntries(Object.entries(D.knoten).map(([k, [x, y, r]]) => [k, [x * DEHNE, y * DEHNE, r]]));
   /** @type {number[][]} */
   const kanten = [];

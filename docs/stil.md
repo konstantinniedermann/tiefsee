@@ -109,7 +109,7 @@ Riffkante, Wrackfeld und Graben sind noch nicht gezeichnet.
 | Was | Wie |
 |---|---|
 | Krake | träge, Arme folgen mit rund 0,3 s Verspätung |
-| Lichtkegel | schwerer Schwenk mit leichtem Nachfedern |
+| Lichtkegel | schwerer Schwenk mit leichtem Nachfedern, der Rand läuft über das äussere Fünftel weich aus [N] |
 | Crew | wenige klare Posen wie Stabfiguren |
 | Wesen | lange still, dann ein schneller Vorstoss mit Ankündigung |
 | Kraut und Quallen | langsames Wiegen, vorne stärker als hinten |

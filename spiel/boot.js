@@ -5,9 +5,14 @@ import { W } from './werte.js';
 
 export const hat = (G, a) => G.ausbau.includes(a);
 export const leistung = (G, z) => G.strom.kabel[z] * G.strom.druck;
-export const halbwinkel = (G) => (hat(G, 'licht') ? W.licht.halbWeit : W.licht.halb);
+/** Halber Winkel des Lichts samt Auslauf: 0 ist tief und schmal, 1 breit und kurz */
+export const halbwinkel = (G) =>
+  W.licht.tief * (W.licht.breit / W.licht.tief) ** (G.licht.breite ?? W.licht.start) * (hat(G, 'licht') ? W.licht.laterne[0] : 1);
 export const reichweite = (G) =>
   (W.licht.grund + W.licht.jeStrom * Math.min(3, leistung(G, 'licht'))) *
+  // Was breiter leuchtet, reicht weniger weit
+  Math.sqrt(W.licht.flaeche / (halbwinkel(G) / (hat(G, 'licht') ? W.licht.laterne[0] : 1))) *
+  (hat(G, 'licht') ? W.licht.laterne[1] : 1) *
   (1 - W.licht.truebe * G.algen) *
   (0.5 + 0.5 * wirkung(G, 'licht'));
 export function laterne(G) {
@@ -22,7 +27,7 @@ export function beleuchtet(G, x, y, rand = 0) {
   const d = Math.hypot(dx, dy);
   return (
     d < reichweite(G) + 120 + rand &&
-    Math.abs(winkelDiff(Math.atan2(dy, dx), G.licht.w)) < halbwinkel(G) + rand / Math.max(200, d)
+    Math.abs(winkelDiff(Math.atan2(dy, dx), G.licht.w)) < halbwinkel(G) * (1 - W.licht.rand / 2) + rand / Math.max(200, d)
   );
 }
 export const entfernung = (G, x, y) => Math.hypot(x - G.boot.x, y - G.boot.y);
@@ -138,6 +143,19 @@ export function stecke(G, z) {
   k[z]++;
   melde(G, 'kabel', { z });
   return true;
+}
+
+/** Hebel auf eine Stellung ziehen. Fehlt freie Kraft, sinkt der höchste andere Hebel mit. */
+export function stelle(G, z, n) {
+  const k = G.strom.kabel;
+  if (!Object.hasOwn(k, z) || !Number.isInteger(n) || n < 0 || n > 3 || n === k[z]) return false;
+  if (n < k[z]) {
+    k[z] = n;
+    melde(G, 'kabel', { z });
+    return true;
+  }
+  while (k[z] < n && stecke(G, z));
+  return k[z] === n;
 }
 
 export function ping(G, karte) {

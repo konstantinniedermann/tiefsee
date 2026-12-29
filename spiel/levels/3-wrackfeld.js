@@ -62,7 +62,7 @@ export default {
     { typ: 'text', bei: 'b', text: 'Die Strömung drückt!' },
     { typ: 'text', bei: 'd', vor: 900, text: 'Eng! Langsam durch' },
     { typ: 'leck', bei: 'e', n: 1, text: 'Etwas hat uns geritzt!' },
-    { typ: 'riegel', bei: 'f', text: 'Arm: Stoss die Trümmer weg!', fertig: 'Freie Fahrt!' },
+    { typ: 'riegel', bei: 'f', sperre: 'Trümmer versperren den Weg', text: 'Arm: Spreng die Trümmer!', fertig: 'Freie Fahrt!' },
     { typ: 'rammer', bei: 'g', anzahl: 1 },
     { typ: 'leck', bei: 'h', n: 2, text: 'Die Hülle ächzt …' },
     { typ: 'stille', bei: 'i', text: 'Still! Es zieht vorbei', fertig: 'Es hat uns nicht gehört' },

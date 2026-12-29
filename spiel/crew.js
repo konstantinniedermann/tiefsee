@@ -119,6 +119,7 @@ export function geh(G, f, platz) {
   f.weckTipps = 0;
   f.leicht = {};
   f.anfrage = null;
+  ziehZurueck(G, f);
   f.platz = platz;
   f.job = platz && JOBS.includes(platz) ? { typ: platz.replace(/\d$/, ''), n: 0 } : null;
   const [zx, zy] = ortVon(G, platz, f.hut);
@@ -155,14 +156,24 @@ export function wechsle(G, f, platz) {
     if (wer.bot) wer.gestoert = G.zeit;
     return true;
   }
+  // Eine Anfrage zur Zeit: weder zwei an dieselbe Person noch zwei von derselben
+  if (wer.anfrage && wer.anfrage.von !== f.id) return false;
+  ziehZurueck(G, f);
   wer.anfrage = { von: f.id, hut: f.hut, name: f.name, bis: G.zeit + 12 };
   klang(wer, 'tausch');
   return true;
 }
+/** Wen hat diese Person um Tausch gebeten? */
+export const gebeten = (G, f) => figuren(G).find((q) => q.anfrage?.von === f.id);
+export function ziehZurueck(G, f) {
+  const wer = gebeten(G, f);
+  if (wer) wer.anfrage = null;
+  return !!wer;
+}
 export function tauscheJa(G, f, ja) {
   const a = f.anfrage && G.figuren[f.anfrage.von];
   f.anfrage = null;
-  if (!a || !ja) return;
+  if (!a?.da || !ja) return;
   const meiner = f.platz;
   const seiner = a.platz;
   geh(G, a, meiner);

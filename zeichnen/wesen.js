@@ -454,20 +454,33 @@ export function ding(g, f, x, y, t, hell) {
       strich(g, 'M-38 -34q-12 34 0 66M38 -34q12 34 0 66', 6, `rgba(88,214,192,${0.4 + Math.sin(t * 4) * 0.35})`);
     });
   } else if (f.art === 'brocken') {
-    const c = hell ? K : '#17153f';
+    // Ein Hindernis muss man auch im Dunkeln sehen: schwarz mit heller Kante
+    const c = K;
     const splitter = 1 - f.heil;
     an(g, x, y, 1, 0, () => {
-      for (const [a, b, r, d] of [
-        [0, 0, 150, 0.2],
-        [-40, -170, 120, 1],
-        [30, 180, 130, 2],
-        [90, -60, 90, 0.6],
-        [-90, 90, 90, 1.4],
-      ])
-        fuell(g, viel(eck(a + a * splitter * 0.4, b + b * splitter * 0.3, r, 7, d, 0.86)), c);
-      if (hell) {
+      for (const rand of [true, false])
+        for (const [a, b, r, d] of [
+          [0, 0, 150, 0.2],
+          [-40, -170, 120, 1],
+          [30, 180, 130, 2],
+          [90, -60, 90, 0.6],
+          [-90, 90, 90, 1.4],
+        ]) {
+          const p = viel(eck(a + a * splitter * 0.4, b + b * splitter * 0.3, r, 7, d, 0.86));
+          if (rand) strich(g, p, 12, hell ? K : F.tiefe[0]);
+          else fuell(g, p, c);
+        }
+      if (hell || f.gesehen) {
+        g.globalAlpha = hell ? 1 : 0.55;
         strich(g, 'M-60 -190L-10 -110L-50 -40L20 30L-20 110L40 190', 10 + splitter * 16, F.greif);
         if (splitter > 0.3) strich(g, 'M-10 -110L70 -80M20 30L-90 70', 9 + splitter * 10, F.greif);
+        // So viele Schallstösse braucht es noch
+        for (let i = 0; i < (f.noch ?? 0); i++) {
+          const px = (i - (f.noch - 1) / 2) * 62;
+          kreis(g, px, -330, 27, K);
+          strich(g, `M${px - 9} -340A12 12 0 0 1 ${px - 9} -320M${px} -346A20 20 0 0 1 ${px} -314`, 6, F.gold);
+        }
+        g.globalAlpha = 1;
       }
     });
   } else if (f.art === 'ranke') {

@@ -69,7 +69,7 @@ vorher an [S], mit Ton und Bild. Keine Aufgabe verlangt, beide Bildschirme gleic
 | Bereich | Fernseher, alle | Sonar, nur auf dem Handy |
 |---|---|---|
 | Direkt ums Boot, etwa eine halbe Bootslänge [S] | schwache Umrisse | Umrisse |
-| Im Lichtkegel | volle Farbe und Einzelheiten | Umrisse |
+| Im Lichtkegel, zur Seite weich auslaufend, einstellbar von breit bis tief [N] | volle Farbe und Einzelheiten | Umrisse |
 | Übriges Bild | dunkelblau, nur Leuchtendes und Augen | Umrisse von Wänden, Punkte für Wesen und Fundstücke |
 | Ausserhalb des Bilds, bis etwa zwei Bildbreiten [S] | nichts | wie oben, je Ping einige Sekunden lang |
 
@@ -155,7 +155,7 @@ Sie nützen etwas, sind nie nötig und erscheinen nie während einer Gefahr.
 **Wechseln [N]:** jederzeit frei. Auf dem Handy tippt man im Bootsplan auf eine Station, die Figur läuft am Fernseher
 von selbst hin, etwa 2 Sekunden [S]. Jede Figur hat Farbe, Form und Symbol, die auch auf ihrem Handy stehen.
 
-**Besetzter Platz:** Man fragt einen Tausch an, die andere Person bestätigt mit einem Tipp. Ohne Antwort passiert
+**Besetzter Platz:** Man fragt mit einem Doppeltipp einen Tausch an und kann die Anfrage zurückziehen [N], die andere Person bestätigt mit einem Tipp. Ohne Antwort passiert
 nichts. Eine eingenickte Figur darf ohne Bestätigung abgelöst werden.
 
 **Müdigkeit [N]:** Figuren ermüden an der Aufgabe, die sie lange ausüben, und erholen sich durch Wechsel.
@@ -189,12 +189,12 @@ nichts. Eine eingenickte Figur darf ohne Bestätigung abgelöst werden.
 holt die Boje, die seinen Ruf gehört hat, befreit den Wegweiser, birgt das Horn und weckt den Schlafenden im Graben. Die
 Strömung ist sein Atem, die Tiefe der Weg zu ihm, Angreifer sind erschrocken, nicht böse.
 
-Jedes Level dauert 8 bis 10 Minuten: ruhiger Einstieg, steigender Druck, Auftrag, Höhepunkt, sicherer Hafen. Dazu ein
+Level 1 dauert 6 bis 7 Minuten, die anderen 8 bis 10 [N]: ruhiger Einstieg, steigender Druck, Auftrag, Höhepunkt, sicherer Hafen. Dazu ein
 bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa alle 2 Minuten.
 
 | # | Ort | Auftrag | Neu |
 |---|---|---|---|
-| 1 | Riffkante | Verlorene Boje einholen | Vier Stationen, Wechseln, Müdigkeit |
+| 1 | Riffkante (6 bis 7 Minuten) | Verlorene Boje einholen | Vier Stationen, Wechseln, Müdigkeit |
 | 2 | Kelpwald | Verheddertes Wesen befreien | Schlafende Wesen, Licht und Lärm |
 | 3 | Wrackfeld | Horn aus einem Wrack bergen | Engstellen, Lecks, Strömung |
 | 4 | Graben | Den Schlafenden wecken | Alles zusammen, grosses Finale |
@@ -250,7 +250,7 @@ zweiten Ausbau dank Material etwa 6.
 
 | Ausbau | Verändert das Spiel | Am Boot sichtbar |
 |---|---|---|
-| Weiter Lichtkegel | Doppelte Breite, weckt aber leichter | Grosse Laterne |
+| Grosse Laterne | Licht breiter und weiter, weckt aber leichter | Grosse Laterne |
 | Zweiter Greifarm | Zwei Dinge gleichzeitig halten | Zweiter türkiser Arm mit Zange |
 | Stille Schwimmarme | Volle Fahrt ohne Lärm | Feiner Flaum an den Armen |
 | Panzerhülle | Ein Rammstoss pro Abschnitt bleibt folgenlos | Schuppenplatten am Mantel |
@@ -311,7 +311,7 @@ Geprüft wird mit Stichproben [N], Umfang in `plan.md`, Abschnitt 7.
   Handlung zur Wahl, Extrajobs zählen mit. In Gefahren gilt dasselbe nach 10 Sekunden [S], ohne Extrajobs. Eine Station
   nur zu besetzen, zählt nicht. Sinnvoll ist, was den Spielstand messbar verbessert. Grosse Crews bekommen dafür in
   Gefahren mehr Lecks, Nachladen und Wesen, keine eigenen Gefahrenarten.
-- Jedes Level dauert mit einer durchschnittlichen simulierten Crew 8 bis 10 Minuten.
+- Level 1 dauert mit einer durchschnittlichen simulierten Crew 6 bis 7 Minuten, jedes andere 8 bis 10.
 - Drei verschiedene Ausbau-Wege führen zu einer schaffbaren Reise.
 - Kein Handy erhält Daten, die seine Station nicht kennen darf.
 - Ob es Spass macht, beurteilen nur Menschen.

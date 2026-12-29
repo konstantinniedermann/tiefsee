@@ -5,6 +5,8 @@ export default {
   auftrag: 'Holt die verlorene Boje',
   ort: 'riff',
   tiefe: 30,
+  // Das Übungslevel ist kürzer als die anderen
+  dehne: 1,
   knoten: {
     hafen0: [0, 0, 640],
     a: [1300, 80, 620],
@@ -60,16 +62,6 @@ export default {
     { typ: 'leck', bei: 'h', vor: 200, text: 'Es knackt … eine Wunde!' },
     { typ: 'rammer', bei: 'j', anzahl: 1 },
     {
-      typ: 'bergen',
-      art: 'laterne',
-      wohin: 'Laternen',
-      bei: 'k',
-      dx: 0,
-      dy: 380,
-      text: 'Arm: Sammelt die Laternen ein!',
-      fertig: 'Sie leuchten wieder!',
-    },
-    {
       typ: 'holen',
       art: 'boje',
       wohin: 'Boje',
@@ -80,7 +72,7 @@ export default {
       fertig: 'Die Boje! Sie bewahrt den Ruf',
     },
     { typ: 'rammer', bei: 'o', anzahl: 1, text: 'Es will die Boje!' },
-    { typ: 'riegel', bei: 'p', text: 'Arm: Stoss den Fels weg!', fertig: 'Freie Fahrt!' },
+    { typ: 'riegel', bei: 'p', text: 'Arm: Spreng den Fels!', fertig: 'Freie Fahrt!' },
     { typ: 'text', bei: 'r', text: 'Der Hafen leuchtet schon' },
   ],
 };

@@ -2,8 +2,9 @@
 
 import { AUSBAUTEN } from './ausbau.js';
 import { bauAnsicht } from './bauen.js';
+import { beben } from './beben.js';
 import { entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
-import { aufteilung, darf, doppelOffen, inhaber, JOBS, muedeStufe, STATIONEN, sitzt, stationVon } from './crew.js';
+import { aufteilung, darf, doppelOffen, gebeten, inhaber, JOBS, muedeStufe, STATIONEN, sitzt, stationVon } from './crew.js';
 import { STATIONSNAME } from './einstieg.js';
 import { rund } from './hilfen.js';
 import { ziel } from './lagen.js';
@@ -53,7 +54,8 @@ const STATION = {
     return {
       w: rund(G.licht.w, 2),
       ziel: rund(G.licht.ziel, 2),
-      halb: halbwinkel(G),
+      halb: rund(halbwinkel(G), 2),
+      breite: rund(G.licht.breite, 2),
       weit: Math.round(reichweite(G) / 40) * 40,
       kraft: rund(leistung(G, 'licht'), 1),
       trueb: rund(G.algen, 1),
@@ -95,7 +97,7 @@ const STATION = {
     const dinge = [
       ...G.funde
         .filter((o) => entfernung(G, o.x, o.y) < 1100 && erkennbar(G, o))
-        .map((o) => rel(o, { art: o.art, zug: rund(o.zug ?? 0, 1), richtig: !!o.richtig })),
+        .map((o) => rel(o, { art: o.art, zug: rund(o.zug ?? 0, 1), richtig: !!o.richtig, ...(o.noch ? { noch: o.noch } : {}) })),
       ...G.wesen
         .filter(
           (o) =>
@@ -178,6 +180,7 @@ function gerufen(G, f) {
   if (G.wesen.some(feindlich) && (st === 'arm' || st === 'licht')) return 'wach';
   if (a?.was === 'stille') return st ? 'stille' : null;
   if (a && a.st === st) return a.was;
+  if (G.anstoss?.wer === f.id) return `anstoss-${G.anstoss.k}`;
   if (offenesLeck(G) && !f.job && ohneBots(G)) return 'leck';
   return null;
 }
@@ -217,6 +220,8 @@ export function hauptsache(G) {
     const ruf = blase && mensch(blase) ? { id: blase[0], ...blase[1] } : null;
     return { haupt: { art: 'begegnung', text: G.begegnung.text }, blase: ruf };
   }
+  // Den tiefsten Rang haben Hilfen für Liegengebliebenes
+  if (!a && !G.gefahr && G.anstoss) return { haupt: { art: 'anstoss', text: G.anstoss.text }, blase: null };
   return { haupt: a ? { art: 'auftrag', text: a.text } : null, blase: blase ? { id: blase[0], ...blase[1] } : null };
 }
 
@@ -250,6 +255,8 @@ function hinweis(G, f) {
     return f.job.fertig ? { text: WIRKUNG[f.job.typ](f.job), art: 'gut' } : { text: WOZU[f.job.typ](f.job), art: 'ruhig' };
   const a = G.auftrag;
   if (a) {
+    if (a.was === 'riegel' && st === 'arm' && !a.hell) return { text: 'Zu dunkel! Erst Licht auf den Fels', art: 'ruhig' };
+    if (a.was === 'riegel' && st === 'arm') return { text: 'Ziel auf die Risse, halt Stoss!', art: 'dran' };
     if (a.st === st && a.was !== 'stille') return { text: a.text.replace(/^[A-ZÄÖÜ][a-z]+: /, ''), art: 'dran' };
     if (a.was === 'tausch')
       return a.wer === f.id
@@ -263,7 +270,11 @@ function hinweis(G, f) {
       };
     if (a.was === 'riegel' && st !== 'arm')
       return {
-        text: { licht: 'Licht auf den Fels!', steuer: 'Bleib vor dem Fels', maschine: 'Kraft für den Arm!' }[st],
+        text: {
+          licht: 'Licht auf den Fels!',
+          steuer: a.st === 'steuer' ? 'Schwimm näher zum Fels' : 'Bleib vor dem Fels',
+          maschine: 'Kraft für den Arm!',
+        }[st],
         art: 'dran',
       };
     if (a.was === 'stille')
@@ -306,6 +317,7 @@ function hinweis(G, f) {
       }[st],
       art: 'gefahr',
     };
+  if (G.anstoss?.wer === f.id) return { text: G.anstoss.du, art: 'dran' };
   if (offenesLeck(G) && ohneBots(G)) return { text: 'Eine Wunde! Tippe sie unten an', art: 'dran' };
   if (muedeStufe(f) >= 2) return { text: 'Du bist müde. Tausch!', art: 'dran' };
   const e = G.extra[st];
@@ -341,6 +353,8 @@ export function ansicht(G, id) {
     hilf: !!G.auftrag?.hilf && (G.auftrag.wer === id || (G.auftrag.was === 'probieren' && !f.probiert)),
     plan: plan(G),
     anfrage: f.anfrage ? { hut: f.anfrage.hut, name: f.anfrage.name } : null,
+    gebeten: gebeten(G, f)?.platz ?? null,
+    beben: beben(G, f),
     gefahr: G.gefahr,
     lehre: G.lehre,
     einfach: !!G.auftrag?.schritt,

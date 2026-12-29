@@ -1,6 +1,6 @@
 // Lagen: was auf dem Weg geschieht. Die Levels beschreiben sie als Daten, hier steht, wie jede Art abläuft.
 import { beleuchtet, entfernung, laterne, loslassen, schaden } from './boot.js';
-import { anwesend, stationVon } from './crew.js';
+import { anwesend, besetzt, stationVon } from './crew.js';
 import { EINSTIEG, freierPunkt } from './einstieg.js';
 import { klemme, melde, winkelDiff } from './hilfen.js';
 import { leckAuf } from './jobs.js';
@@ -223,7 +223,8 @@ export const ARTEN = {
       L.kraft = L.von = G.stufe <= 3 ? 2 : G.stufe <= 7 ? 3 : 5;
       L.id = fund(G, 'brocken', p.x, p.y, { fest: true, heil: 1, ort: karte.D.ort });
       L.stoesse = G.statistik.stoesse;
-      G.stoss.munition = Math.max(1, G.stoss.munition);
+      // Genug Munition für alle Stösse, damit es am Zeigen und Zielen liegt
+      G.stoss.munition = Math.max(Math.min(3, L.kraft), G.stoss.munition);
       const v = karte.wegPunkt(karte.stelle(D.bei));
       G.auftrag = { st: 'arm', text: D.text, was: 'riegel', x: v.x, y: v.y, ort: p };
     },
@@ -236,17 +237,41 @@ export const ARTEN = {
         const v = G.boot.vx * Math.cos(w) + G.boot.vy * Math.sin(w);
         G.boot.vx -= Math.cos(w) * (Math.max(0, v) + 6);
         G.boot.vy -= Math.sin(w) * (Math.max(0, v) + 6);
+        // Niemand schwimmt durch den Fels
+        if (d < 540) {
+          G.boot.x -= Math.cos(w) * Math.min(10, 540 - d);
+          G.boot.y -= Math.sin(w) * Math.min(10, 540 - d);
+        }
       }
+      // Sitzt niemand am Steuer, wartet die Krake vor dem Fels
+      if (d < 950 && !besetzt(G, 'steuer')) G.liegt = true;
+      // Drei Schritte: Der Fels ist da, das Licht zeigt die Risse, der Arm sprengt ihn
+      const hell = beleuchtet(G, f.x, f.y, 90);
+      L.nah ||= d < 1250;
+      Object.assign(
+        G.auftrag,
+        hell
+          ? {
+              st: 'arm',
+              text: D.text,
+              wozu: L.kraft > 1 ? `Noch ${L.kraft} Schallstösse, dann bricht er` : 'Noch ein Schallstoss!',
+            }
+          : { st: 'licht', text: D.sperre ?? 'Ein Fels versperrt den Weg', wozu: 'Leuchtet ihn an: Das Licht zeigt seine Risse' },
+        { hell },
+      );
+      if (!L.nah) Object.assign(G.auftrag, { st: 'steuer', wozu: 'Schwimmt näher heran' });
       if (G.statistik.stoesse > L.stoesse) {
         L.stoesse = G.statistik.stoesse;
         if (d < 1050 && Math.abs(winkelDiff(G.zielen.w, w)) < 0.45) {
-          if (beleuchtet(G, f.x, f.y, 90)) {
+          if (hell) {
             L.kraft--;
-            melde(G, 'bums', { x: f.x, y: f.y });
+            melde(G, 'brocken', { x: f.x, y: f.y });
           } else G.meldung = { text: 'Zu dunkel zum Zielen!', bis: G.zeit + 3, art: 'gefahr' };
         }
       }
       f.heil = L.kraft / L.von;
+      f.noch = L.kraft;
+      f.gesehen ||= hell;
       G.auftrag.fortschritt = 1 - f.heil;
       if (L.kraft > 0 && L.t < 150) return false;
       weg(G, L.id);
@@ -443,6 +468,7 @@ export function ziel(G, karte) {
     const [x, y] = karte.knoten[l.bei];
     return { x, y, art: 'auftrag', name: l.wohin };
   }
+  if (G.auftrag?.was === 'riegel') return { ...G.auftrag.ort, art: 'auftrag', name: 'Fels' };
   if (G.auftrag?.x !== undefined) {
     const L = G.lagen.find((q) => q.z === 'laeuft' && ARTEN[D.lagen[q.i].typ].auftrag);
     return { x: G.auftrag.x, y: G.auftrag.y, art: 'auftrag', name: D.lagen[L?.i]?.wohin ?? 'Auftrag' };

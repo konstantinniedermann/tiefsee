@@ -6,7 +6,7 @@ import { an, band, F, fuell, kreis, leinwand, schild, setzeSchrift, strich, text
 import { AUSBAUBILD, NAMEN, symbol } from '../zeichnen/symbole.js';
 import { B as BAUSTAND, bauen } from './bauen.js';
 import { B, Blatt } from './blatt.js';
-import { beiLeichter, notfall, vergissFehler } from './hilfe.js';
+import { bebe, beiLeichter, kannBeben, notfall, spuere, vergissFehler } from './hilfe.js';
 import { aufgabe, gedrosselt, INSTRUMENT, L, pumpe, TITEL, uebernimm, vergiss } from './instrumente.js';
 
 /** @type {any} */
@@ -115,6 +115,8 @@ function empfange(d) {
     schlaf: !!v.schlaf,
     aufstieg: !!v.aufstieg,
     bau: v.hafen?.bau?.nr,
+    beben: v.beben?.n,
+    ich: v.ich?.id,
   };
   for (const k in d) if (k !== 'alles') v[k] = d[k];
   if (v.neu) {
@@ -135,6 +137,8 @@ function empfange(d) {
   if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
   // Zu Beginn der Lektion steht das Rad wieder gerade
   if (d.dran === 'steuer' && v.i) uebernimm(v.i);
+  // Zuerst der ernste Anlass, sonst verschluckt ihn der Ruf
+  if (v.beben && v.beben.n !== alt.beben && alt.ich) bebe(v.beben.art);
   if (d.dran) rufe();
 }
 
@@ -147,7 +151,7 @@ function rufe(nochmals = false) {
   ruf.nochmals = nochmals;
   const st = v.platz?.slice(0, -1);
   ton.spiele(['steuer', 'licht', 'maschine', 'arm'].includes(st) ? `dran-${st}` : 'dran');
-  navigator.vibrate?.(['aufstieg', 'wach', 'flucht'].includes(v.dran) ? [70, 60, 70] : 80);
+  bebe('dran');
 }
 /** Goldener Rand, solange man gebraucht wird, und ein Aufleuchten beim Ruf */
 function leuchte(H, jetzt) {
@@ -282,6 +286,7 @@ function runde(jetzt) {
   else {
     spiel(H, jetzt);
     plan(H);
+    tauschzeile(H);
   }
   if (v.phase === 'level') leuchte(H, jetzt);
   if (v.anfrage) anfrage(H);
@@ -438,6 +443,35 @@ function zettel(satz, [mx, my]) {
 }
 
 const REIHE = ['maschine', 'arm', 'licht', 'steuer'];
+/** Besetzte Plätze brauchen einen zweiten Tipp innert zwei Sekunden, damit niemand aus Versehen stört */
+const wahl = { id: '', bis: 0, bot: false };
+function tippPlatz(id, wer) {
+  if (id === v.platz) return;
+  if (v.gebeten === id) return sende({ a: 'zurueck' });
+  if (wer && !wer.schlaf && !wer.weg && !(wahl.id === id && o.t < wahl.bis)) {
+    Object.assign(wahl, { id, bis: o.t + 2, bot: wer.bot });
+    return spuere(30);
+  }
+  wahl.bis = 0;
+  sende({ a: 'platz', p: id });
+}
+/** Über dem Plan: Rückfrage beim ersten Tipp oder die offene Anfrage mit Rückzug */
+function tauschzeile(H) {
+  const y = H - 214;
+  if (v.gebeten && !v.anfrage) {
+    fuell(g, new Path2D(schild(24, y, 342, 46, 6)), K);
+    text(g, 'Anfrage läuft …', 40, y + 32, 23, { mitte: 'left', breit: 150 });
+    fuell(g, new Path2D(schild(200, y + 6, 158, 34, 4)), F.creme);
+    text(g, 'Zurückziehen', 279, y + 31, 23, { farbe: K, breit: 146 });
+    bl.flaeche(192, y - 6, 180, 54, { id: 'zurueck', tipp: () => sende({ a: 'zurueck' }) });
+  } else if (o.t < wahl.bis) {
+    fuell(g, new Path2D(schild(24, y, 342, 46, 6)), F.greif);
+    text(g, wahl.bot ? 'Nochmals tippen zum Übernehmen' : 'Nochmals tippen zum Tauschen', 195, y + 32, 23, {
+      farbe: K,
+      breit: 322,
+    });
+  }
+}
 function plan(H) {
   const p = v.plan;
   if (!p) return;
@@ -472,7 +506,12 @@ function plan(H) {
       if (wer)
         figur(g, wer.hut, { x: xx + bb / 2, y: y0 + 138, s: hoch > 100 ? 0.66 : 0.46, schlaf: wer.schlaf || wer.weg, arm: 1.5 });
       if (q.dran && !ich) strich(g, new Path2D(bogen(xx, bb, hoch)), 4, F.creme);
-      bl.flaeche(xx - 2, y0 + 162 - hoch, bb + 4, hoch + 10, { id, tipp: () => id !== v.platz && sende({ a: 'platz', p: id }) });
+      if (wahl.id === id && o.t < wahl.bis) strich(g, new Path2D(bogen(xx, bb, hoch)), 6, F.greif);
+      if (v.gebeten === id) {
+        kreis(g, xx + bb / 2, y0 + 162 - hoch + 8, 17, K);
+        symbol(g, 'tausch', xx + bb / 2, y0 + 162 - hoch + 8, 0.8, Math.sin(o.t * 5) > 0 ? F.greif : F.creme);
+      }
+      bl.flaeche(xx - 2, y0 + 162 - hoch, bb + 4, hoch + 10, { id, tipp: () => tippPlatz(id, wer) });
       if (n > 1)
         symbol(
           g,
@@ -571,8 +610,8 @@ function hafen(H) {
 
 const HILFE = {
   steuer: ['Griff auf den Pfeil, Hebel hoch', 'Siehst Ziel und Strömung', 'Frag das Licht, wo frei ist'],
-  licht: ['Ruf: Das Echo zeigt Wände', 'Siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
-  maschine: ['Drück im Takt, verteil die Kraft', 'Siehst Kraft und Lärm', 'Frag, wer Kraft braucht'],
+  licht: ['Ruf zeigt Wände, Regler: breit oder weit', 'Siehst, was im Dunkeln ist', 'Sag dem Steuer, wo frei ist'],
+  maschine: ['Drück im Takt, Hebel verteilen Kraft', 'Siehst Kraft und Lärm', 'Frag, wer Kraft braucht'],
   arm: ['Greif Türkises, Schall vertreibt', 'Siehst die Munition', 'Du brauchst Licht auf dem Ziel'],
   sonst: ['Tippe unten auf einen Platz', 'Runde Knöpfe sind kleine Aufgaben', 'Müde? Wechsle den Platz'],
 };
@@ -581,8 +620,8 @@ function hilfekarte(H) {
   g.fillStyle = 'rgba(11,9,32,.75)';
   g.fillRect(0, 0, B, H);
   bl.flaechen = [];
-  const y = Math.max(70, H / 2 - 190);
-  fuell(g, schild(20, y, 350, 350, 10), F.creme);
+  const y = Math.max(60, H / 2 - 230);
+  fuell(g, schild(20, y, 350, 430, 10), F.creme);
   symbol(g, st === 'sonst' ? 'frei' : st, 60, y + 46, 1.6, K);
   text(g, NAMEN[st] ?? 'An Bord', 98, y + 57, 36, { mitte: 'left', farbe: K, breit: 250 });
   [
@@ -596,8 +635,12 @@ function hilfekarte(H) {
     text(g, wort, 94, yy - 8, 20, { mitte: 'left', farbe: '#8a4a26' });
     text(g, HILFE[st][i], 94, yy + 17, 23, { mitte: 'left', farbe: K, breit: 262 });
   });
-  text(g, 'Tippen zum Schliessen', 195, y + 332, 19, { farbe: '#8a4a26' });
+  text(g, 'Tippen zum Schliessen', 195, y + 414, 19, { farbe: '#8a4a26' });
   bl.flaeche(0, 0, B, H, { id: 'zu', tipp: () => (hilfe = false) });
+  if (kannBeben()) {
+    bl.knopf('beben', 60, y + 306, 270, 58, { wort: 'Vibration testen', px: 26, tu: { tipp: () => bebe('test') } });
+    text(g, 'Nichts gespürt? Schau in den Einstellungen des Handys', 195, y + 384, 17, { farbe: '#4a2a1a', breit: 320 });
+  } else text(g, 'Dieser Browser kann nicht vibrieren', 195, y + 344, 20, { farbe: '#4a2a1a', breit: 320 });
 }
 
 /** @type {any} */ (window).handy = { ansicht: () => v, blatt: bl, sende, dreh: () => L.dreh, bau: () => BAUSTAND };

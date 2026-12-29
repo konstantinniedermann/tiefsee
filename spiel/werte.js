@@ -30,7 +30,21 @@ export const W = {
   },
   // Herz: Kraft je Druck im Takt und daneben. Schneller als hektik heizt auf, bis es rast
   herz: { takt: 1, gut: 0.12, matt: 0.05, warm: 0.045, hektik: 0.5, rasen: 0.25 },
-  licht: { halb: 0.3, halbWeit: 0.6, grund: 560, jeStrom: 270, feder: 16, daempfung: 6.5, abstand: [430, 400], truebe: 0.3 },
+  // tief und breit: halber Winkel an den Enden des Reglers. Die beleuchtete Fläche bleibt gleich, laterne vergrössert beides.
+  licht: {
+    tief: 0.22,
+    breit: 0.85,
+    start: 0.6,
+    flaeche: 0.3,
+    laterne: [1.3, 1.2],
+    rand: 0.2,
+    grund: 560,
+    jeStrom: 270,
+    feder: 16,
+    daempfung: 6.5,
+    abstand: [430, 400],
+    truebe: 0.3,
+  },
   ping: { pause: 3, sicht: 14, weite: 3400, strahlen: 96 },
   arm: { reichweite: 760, treffer: 130, strecken: 0.8, holen: 0.9, pause: 0.6, naheSicht: 430 },
   stoss: { laden: 1.6, weite: 1250, halb: 0.55, munition: 3, nachladen: 22 },
@@ -56,8 +70,10 @@ export const W = {
   material: { zweiter: 5, flicken: 0.12, perle: 0.34 },
   extra: { von: 8, bis: 15, dauer: 40 },
   vorwarnung: 2,
+  // Hilfen bei Liegengebliebenem: nach so vielen Sekunden, so lange, mit so viel Abstand
+  anstoss: { nach: 10, dauer: 9, pause: 20 },
   // Sanfter Einstieg: ziel zeigen, probieren nach dem ersten Griff, lesen vor dem Weitergehen, hilfe, dann von selbst weiter
-  einstieg: { ziel: 7, probieren: 4, lesen: 5, botWartet: 3, hilfe: 20, weiter: 45, danach: 3.5, fund: 540 },
+  einstieg: { ziel: 5.5, probieren: 3, lesen: 4, botWartet: 2.5, hilfe: 15, weiter: 45, danach: 2.6, fund: 540 },
 };
 
 /** Grösse der Crew → [Doppelplätze, Zulieferer] */
