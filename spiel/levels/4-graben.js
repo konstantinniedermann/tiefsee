@@ -62,7 +62,7 @@ export default {
     { typ: 'text', bei: 'a', vor: 500, text: 'Hört ihr den Ruf?' },
     { typ: 'rammer', bei: 'b', anzahl: 1 },
     { typ: 'leck', bei: 'd', n: 1 },
-    { typ: 'rammer', bei: 'f', anzahl: 1, text: 'Hinter uns!' },
+    { typ: 'gross', art: 'strudel', bei: 'f' },
     { typ: 'text', bei: 'g', text: 'Der Ruf wird lauter' },
     {
       typ: 'bergen',

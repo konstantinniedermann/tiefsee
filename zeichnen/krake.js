@@ -312,7 +312,7 @@ const RISSE = [
 /**
  * Zeichnet die ganze Krake um den Nullpunkt.
  * @param {CanvasRenderingContext2D} g
- * @param {{t: number, gross?: boolean, ausbau?: string[], zug?: number[], blick?: number[], lampe?: number[], hell?: number, puls?: number, crew?: any[], wasser?: number, lecks?: any[], huelle?: number, armFrei?: boolean[], markiert?: string|null, druck?: number, mass?: number, laden?: number, fracht?: string|null, wunden?: any[], viecher?: number, flecken?: number, bewuchs?: number, offen?: [string, number, number][]}} o
+ * @param {{t: number, gross?: boolean, ausbau?: string[], zug?: number[], blick?: number[], lampe?: number[], hell?: number, puls?: number, crew?: any[], wasser?: number, lecks?: any[], huelle?: number, armFrei?: boolean[], markiert?: string[], druck?: number, mass?: number, laden?: number, fracht?: string|null, wunden?: any[], viecher?: number, flecken?: number, bewuchs?: number, offen?: [string, number, number][]}} o
  */
 export function krake(g, o) {
   const { t, gross = false, ausbau = [], zug = [0, 0], blick = [0, 0], lampe = [430, -330], crew = [], mass = 1 } = o;
@@ -342,8 +342,8 @@ export function krake(g, o) {
       strich(g, 'M-20 -22Q0 6 -6 40M-8 4Q12 8 24 -8', 4, K);
     });
   });
-  if (o.markiert) {
-    const [mx, my] = { licht: [-184, -82], steuer: [186, -78], maschine: [-166, 80], arm: [160, 90] }[o.markiert];
+  for (const st of o.markiert ?? []) {
+    const [mx, my] = { licht: [-184, -82], steuer: [186, -78], maschine: [-166, 80], arm: [160, 90] }[st];
     g.beginPath();
     g.arc(mx, my, 56 + Math.sin(t * 5) * 5, 0, Math.PI * 2);
     g.strokeStyle = F.creme;

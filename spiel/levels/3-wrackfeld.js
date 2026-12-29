@@ -61,7 +61,7 @@ export default {
   lagen: [
     { typ: 'text', bei: 'b', text: 'Die Strömung drückt!' },
     { typ: 'text', bei: 'd', vor: 900, text: 'Eng! Langsam durch' },
-    { typ: 'leck', bei: 'e', n: 1, text: 'Etwas hat uns geritzt!' },
+    { typ: 'gross', art: 'krebs', bei: 'e' },
     { typ: 'riegel', bei: 'f', sperre: 'Trümmer versperren den Weg', text: 'Arm: Spreng die Trümmer!', fertig: 'Freie Fahrt!' },
     { typ: 'rammer', bei: 'g', anzahl: 1 },
     { typ: 'leck', bei: 'h', n: 2, text: 'Die Hülle ächzt …' },

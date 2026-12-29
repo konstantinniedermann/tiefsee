@@ -2,6 +2,7 @@
 import { beleuchtet, entfernung, laterne, loslassen, schaden } from './boot.js';
 import { anwesend, besetzt, stationVon } from './crew.js';
 import { EINSTIEG, freierPunkt } from './einstieg.js';
+import { GROSS } from './gross.js';
 import { klemme, melde, winkelDiff } from './hilfen.js';
 import { leckAuf } from './jobs.js';
 import { feindlich, neuesWesen, rufeRammer } from './wesen.js';
@@ -33,9 +34,10 @@ const anker = (G, dt) => {
 };
 const gehalten = (G, id) => G.arme.some((a) => a.phase === 'halten' && a.id === id);
 
-/** @type {Record<string, {start: Function, schritt: Function, gefahr?: boolean, auftrag?: boolean}>} */
+/** @type {Record<string, {start: Function, schritt: Function, gefahr?: boolean, auftrag?: boolean, gross?: boolean}>} */
 export const ARTEN = {
   einstieg: EINSTIEG,
+  gross: GROSS,
   lehre: {
     start(G, L, D, karte) {
       const m = LEHREN[D.was];
@@ -430,6 +432,8 @@ export function schrittLagen(G, karte, dt) {
   G.liegt = false;
   G.auftragLaeuft = false;
   G.schatten = null;
+  G.sog = null;
+  G.strudel = null;
   const D = karte.D.lagen;
   let belegt = G.lagen.some((L) => L.z === 'laeuft');
   for (const L of G.lagen) {
@@ -471,11 +475,18 @@ export function ziel(G, karte) {
   if (G.auftrag?.was === 'riegel') return { ...G.auftrag.ort, art: 'auftrag', name: 'Fels' };
   if (G.auftrag?.x !== undefined) {
     const L = G.lagen.find((q) => q.z === 'laeuft' && ARTEN[D.lagen[q.i].typ].auftrag);
-    return { x: G.auftrag.x, y: G.auftrag.y, art: 'auftrag', name: D.lagen[L?.i]?.wohin ?? 'Auftrag' };
+    return {
+      x: G.auftrag.x,
+      y: G.auftrag.y,
+      art: 'auftrag',
+      name: G.auftrag.was === 'gross' ? 'Weg hier' : (D.lagen[L?.i]?.wohin ?? 'Auftrag'),
+    };
   }
   const punkte = [
     ...D.feuer.map((k) => ({ k, art: 'feuer', name: 'Leuchtfeuer' })),
-    ...D.lagen.filter((l) => ARTEN[l.typ].auftrag).map((l) => ({ k: l.bei, art: 'auftrag', name: l.wohin ?? 'Auftrag' })),
+    ...D.lagen
+      .filter((l) => ARTEN[l.typ].auftrag && !ARTEN[l.typ].gross)
+      .map((l) => ({ k: l.bei, art: 'auftrag', name: l.wohin ?? 'Auftrag' })),
     { k: D.weg.at(-1), art: 'hafen', name: D.nr < 4 ? 'Hafen' : 'Der Schlafende' },
   ]
     .map((q) => ({ ...q, s: karte.stelle(q.k) }))

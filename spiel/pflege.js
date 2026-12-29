@@ -2,7 +2,7 @@
 import { erlaubt, inhaber } from './crew.js';
 import { klang, melde, waehle } from './hilfen.js';
 import { W } from './werte.js';
-import { entzuendet, gepflegt } from './wohl.js';
+import { entzuendet, gepflegt, kettenstufe } from './wohl.js';
 
 /** tat: so viele Handgriffe. gut: so lange wirkt es, in Sekunden. dank: was der Fernseher danach sagt. */
 export const PFLEGE = {
@@ -53,7 +53,7 @@ export function schrittPflege(G, dt) {
   schrittWunden(G, dt);
   if (P.viecher > 0) {
     P.mehr += dt;
-    if (P.mehr > (entzuendet(G) ? 7 : 13)) {
+    if (P.mehr > (kettenstufe(G, 'infekt') >= 2 ? 5 : entzuendet(G) ? 7 : 13)) {
       P.mehr = 0;
       P.viecher = Math.min(W.pflege.viecher, P.viecher + 1);
     }

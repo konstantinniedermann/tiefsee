@@ -113,7 +113,11 @@ export class Bot {
       naepfe: 1.8,
       tinte: 1.8,
     };
+    // Eine laufende Folgekette geht vor
+    const folge = { kelp: 'algen', infekt: 'naht', trueb: 'fenster' }[tv.kette];
+    if (folge) brauch[folge] += 2.4;
     if (a) brauch[a] += tv.lehre ? 3.5 : 5;
+    for (const s in tv.auftrag?.offen ?? {}) if (s !== a) brauch[s] += 4;
     // Kleine Crews arbeiten nacheinander: Wer sein Licht gesetzt hat, darf weiter.
     const wert = (p, eigen) => {
       const s = p.replace(/\d$/, '');
@@ -177,10 +181,12 @@ export class Bot {
   steuer(i, v, tv, t) {
     let w = i.ziel;
     let k = 1;
+    const gross = tv.auftrag?.offen;
     const ruf = tv.ruf;
     const auftrag = tv.auftrag;
     const arbeit = auftrag && ['befreien', 'bergen', 'holen', 'riegel'].includes(auftrag.was);
-    if (auftrag?.ring) {
+    if (gross) k = gross.steuer === 'weg' ? 1 : 0;
+    else if (auftrag?.ring) {
       const d = Math.hypot(auftrag.ring.x, auftrag.ring.y);
       w = Math.atan2(auftrag.ring.y, auftrag.ring.x);
       k = klemme(d / 400, 0, 1);
@@ -219,6 +225,17 @@ export class Bot {
   }
 
   licht(i, v, tv, t) {
+    const gross = tv.auftrag?.offen;
+    if (gross) {
+      if (!i.darfKegel || !tv.auftrag.ort || !this.lange('gross', true, 0.8, t)) return;
+      const weg = gross.licht === 'schmal' ? Math.PI : 0;
+      const breite = gross.licht === 'schmal' ? 0.1 : gross.licht === 'breit' ? 0.95 : 0.35;
+      this.gezielt = t;
+      if (Math.abs(breite - i.breite) > 0.05) this.aus.push({ a: 'breite', v: breite });
+      if (Math.abs(winkelDiff(tv.auftrag.ort.w + weg, i.ziel)) > 0.07) this.aus.push({ a: 'licht', w: tv.auftrag.ort.w + weg });
+      return;
+    }
+    delete this.seit.gross;
     for (const b of Object.values(tv.blasen)) if (b.s === 'ziel') this.zielrichtung = { w: b.w, t };
     const was = tv.auftrag?.was;
     if (i.darfPing && i.bereit && was !== 'stille') {
@@ -306,8 +323,10 @@ export class Bot {
     }
     if (!i.darfKabel || t - (this.gesteckt ?? -9) < 1.2) return;
     const was = tv.auftrag?.was;
+    const gross = tv.auftrag?.offen;
     let soll = { antrieb: 2, licht: 1, arm: 1 };
-    if (tv.flucht) soll = { antrieb: 3, licht: 1, arm: 0 };
+    if (gross) soll = gross.maschine === 'drossel' ? { antrieb: 3, licht: 0, arm: 1 } : { antrieb: 1, licht: 1, arm: 2 };
+    else if (tv.flucht) soll = { antrieb: 3, licht: 1, arm: 0 };
     else if (tv.wach.length) soll = { antrieb: 1, licht: 1, arm: 2 };
     else if (['befreien', 'bergen', 'holen', 'greifen', 'riegel'].includes(was)) soll = { antrieb: 1, licht: 2, arm: 1 };
     else if (tv.schlaf.length) soll = { antrieb: 1, licht: 1, arm: 2 };
@@ -323,6 +342,7 @@ export class Bot {
   arm(i, v, tv, t) {
     const was = tv.auftrag?.was;
     const wach = [...tv.wach].sort((a, b) => a.d - b.d)[0];
+    if (tv.auftrag?.offen) return tv.auftrag.offen.arm ? this.stoss(i, tv.auftrag.ort.w, t, 1.3) : undefined;
     if (was === 'finale-arm' && tv.riese) return this.stoss(i, tv.riese.w, t, 1.5);
     if (wach) return this.stoss(i, wach.w, t, 1.8);
     if (was === 'riegel' && tv.auftrag.ort) return this.stoss(i, tv.auftrag.ort.w, t, 1.6);

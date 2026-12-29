@@ -31,7 +31,10 @@ const wer = (f) => (f ? { id: f.id, hut: f.hut, schlaf: f.schlaf, bot: f.bot, we
 function plan(G) {
   const stationen = {};
   for (const st of STATIONEN)
-    stationen[st] = { p: (doppelOffen(G, st) ? [1, 2] : [1]).map((i) => wer(inhaber(G, st + i))), dran: G.auftrag?.st === st };
+    stationen[st] = {
+      p: (doppelOffen(G, st) ? [1, 2] : [1]).map((i) => wer(inhaber(G, st + i))),
+      dran: G.auftrag?.st === st || !!G.auftrag?.offen?.[st],
+    };
   const jobs = {};
   for (const j of JOBS) if (platzOffen(G, j)) jobs[j] = wer(inhaber(G, j));
   return { stationen, jobs };
@@ -191,6 +194,7 @@ function gerufen(G, f) {
   if (G.flucht) return st === 'steuer' || st === 'maschine' ? 'flucht' : null;
   if (G.wesen.some(feindlich) && (st === 'arm' || st === 'licht')) return 'wach';
   if (a?.was === 'stille') return st ? 'stille' : null;
+  if (a?.offen) return a.offen[st] ? `gross-${a.offen[st].k}` : null;
   if (a && a.st === st) return a.was;
   if (G.anstoss?.wer === f.id) return `anstoss-${G.anstoss.k}`;
   if (offenesLeck(G) && !f.job && ohneBots(G)) return 'leck';
@@ -282,6 +286,15 @@ function hinweis(G, f) {
   if (f.job)
     return f.job.fertig ? { text: WIRKUNG[f.job.typ](f.job), art: 'gut' } : { text: WOZU[f.job.typ](f.job), art: 'ruhig' };
   const a = G.auftrag;
+  if (a?.offen)
+    return a.offen[st]
+      ? { text: a.offen[st].text, art: 'dran' }
+      : {
+          text: { licht: 'Behalt es im Licht', maschine: 'Pump weiter!', arm: 'Halt dich bereit!', steuer: 'Halt sie ruhig!' }[
+            st
+          ],
+          art: 'gefahr',
+        };
   if (a) {
     if (a.was === 'riegel' && st === 'arm' && !a.hell) return { text: 'Zu dunkel! Erst Licht auf den Fels', art: 'ruhig' };
     if (a.was === 'riegel' && st === 'arm') return { text: 'Ziel auf die Risse, halt Stoss!', art: 'dran' };
@@ -447,11 +460,13 @@ export function fernsehbild(G) {
           wer: G.auftrag.wer ?? null,
           frei: !!G.auftrag.frei,
           hilf: !!G.auftrag.hilf,
+          offen: G.auftrag.offen ? Object.fromEntries(Object.entries(G.auftrag.offen).map(([st, q]) => [st, q.k])) : null,
           ort: G.auftrag.ort ? { w: Math.atan2(G.auftrag.ort.y - G.boot.y, G.auftrag.ort.x - G.boot.x) } : null,
           ring: G.auftrag.ring ? { x: G.auftrag.ring.x - G.boot.x, y: G.auftrag.ring.y - G.boot.y } : null,
         }
       : null,
     lehre: G.lehre,
+    kette: G.kette && !G.kette.ende ? G.kette.art : null,
     herz: G.strom.druck < 0.45 ? 0 : G.strom.druck < 0.75 ? 1 : 2,
     ruf: G.ruf && G.zeit - G.ruf.t < 25 ? { ...G.ruf, alt: G.zeit - G.ruf.t } : null,
     blasen: G.blasen,

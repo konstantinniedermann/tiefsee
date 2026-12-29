@@ -227,6 +227,22 @@ bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa 
 - **Schwierigkeit** steigt durch mehr Gleichzeitigkeit und engere Absprachen, nicht durch schnellere Reflexe.
 - **Stille Hilfe:** Nach zweimaligem Scheitern am selben Leuchtfeuer wird der folgende Abschnitt etwas leichter.
 
+### Grossereignisse, Folgeketten und Regie [N]
+
+| Level | Grossereignis | Was die Crew tut | Folgekette |
+|---|---|---|---|
+| 2 | Ein Jäger folgt der Spur | Licht schmal, Herz drosseln, im Kelp stillhalten, dann blenden und stossen | Kelp in den Armen, langsamer, Algen wuchern |
+| 3 | Ein Riesenkrebs hält die Krake fest | Blenden, Scheren aufstossen, Kraft geben, losreissen | Wunde, Entzündung, Ungeziefer |
+| 4 | Ein Strudel zieht, ein Schwarm frisst das Licht | Breites Licht, Kraft geben, gegen den Sog halten | Trübe Linse, kaum Sicht, der Schwarm kehrt zurück |
+
+- Jedes kommt einmal, etwa im ersten Drittel, und in zwei Anläufen. Zu zweit und zu dritt folgen die Schritte einander, ab vier
+  Personen laufen sie gleichzeitig. Tut niemand etwas, kostet es Hülle und endet von selbst.
+- Die erste, milde Stufe der Kette trifft jede Crew. Wer pflegt, stoppt sie in jeder Stufe. Es läuft nur eine Kette, sie endet
+  spätestens im Hafen und bringt die Krake nicht allein zu Fall. Am Fernseher zeigen sie drei Symbole ohne Text.
+- **Regie:** Bleibt es 16 bis 25 Sekunden ruhig [S], geschieht etwas Kleines, das zum Ort passt: Perlen, Strömung, ein Riss, ein
+  neugieriges Wesen. Ab drei Personen dichter, ab vier auch zu zweit gleichzeitig. Sie wartet bei Hülle unter 35 % [S], bei zwei
+  offenen Problemen und nach Gefahren. Nie vergehen mehr als 30 Sekunden ohne Ereignis, Aufgabe oder Auftrag.
+
 ### Schaden und Scheitern [N]
 
 Ist die Hülle am Ende, folgt der **Notaufstieg**: 20 Sekunden [S] pumpen und kurbeln alle gemeinsam. Gelingt er, geht

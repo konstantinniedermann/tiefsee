@@ -72,6 +72,9 @@ Handy an, dass er wirkt.
 - Schlafend: hellblaue, geschlossene Augen und «z». Wach: gelbes Auge mit Schlitzpupille. Der Unterschied ist Form **und**
   Farbe.
 - Vertriebene Wesen weichen zurück und rollen sich ein. Es stirbt nie eines.
+- Jäger, Riesenkrebs und Schwarm sind grösser als alles andere. Sie tragen im Dunkeln einen schwachen Saum, sonst sähe man die
+  Gefahr nicht. Die Scheren des Krebses liegen vor der Krake, nie über Schrift oder Crew.
+- Folgeketten stehen als drei Kreise links am Rand: Rot ist eingetroffen, Violett droht, Türkis ist überstanden.
 
 ## 6. Orte
 

@@ -4,12 +4,14 @@ import { hauptsache, meter } from '../spiel/ansicht.js';
 import { halbwinkel, laterne as laternenort, leistung, reichweite } from '../spiel/boot.js';
 import { inhaber, JOBS, muedeStufe, ortVon, platzOffen, stationVon, WUNDEN } from '../spiel/crew.js';
 import { klemme, richtungswort } from '../spiel/hilfen.js';
+import { KETTEN } from '../spiel/kette.js';
 import { ziel } from '../spiel/lagen.js';
 import { istPflege } from '../spiel/pflege.js';
 import { karteVon, kurs } from '../spiel/spiel.js';
 import { MASS, W as WERTE } from '../spiel/werte.js';
 import { brache } from '../spiel/wohl.js';
 import { bildnis } from '../zeichnen/figur.js';
+import { scheren, strudel } from '../zeichnen/gross.js';
 import { BLICK, krake, langerArm } from '../zeichnen/krake.js';
 import { an, eck, F, fuell, kegel, kreis, leinwand, schild, schriftart, strich, text, viel } from '../zeichnen/stift.js';
 import { BLASENBILD, symbol } from '../zeichnen/symbole.js';
@@ -46,6 +48,20 @@ const wartende = (G) =>
     (p) => /** @type {[string, number, number]} */ ([p.replace(/\d$/, ''), ...ortVon(G, p)]),
   );
 
+/** Folgekette am Rand, ohne Text: Rot ist eingetroffen, dunkel droht noch, Türkis ist überstanden */
+function kettenzeile(g, k, t) {
+  const y = 272;
+  strich(g, `M62 ${y}H206`, 10, K);
+  KETTEN[k.art].bild.forEach((name, i) => {
+    const x = 62 + i * 72;
+    const da = i <= k.stufe;
+    const jetzt = i === k.stufe && !k.ende;
+    kreis(g, x, y, 33 + (jetzt ? Math.sin(t * 5) * 2 : 0), K);
+    kreis(g, x, y, 26, k.ende ? F.greif : da ? F.gefahr : F.tiefe[2]);
+    symbol(g, k.ende ? 'gut' : name, x, y, 1.05, k.ende || da ? K : '#7c7ad0');
+  });
+}
+
 export class LevelBild {
   constructor() {
     this.zug = [0, 0];
@@ -59,6 +75,8 @@ export class LevelBild {
       v: 8 + Math.random() * 16,
     }));
     this.teile = 1;
+    /** Wie fest die Scheren zu sind */
+    this.griff = 0;
     /** @type {{c: HTMLCanvasElement, g: CanvasRenderingContext2D}|null} */
     this.ebene = null;
     this.herz = 0;
@@ -131,11 +149,13 @@ export class LevelBild {
     welt.zeichneFern(g, kx, ky, false);
     for (const { w, p } of W) if (w.typ === 'riese') riese(g, p[0], p[1], w.wach, t, f.fels, G.gold);
     welt.zeichneFels(g, kx, ky, false);
+    if (G.strudel) strudel(g, G.strudel.x - kx, G.strudel.y - ky, G.strudel.n, t);
     for (const { q, p } of D) if (q.art !== 'brocken') ding(g, q, p[0], p[1], t, false);
-    for (const { w, p } of W) if (w.typ !== 'qualle' && w.typ !== 'riese') wesen(g, w, p[0], p[1], false, f.fels, t);
+    for (const { w, p } of W) if (w.typ !== 'qualle' && w.typ !== 'riese' && !w.eigen) wesen(g, w, p[0], p[1], false, f.fels, t);
     g.drawImage(welt.grund.loch, 0, 0);
     // Was den Weg versperrt, steht vor dem Dunkel
     for (const { q, p } of D) if (q.art === 'brocken') ding(g, q, p[0], p[1], t, false);
+    for (const { w, p } of W) if (w.eigen) wesen(g, w, p[0], p[1], false, w.typ === 'schwarm' ? F.tiefe[0] : F.kante, t);
     if (G.schatten) {
       // Etwas Riesiges zieht hinter der Krake vorbei
       const w = { typ: 'gross', blick: 1, zust: 'frei', saat: 3, t };
@@ -198,7 +218,7 @@ export class LevelBild {
         lecks: G.lecks,
         huelle: G.huelle,
         armFrei: G.arme.map((a) => a.phase === 'ruhe'),
-        markiert: G.auftrag?.st ?? null,
+        markiert: G.auftrag?.offen ? Object.keys(G.auftrag.offen) : G.auftrag?.st ? [G.auftrag.st] : [],
         mass: MASS,
         laden: G.stoss.laden,
         wunden: G.wunden.map((w, i) => (G.lecks[i] ? null : w)),
@@ -208,6 +228,13 @@ export class LevelBild {
         offen: wartende(G),
       }),
     );
+    // Die Scheren greifen von vorn um die Krake
+    for (const { w, p } of W) {
+      if (w.typ !== 'krebs') continue;
+      const soll = w.zust === 'flucht' || (p[1] > sy + 480 && !G.auftrag) ? 0 : w.auf ? 0.45 : 1;
+      this.griff += (soll - this.griff) * Math.min(1, dt * 5);
+      scheren(g, p[0], p[1], sx, sy, this.griff, t);
+    }
     // Zielkreuz, solange jemand am Arm steht
     if (Object.values(G.figuren).some((q) => q.platz?.startsWith('arm') && !q.lauf)) {
       const px = sx + Math.cos(z.w) * Math.min(z.d, 760);
@@ -548,6 +575,7 @@ export class LevelBild {
       fuell(g, viel(eck(78, 172, 17, 4)), F.greif);
       text(g, String(Math.floor(G.material + 0.02)), 116, 190, 56, { rand: 13, mitte: 'left' });
     }
+    if (G.kette) kettenzeile(g, G.kette, t);
     text(g, `${meter(G)} m`, 1870, 108, 74, { rand: 16, mitte: 'right' });
     if (!neu || G.feuer.length) tiefenleiste(g, meter(G), t, G.gold > 0);
     const a = G.aufstieg;

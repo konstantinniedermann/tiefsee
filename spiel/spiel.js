@@ -26,9 +26,11 @@ import { neueSzene, schrittBegegnung, schrittSzene } from './geschichte.js';
 import { klang, klemme, melde, zufall, zwischen } from './hilfen.js';
 import { jobGriff, schrittJobs } from './jobs.js';
 import { baueKarte } from './karte.js';
+import { schrittKette } from './kette.js';
 import { schrittLagen, sperre } from './lagen.js';
 import { LEVELS } from './levels/alle.js';
 import { neuePflege, schrittPflege } from './pflege.js';
+import { neueRegie, schrittRegie } from './regie.js';
 import { SCHRITT, W } from './werte.js';
 import { neuesWesen, schrittWesen } from './wesen.js';
 
@@ -38,7 +40,7 @@ export function karteVon(nr) {
   return karten.get(nr);
 }
 /** Erhöhen, sobald alte Speicherstände nicht mehr passen, etwa nach neuen Lagen in einem Level */
-export const STANDVERSION = 6;
+export const STANDVERSION = 7;
 const leereStatistik = () => ({
   schaden: 0,
   funde: 0,
@@ -127,6 +129,12 @@ export function setzeLevel(G, nr) {
     pflege: neuePflege(),
     wunden: [null, null, null],
     tinte: false,
+    kette: null,
+    kettenText: null,
+    regie: neueRegie(),
+    boe: null,
+    sog: null,
+    strudel: null,
     funde: [],
     wesen: [],
     genommen: [],
@@ -233,6 +241,10 @@ function zurueck(G) {
     lecks: [null, null, null],
     wunden: [null, null, null],
     pflege: neuePflege(),
+    kette: null,
+    kettenText: null,
+    regie: neueRegie(),
+    boe: null,
     jobs: {},
     extra: {},
     ping: null,
@@ -285,11 +297,13 @@ function schrittLevel(G, dt) {
   G.levelZeit += dt;
   if (G.aufstieg) return schrittAufstieg(G, dt);
   schrittLagen(G, karte, dt);
+  schrittRegie(G, karte, dt);
   schrittBoot(G, karte, dt);
   schrittArme(G, dt);
   schrittWesen(G, karte, dt);
   schrittJobs(G, karte, dt);
   schrittPflege(G, dt);
+  schrittKette(G, dt);
   schrittBegegnung(G);
   schrittAnstoss(G, dt);
   const b = G.boot;

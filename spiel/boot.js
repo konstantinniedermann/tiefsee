@@ -2,7 +2,7 @@
 import { arbeitende, besetzt, darf, erlaubt, wirkung } from './crew.js';
 import { klemme, melde, rund, winkelDiff } from './hilfen.js';
 import { W } from './werte.js';
-import { erhitzung, gesaugt, griffweite, stille, tempo, wendigkeit } from './wohl.js';
+import { erhitzung, gesaugt, griffweite, sichtweite, stille, tempo, wendigkeit, wuchern } from './wohl.js';
 
 export const hat = (G, a) => G.ausbau.includes(a);
 export const leistung = (G, z) => G.strom.kabel[z] * G.strom.druck;
@@ -15,6 +15,7 @@ export const reichweite = (G) =>
   Math.sqrt(W.licht.flaeche / (halbwinkel(G) / (hat(G, 'licht') ? W.licht.laterne[0] : 1))) *
   (hat(G, 'licht') ? W.licht.laterne[1] : 1) *
   (1 - W.licht.truebe * G.algen) *
+  sichtweite(G) *
   (0.5 + 0.5 * wirkung(G, 'licht'));
 export function laterne(G) {
   const [a, b] = W.licht.abstand;
@@ -79,7 +80,9 @@ export function schrittBoot(G, karte, dt) {
   const k = Math.min(1, dt / (W.boot.traegheit * wendigkeit(G)));
   b.vx += (zx * v - b.vx) * k;
   b.vy += (zy * v - b.vy) * k;
-  const [sx, sy] = G.liegt ? [0, 0] : karte.stroemung(b.x, b.y);
+  const [tx, ty] = G.liegt ? [0, 0] : karte.stroemung(b.x, b.y);
+  const sx = tx + (G.sog?.x ?? 0);
+  const sy = ty + (G.sog?.y ?? 0);
   b.sx = sx;
   b.sy = sy;
   b.x += (b.vx + sx) * dt;
@@ -107,7 +110,7 @@ export function schrittBoot(G, karte, dt) {
   G.laermStoss = Math.max(0, G.laermStoss - dt * 0.5);
   G.laerm += (klemme(laut + G.laermStoss, 0, 1) - G.laerm) * Math.min(1, dt * 2);
   // Trüb wird es erst, wenn man auch putzen kann
-  if (erlaubt(G, 'jobs')) G.algen = Math.min(1, G.algen + dt / 190);
+  if (erlaubt(G, 'jobs')) G.algen = Math.min(1, G.algen + (dt / 190) * wuchern(G));
   // Licht: schwerer Schwenk mit leichtem Nachfedern
   const li = G.licht;
   li.v += (winkelDiff(li.ziel, li.w) * W.licht.feder * wirkung(G, 'licht') - li.v * W.licht.daempfung) * dt;
@@ -276,7 +279,8 @@ export function schrittArme(G, dt) {
         const dx = q.x - G.boot.x;
         const dy = q.y - G.boot.y;
         if (Math.hypot(dx, dy) > W.stoss.weite || Math.abs(winkelDiff(Math.atan2(dy, dx), w)) > W.stoss.halb) continue;
-        if (['wach', 'anzeige', 'vorstoss', 'zurueck'].includes(q.zust)) {
+        if (q.eigen) q.getroffen = (q.getroffen ?? 0) + 1;
+        else if (['wach', 'anzeige', 'vorstoss', 'zurueck'].includes(q.zust)) {
           // Ein zähes Wesen weicht erst nur zurück und kommt nochmals
           q.getroffen = (q.getroffen ?? 0) + 1;
           q.t = 0;

@@ -67,7 +67,7 @@ export default {
       text: 'Arm: Pflückt die Leuchtbeeren!',
       fertig: 'Futter für das grosse Wesen',
     },
-    { typ: 'rammer', bei: 'f', anzahl: 1, text: 'Es ist wach!' },
+    { typ: 'gross', art: 'jaeger', bei: 'f' },
     { typ: 'text', bei: 'h', vor: 800, text: 'Wenig Licht, wenig Lärm!' },
     { typ: 'stille', bei: 'i', vor: 200, text: 'Still! Es zieht vorbei', fertig: 'Es hat uns nicht gehört' },
     { typ: 'rammer', bei: 'j', anzahl: 1, text: 'Vorsicht, von der Seite!' },

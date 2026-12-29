@@ -37,6 +37,11 @@ const EREIGNIS = {
   ankunft: 'krake-ruf',
   antwort: 'krake-ruf',
   funk: 'ping-echo',
+  griff: 'krake-treffer',
+  krampf: 'krake-treffer',
+  kette: 'warnung',
+  ketteaus: 'auftrag-geschafft',
+  schwarm: 'wesen-angriff',
   viecher: 'arm-daneben',
   infekt: 'warnung',
   gepflegt: 'leck-dicht',
@@ -190,7 +195,7 @@ export class Ton {
     else if (G.phase === 'schluss') musik = 'musik-schluss';
     else if (G.phase === 'level' && !G.szene) {
       if (G.aufstieg) musik = 'musik-notaufstieg';
-      else if (G.auftrag?.was?.startsWith('finale') || G.halt) musik = 'musik-finale';
+      else if (G.auftrag?.was?.startsWith('finale') || G.auftrag?.was === 'gross' || G.halt) musik = 'musik-finale';
       else if (G.schatten) musik = 'musik-spannung';
       else if (G.gefahr) musik = 'musik-gefahr';
       else musik = schlaf < 1300 ? 'musik-spannung' : 'musik-ruhig';

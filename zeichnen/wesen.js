@@ -1,4 +1,5 @@
 // Wesen: im Dunkeln nur Silhouette und Augen, im Licht farbige Schuppen. Ursprung in der Mitte, Blick nach links.
+import { GROSSAUGEN, GROSSTIERE, grosstier } from './gross.js';
 import { an, eck, F, fuell, kreis, kurve, leinwand, spirale, strich, text, viel } from './stift.js';
 
 const K = F.schwarz;
@@ -283,6 +284,7 @@ function bild(typ, hell, dunkel) {
 }
 /** Körper eines Wesens. blick 1: schaut nach rechts */
 export function wesen(g, w, x, y, hell, dunkel, t) {
+  if (GROSSTIERE.includes(w.typ)) return grosstier(g, w, x, y, hell, dunkel, t);
   if (!ART[w.typ]) return;
   const [bx, by, bw, bh] = MASSE[w.typ];
   const rollt = w.zust === 'flucht' ? Math.min(1, w.t * 1.2) : 0;
@@ -300,6 +302,16 @@ export function wesen(g, w, x, y, hell, dunkel, t) {
 /** Augen leuchten auch im Dunkeln */
 export function augen(g, w, x, y, t) {
   const s = w.blick > 0 ? -1 : 1;
+  for (const [ax, ay, r] of GROSSAUGEN[w.typ] ?? [])
+    auge(
+      g,
+      x + ax * (w.typ === 'jaeger' ? s : 1),
+      y + ay,
+      r,
+      w.geblendet ? 0.12 : w.zust === 'anzeige' ? 0.5 : 0.85,
+      -s,
+      w.typ === 'krebs' ? -1 : 0,
+    );
   if (w.typ === 'rammer') auge(g, x - 118 * s, y - 38, 32, w.zust === 'anzeige' ? 0.55 : 1, -s);
   else if (w.typ === 'schlaefer') {
     if (w.zust === 'schlaf') {

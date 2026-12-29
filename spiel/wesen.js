@@ -29,7 +29,7 @@ export const feindlich = (w) =>
   ['wach', 'anzeige', 'vorstoss', 'zurueck'].includes(w.zust) && (w.typ === 'rammer' || w.typ === 'schlaefer');
 
 /** Taucht ausserhalb des Bilds im freien Wasser auf */
-export function rufeRammer(G, karte, anzahl, neugierig = false) {
+export function rufeRammer(G, karte, anzahl, neugierig = false, kurz = false) {
   for (let i = 0; i < anzahl; i++) {
     let best = null;
     for (let k = 0; k < 24; k++) {
@@ -41,7 +41,7 @@ export function rufeRammer(G, karte, anzahl, neugierig = false) {
         karte.frei(x, y) + (i && G.wesen.at(-1) && Math.hypot(G.wesen.at(-1).x - x, G.wesen.at(-1).y - y) < 900 ? -300 : 0);
       if (!best || f > best.f) best = { x, y, f };
     }
-    neuesWesen(G, 'rammer', best.x, best.y, { neugierig, t: -2 - i * 3 });
+    neuesWesen(G, 'rammer', best.x, best.y, { neugierig, kurz, t: -2 - i * 3 });
   }
   melde(G, 'warnung', { art: 'wesen' });
 }
@@ -70,7 +70,7 @@ export function schrittWesen(G, karte, dt) {
       w.y += Math.cos(G.zeit * 0.22 + w.saat) * 14 * dt;
       continue;
     }
-    if (w.typ === 'gross' || w.typ === 'riese') continue; // gehören ihrer Lage
+    if (w.typ === 'gross' || w.typ === 'riese' || w.eigen) continue; // gehören ihrer Lage
     if (w.zust === 'schlaf') {
       const nah = klemme(1 - (d - 500) / 900, 0, 1);
       const reiz = (hell ? W.wesen.wecken : 0) + G.laerm * nah * W.wesen.wachLaerm;
@@ -142,7 +142,7 @@ export function schrittWesen(G, karte, dt) {
       schwimm(w, w.x - (dx / d) * 500, w.y - (dy / d) * 300, 300, dt);
       if (w.t > W.wesen.zurueck) {
         // Nach einigen Versuchen verliert es das Interesse. So bleibt niemand hängen.
-        w.zust = w.versuche >= W.wesen.versuche && !w.neugierig ? 'flucht' : 'wach';
+        w.zust = w.versuche >= (w.kurz ? 2 : W.wesen.versuche) && (!w.neugierig || w.kurz) ? 'flucht' : 'wach';
         w.fluchtW = Math.atan2(-dy, -dx);
         w.t = 0;
       }
