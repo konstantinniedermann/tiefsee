@@ -46,18 +46,30 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 
 | Paket | Inhalt | Stand |
 |---|---|---|
-| Vorspann | Buch mit Erzähler, fliessender Übergang ins Level, Pause mit Leertaste | Bild vom Nutzer abgenommen. Stimme und eigene Musik in zweiter Fassung, warten auf sein Urteil |
+| Vorspann | Buch mit Erzähler, fliessender Übergang ins Level, Pause mit Leertaste | fertig, Bild, Stimme und Musik vom Nutzer abgenommen (29.12.2026) |
 | Fehler und Klarheit (nächste Session) | «Dorthin!» auf beiden Lichtplätzen, Linse ganz sauber, Lichtkegel mit gleicher Fläche, Namen im Bootsplan, Hilfe erst nach 3 s | freigegeben, offen |
 | Geschichte ab Level 2 | Buchseiten, eigene Völker und Siedlungen, fliessendes Levelende | grob in `spec.md`, Abschnitt 7, wird nach dem Vorspann ausgearbeitet |
 | Minispiele | klarer gezeichnet, länger und kniffliger bei grosser Crew, Schatzkarte statt Lauschen, Krakenhaut statt Holzdeck | offen |
 | Probleme an Bord | werden schlimmer, lösen neue aus, Farbe nach Dringlichkeit | offen |
+
+### Vorarbeit zu «Fehler und Klarheit»
+
+| Punkt | Ursache im Code | Ziel |
+|---|---|---|
+| «Dorthin!» | `handy/instrumente.js` nimmt die Richtung aus `L.licht`, die sich nur mit `darfKegel` stellen lässt. Zu acht hat der Sonarplatz darum keine | Knopf drücken, in die Richtung ziehen, loslassen. Auf beiden Lichtplätzen, der Kegel bleibt, wo er ist |
+| Linse | `spiel/jobs.js` beendet nach `G.algen`, das Handy zeigt aber mehr Flecken, als dafür nötig sind | fertig, wenn der letzte Fleck weg ist |
+| Lichtkegel | `spiel/boot.js` rechnet mit gleicher Fläche, das Handy zeichnet ab Krakenmitte mit eigener Länge. Der Fernseher ist noch zu prüfen | beide zeigen dieselbe Form, kurz und breit bis lang und schmal |
+| Namen | Bootsplan in `handy/haupt.js` | Anfangsbuchstabe in Figurenfarbe an jedem besetzten Platz, zwei bei Gleichheit |
+| Hilfe | `handy/hilfe.js` | Hand und Satz erst nach 3 s ohne Eingabe, weg bei Berührung |
+| Zurufe | «Arm: …» in `spiel/lagen.js` und `spiel/levels/` | «Tentakel: …», passend zum Platznamen |
 
 Die Erzählerstimme entsteht im Nachbarprojekt `erzaehler`, Ablauf in `erzaehler.md`.
 
 ## Bekannte Abweichungen
 
 - Die Levels 2 bis 4 dauern mit Computer-Mitspielern meist 7 bis 11 Minuten, das Ziel sind 8 bis 10. Menschen dürften länger brauchen.
-- Alle Klänge sind berechnete Platzhalter und von niemandem angehört.
+- Ausser dem Vorspann sind alle Klänge berechnete Platzhalter und nicht einzeln abgenommen.
+- Stimme und Musik des Vorspanns liegen nur auf diesem Mac, nicht in Git. Ohne sie erscheinen Untertitel zur Titelmusik.
 - Die Zeichenzeit ist auf dem Mac mini gemessen, nicht am Gerät, das später am Fernseher hängt.
 
 ## Was nur der Nutzer prüfen kann
@@ -82,4 +94,4 @@ sobald er das will (Repo `tiefsee-stilvergleich`). Blender in `.werkzeuge/` (0,9
 
 ## Nächster Schritt
 
-Der Nutzer beurteilt den Vorspann. Danach folgt das Paket «Fehler und Klarheit». `main` erst nach Freigabe.
+Paket «Fehler und Klarheit», bereits freigegeben. Danach die Geschichte ab Level 2. `main` erst nach Freigabe.
