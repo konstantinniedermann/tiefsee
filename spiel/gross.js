@@ -6,7 +6,7 @@ import { starteKette } from './kette.js';
 import { W } from './werte.js';
 import { neuesWesen } from './wesen.js';
 
-const NAME = { licht: 'Licht', maschine: 'Herz', arm: 'Arm', steuer: 'Steuer' };
+const NAME = { licht: 'Licht', maschine: 'Herz', arm: 'Tentakel', steuer: 'Steuer' };
 const zeit = (L, dt, gut, dauer, zurueck = 0.25) => klemme(L + (gut ? dt / dauer : -dt * zurueck), 0, 1);
 /** Schallstösse in Richtung des Wesens, als Anteil der nötigen */
 const stoesse = (G, L, dt, w) => {

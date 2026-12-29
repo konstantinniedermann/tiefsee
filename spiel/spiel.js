@@ -478,7 +478,7 @@ const RUFE = {
   dahin: 'Dorthin!',
   ziel: 'Dort müssen wir hin',
   strom: 'Mehr Kraft!',
-  stromarm: 'Kraft für den Arm!',
+  stromarm: 'Kraft fürs Tentakel!',
   stromlicht: 'Mehr Licht!',
   wach: 'Es ist wach!',
   schlaf: 'Leise, es schläft!',

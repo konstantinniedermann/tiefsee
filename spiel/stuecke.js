@@ -5,7 +5,7 @@ import { klang, melde, waehle } from './hilfen.js';
 export const STUECKE = {
   kapitaen: { name: 'Kapitänshut', text: 'Am Steuer wendet die Krake schneller' },
   brille: { name: 'Laternenbrille', text: 'Am Licht reicht der Kegel weiter' },
-  handschuhe: { name: 'Lederhandschuhe', text: 'Am Arm triffst du leichter' },
+  handschuhe: { name: 'Lederhandschuhe', text: 'Am Tentakel triffst du leichter' },
   uhr: { name: 'Taschenuhr', text: 'Am Herz triffst du den Takt leichter' },
   stiefel: { name: 'Stiefel', text: 'Du läufst doppelt so schnell' },
   naehzeug: { name: 'Nähzeug', text: 'Wunden schliesst du schneller' },

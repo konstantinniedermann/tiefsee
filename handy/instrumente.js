@@ -1,4 +1,5 @@
 // Je Station ein eigenes Instrument. Zielen, Drehen und Takt rechnet das Handy selbst und schickt nur Ergebnisse.
+import { kegelform } from '../spiel/boot.js';
 import { klemme, winkelDiff } from '../spiel/hilfen.js';
 import { istPflege } from '../spiel/pflege.js';
 import { W } from '../spiel/werte.js';
@@ -34,6 +35,8 @@ export const L = {
   zug: 0,
   hebel: 0,
   rufT: -9,
+  /** Richtung, in die der Finger bei «Dorthin!» gerade zeigt */
+  dahin: /** @type {number|null} */ (null),
   luft: 0,
 };
 let faellig = new Map();
@@ -332,17 +335,19 @@ function licht(bl, i, o) {
   g.beginPath();
   g.arc(cx, cy, R, 0, TAU);
   g.clip();
-  const weit = (i.weit + 430) * m * 1.25;
+  // Derselbe Kegel wie am Fernseher, im Massstab der Karte
+  const form = kegelform(L.lw, i.halb, i.weit);
+  const [kx, ky, weit] = [cx + form.x * m, cy + form.y * m, form.lang * m];
   // Zur Seite hin läuft das Licht aus
   [1, 0.93, 0.86, 0.8].forEach((r) => {
-    kegel(g, cx, cy, L.lw, i.halb * r, weit);
+    kegel(g, kx, ky, L.lw, i.halb * r, weit);
     g.globalAlpha = r > 0.8 ? 0.35 : 1;
     g.fillStyle = F.licht[3];
     g.fill();
   });
   g.globalAlpha = 1;
   [0.72, 0.42].forEach((r, k) => {
-    kegel(g, cx, cy, L.lw, i.halb * 0.8, weit * r);
+    kegel(g, kx, ky, L.lw, i.halb * 0.8, weit * r);
     g.fillStyle = [F.licht[2], F.licht[0]][k];
     g.fill();
   });
@@ -471,17 +476,32 @@ function licht(bl, i, o) {
   if (!o.einfach)
     bl.knopf('dahin', 200, y, 170, 66, {
       sym: 'frei',
-      wort: 'Dorthin!',
+      wort: L.dahin === null ? 'Dorthin!' : 'Loslassen!',
       farbe: F.creme,
       px: 28,
       an: t - L.rufT > 1.5,
+      // Drücken, in die Richtung ziehen, loslassen. Der Lichtkegel bleibt, wo er ist.
       tu: {
-        tipp: () => {
-          L.rufT = t;
-          sende({ a: 'sag', s: 'dahin', w: L.licht });
+        ab: () => (L.dahin = null),
+        zieh: (x, yy) => {
+          const q = bl.zug('dahin');
+          const [dx, dy] = [x - q.x0, yy - q.y0];
+          L.dahin = Math.hypot(dx, dy) < 26 ? null : Math.atan2(dy, dx);
         },
+        auf: () => {
+          const w = L.dahin;
+          L.dahin = null;
+          if (w === null) return fehl('dahin', 'In die Richtung ziehen');
+          L.rufT = performance.now() / 1000;
+          gelungen('dahin');
+          spuere(20);
+          sende({ a: 'sag', s: 'dahin', w });
+          o.gelernt('dahin', true);
+        },
+        abbruch: () => (L.dahin = null),
       },
     });
+  if (L.dahin !== null) pfeil(g, cx, cy, L.dahin, R * 0.64, 2.8, F.gold);
   if (i.trueb > 0.3) text(g, 'Das Auge ist trüb', 195, oben + 14, 18, { farbe: '#a6c05a' });
   return [
     {
@@ -504,6 +524,13 @@ function licht(bl, i, o) {
       satz: 'Oben breit, unten weit',
       weg: (u) => [360, cy + Math.cos(u * TAU) * R * 0.5],
       marke: [250, cy + R + 4],
+    },
+    {
+      k: 'dahin',
+      an: !o.einfach,
+      satz: 'Drück und zieh in die Richtung',
+      weg: (u) => [285 - Math.min(1, u * 1.4) * 70, y + 30 - Math.min(1, u * 1.4) * 60],
+      marke: [250, y - 22],
     },
   ];
 }
@@ -930,6 +957,7 @@ export function aufgabe(bl, j, o) {
   const cx = 195;
   const R = Math.min(150, (unten - oben) / 2 - 12);
   if (j.fertig) {
+    L.wasch = null;
     kreis(g, cx, cy - 16, 74, K);
     symbol(g, 'gut', cx, cy - 16, 3.6, F.greif);
     text(g, 'Wähle unten deinen nächsten Platz', cx, cy + 96, 22, { breit: 340 });
@@ -939,7 +967,7 @@ export function aufgabe(bl, j, o) {
   if (j.typ === 'leck') return wunde(bl, j, { ...o, cx, cy, R });
   if (j.typ === 'laden') return laden(bl, j, { ...o, cx, cy, R });
   if (j.typ === 'kueche') return kueche(bl, j, { ...o, cx, unten });
-  if (j.typ === 'fenster') return auge(bl, { ...o, cx, cy, R, unten });
+  if (j.typ === 'fenster') return auge(bl, j, { ...o, cx, cy, R, unten });
   // Lauschen: Muschel drehen, bis das gesuchte Zeichen oben steht
   const mx = 222;
   const r = Math.min(110, (unten - oben - 92) / 2);
@@ -1151,16 +1179,17 @@ function kueche(bl, j, o) {
   ];
 }
 /** Wischen: Der Belag liegt über dem Auge und geht unter dem Finger weg */
-function auge(bl, o) {
+function auge(bl, j, o) {
   const { g } = bl;
   const { oben, unten, cx, cy, R, t, sende } = o;
   const N = 7;
-  if (!L.wasch || (L.wasch.weg && L.wasch.rest <= 0.04))
-    L.wasch = {
-      zellen: Array.from({ length: N * N }, (_, k) => Math.hypot((k % N) - 3, Math.floor(k / N) - 3) < 3.6),
-      rest: 0,
-      weg: false,
-    };
+  if (!L.wasch) {
+    // Lädt die Seite mittendrin neu, bleiben so viele Flecken, wie noch da waren
+    let n = 0;
+    const zellen = Array.from({ length: N * N }, (_, k) => Math.hypot((k % N) - 3, Math.floor(k / N) - 3) < 3.6 && !!++n);
+    let bleibt = Math.ceil(n * j.rest);
+    L.wasch = { zellen: zellen.map((voll) => voll && bleibt-- > 0), von: n, gesagt: j.rest, t: 0 };
+  }
   an(g, cx + ausschlag('wisch'), cy, 1, 0, () => {
     kreis(g, 0, 0, R + 8, K);
     kreis(g, 0, 0, R - 6, F.creme);
@@ -1184,34 +1213,41 @@ function auge(bl, o) {
     fuell(g, `M${x - a} ${y}Q${x} ${y - b} ${x + a} ${y}Q${x} ${y + b} ${x - a} ${y}Z`, k % 2 ? '#5f8a3a' : '#7aa348');
   });
   g.restore();
-  const wisch = (x, y) => {
-    let traf = false;
-    L.wasch.zellen.forEach((voll, k) => {
+  const breit = z * (o.lage().ich.stuecke.includes('guertel') ? 1.2 : 0.8);
+  let traf = false;
+  // Auch ein schneller Strich wischt alles, worüber er fährt
+  const wisch = (x, y, dx = 0, dy = 0) => {
+    const l = dx * dx + dy * dy;
+    let neu = false;
+    L.wasch?.zellen.forEach((voll, k) => {
+      if (!voll) return;
       const [a, b] = ort(k);
-      if (!voll || Math.hypot(a - x, b - y) > z * 0.8) return;
+      const u = l ? klemme(((a - x) * dx + (b - y) * dy) / l, -1, 0) : 0;
+      if (Math.hypot(a - x - u * dx, b - y - u * dy) > breit) return;
       L.wasch.zellen[k] = false;
-      L.wasch.rest += 0.045;
-      traf = true;
+      neu = true;
     });
-    if (traf) spuere(6);
-    if (!L.wasch.zellen.some(Boolean)) L.wasch.weg = true;
+    if (neu) spuere(6);
+    traf ||= neu;
   };
-  if (L.wasch.rest > 0.04) {
-    // Was über eine Nachricht hinausgeht, folgt mit der nächsten
-    const n = Math.min(0.12, L.wasch.rest);
-    sende({ a: 'job', s: 'wisch', n });
-    L.wasch.rest -= n;
+  // Geht eine Nachricht verloren, folgt sie nochmals
+  const rest = L.wasch.zellen.filter(Boolean).length / L.wasch.von;
+  if (rest < L.wasch.gesagt || (rest < j.rest - 0.01 && t - L.wasch.t > 1)) {
+    sende({ a: 'job', s: 'wisch', rest });
+    L.wasch.gesagt = rest;
+    L.wasch.t = t;
   }
   bl.flaeche(0, oben, 390, unten - oben, {
     id: 'wisch',
+    ab: (x, y) => wisch(x, y),
     zieh: wisch,
-    auf: (_x, _y, q) => (q.weit < 20 ? fehl('wisch', 'Mit dem Finger wischen') : gelungen('wisch')),
+    auf: (_x, _y, q) => (q.weit < 20 && !traf ? fehl('wisch', 'Mit dem Finger wischen') : gelungen('wisch')),
   });
   return [
     {
       k: 'wisch',
       an: true,
-      satz: 'Wisch die Linse sauber',
+      satz: 'Wisch alle Flecken weg',
       weg: (u) => [cx + Math.sin(u * TAU * 2) * R * 0.6, cy - R * 0.4 + u * R * 0.8],
       marke: [cx, cy + R - 14],
     },

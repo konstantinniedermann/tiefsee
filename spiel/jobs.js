@@ -134,9 +134,12 @@ export function jobGriff(G, karte, f, m) {
     } else klang(f, 'schlecht');
   } else if (j.typ === 'fenster') {
     if (m.s !== 'wisch') return;
-    G.algen = Math.max(0, G.algen - klemme(Number(m.n) || 0, 0, 0.12) * (traegt(f, 'guertel') ? 1.7 : 1));
-    if (G.algen <= 0.03) {
-      G.algen = 0;
+    // Das Handy meldet den Anteil der Flecken, die noch da sind. Mit dem letzten ist die Linse klar.
+    const vorher = j.rest ?? 1;
+    if (typeof m.rest !== 'number' || !(m.rest >= 0 && m.rest < vorher)) return;
+    j.rest = m.rest;
+    G.algen *= m.rest / vorher;
+    if (!m.rest) {
       melde(G, 'klar');
       fertig();
     }

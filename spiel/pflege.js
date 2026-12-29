@@ -11,7 +11,7 @@ export const PFLEGE = {
   deck: { tat: 5, gut: 90, dank: 'Blitzblank! Ihr lauft doppelt so schnell' },
   algen: { tat: 4, gut: 75, dank: 'Algen weg! Sie schwimmt schneller' },
   adern: { tat: 3, gut: 75, dank: 'Entwirrt! Das Herz bleibt kühl' },
-  naepfe: { tat: 3, gut: 90, dank: 'Saugnäpfe sauber! Der Arm reicht weiter' },
+  naepfe: { tat: 3, gut: 90, dank: 'Saugnäpfe sauber! Das Tentakel reicht weiter' },
   tinte: { tat: 2, gut: 0, dank: 'Tinte bereit! Sie verjagt den nächsten Angreifer' },
   viecher: { tat: 0, gut: 0, dank: 'Alle weg! Die Kraft bleibt im Herz' },
   naht: { tat: 4, gut: 0, dank: 'Genäht! Diese Wunde heilt' },

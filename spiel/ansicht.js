@@ -28,18 +28,25 @@ import { STUECKE, WAHLZEIT, wahlRuht } from './stuecke.js';
 import { W } from './werte.js';
 import { feindlich } from './wesen.js';
 
-const wer = (f) => (f ? { id: f.id, hut: f.hut, schlaf: f.schlaf, bot: f.bot, weg: !f.da, stuecke: f.stuecke } : null);
+/** Kürzel für den Plan: der Anfangsbuchstabe, bei gleichem Anfang die ersten zwei */
+function kurz(G, f) {
+  const anfang = (q) => [...q.name][0]?.toUpperCase();
+  const gleich = Object.values(G.figuren).some((q) => q !== f && anfang(q) === anfang(f));
+  return (anfang(f) ?? '') + (gleich ? ([...f.name][1] ?? '').toLowerCase() : '');
+}
+const wer = (G, f) =>
+  f ? { id: f.id, hut: f.hut, kurz: kurz(G, f), schlaf: f.schlaf, bot: f.bot, weg: !f.da, stuecke: f.stuecke } : null;
 
 /** Bootsplan: wer wo ist. Sieht ohnehin jede Person am Fernseher. */
 function plan(G) {
   const stationen = {};
   for (const st of STATIONEN)
     stationen[st] = {
-      p: (doppelOffen(G, st) ? [1, 2] : [1]).map((i) => wer(inhaber(G, st + i))),
+      p: (doppelOffen(G, st) ? [1, 2] : [1]).map((i) => wer(G, inhaber(G, st + i))),
       dran: G.auftrag?.st === st || !!G.auftrag?.offen?.[st],
     };
   const jobs = {};
-  for (const j of JOBS) if (platzOffen(G, j)) jobs[j] = wer(inhaber(G, j));
+  for (const j of JOBS) if (platzOffen(G, j)) jobs[j] = wer(G, inhaber(G, j));
   return { stationen, jobs };
 }
 
@@ -150,7 +157,7 @@ const JOB = {
   leck: (G, f) => ({ dicht: rund(G.lecks[f.platz.at(-1)]?.dicht ?? 1, 1) }),
   laden: (G) => ({ munition: G.stoss.munition }),
   kueche: (_G, f) => ({ rezept: f.job.rezept ?? [], n: f.job.n }),
-  fenster: (G) => ({ algen: rund(G.algen, 1) }),
+  fenster: (_G, f) => ({ rest: rund(f.job.rest ?? 1, 2) }),
   funk: (_G, f) => ({ ziel: f.job.ziel ?? [], n: f.job.n }),
 };
 export const meter = (G) => Math.max(0, Math.round((karteVon(G.level).D.tiefe + G.boot.y / 12) / 5) * 5);
@@ -166,7 +173,7 @@ const PROBIER = {
   steuer: ['kurs', 'Dreh das Rad', 'Zieh den Hebel: Tempo'],
   licht: ['ping', 'Tippe Ruf: Echo zeigt Wände', 'Zieh das Licht herum'],
   maschine: ['herz', 'Drück das Herz im Takt', 'Tippe, wer Kraft bekommt'],
-  arm: ['ziel', 'Zieh das Kreuz aufs Ziel', 'Tippe Greif: Der Arm holt'],
+  arm: ['ziel', 'Zieh das Kreuz aufs Ziel', 'Tippe Greif: Das Tentakel holt'],
 };
 const DU = {
   strom: 'Du bist dran: Im Takt drücken!',
@@ -247,7 +254,7 @@ export function hauptsache(G) {
 /** Jede Aufgabe sagt zuerst, wozu sie gut ist, und am Schluss, was sie gebracht hat */
 const WOZU = {
   leck: () => 'Halt zu, sonst läuft sie voll',
-  laden: () => 'Damit der Arm stossen kann',
+  laden: () => 'Damit das Tentakel stossen kann',
   kueche: (j) => (j.wem ? `Suppe macht ${j.wem} munter` : 'Suppe macht munter'),
   fenster: () => 'Trübe Linse, kurzes Licht',
   funk: () => 'Lausch, wo ein Fund liegt',
@@ -255,7 +262,7 @@ const WOZU = {
   deck: () => 'Sauber lauft ihr doppelt so schnell',
   algen: () => 'Ohne Algen schwimmt sie schneller',
   adern: () => 'Entwirrt bleibt das Herz kühl',
-  naepfe: () => 'Sauber reicht der Arm weiter',
+  naepfe: () => 'Sauber reicht das Tentakel weiter',
   tinte: () => 'Tinte verjagt den nächsten Angreifer',
   viecher: () => 'Sie saugen Kraft. Weg damit!',
   naht: () => 'Näh sie zu, sonst entzündet sie sich',
@@ -270,7 +277,7 @@ const WIRKUNG = {
   deck: () => 'Alle laufen doppelt so schnell',
   algen: () => 'Sie schwimmt jetzt schneller',
   adern: () => 'Das Herz bleibt jetzt kühl',
-  naepfe: () => 'Der Arm reicht jetzt weiter',
+  naepfe: () => 'Das Tentakel reicht jetzt weiter',
   tinte: () => 'Die Tintenwolke ist bereit',
   viecher: () => 'Alle weg! Die Kraft bleibt',
   naht: () => 'Diese Wunde heilt jetzt',
@@ -309,7 +316,9 @@ function hinweis(G, f) {
     if (a.was === 'stoss' && st === 'licht') return { text: 'Licht auf das Wesen!', art: 'dran' };
     if (a.was === 'befreien')
       return {
-        text: { arm: 'Zieh an der hellen Ranke!', steuer: 'Halte still beim Wesen', maschine: 'Kraft für Licht und Arm!' }[st],
+        text: { arm: 'Zieh an der hellen Ranke!', steuer: 'Halte still beim Wesen', maschine: 'Kraft für Licht und Tentakel!' }[
+          st
+        ],
         art: 'dran',
       };
     if (a.was === 'riegel' && st !== 'arm')
@@ -317,7 +326,7 @@ function hinweis(G, f) {
         text: {
           licht: 'Licht auf den Fels!',
           steuer: a.st === 'steuer' ? 'Schwimm näher zum Fels' : 'Bleib vor dem Fels',
-          maschine: 'Kraft für den Arm!',
+          maschine: 'Kraft fürs Tentakel!',
         }[st],
         art: 'dran',
       };
@@ -333,14 +342,16 @@ function hinweis(G, f) {
       };
     if (a.was === 'bergen')
       return {
-        text: { licht: 'Licht auf die Fracht!', steuer: 'Halte gegen die Strömung!', maschine: 'Kraft für Arm und Schwimmen!' }[
-          st
-        ],
+        text: {
+          licht: 'Licht auf die Fracht!',
+          steuer: 'Halte gegen die Strömung!',
+          maschine: 'Kraft für Tentakel und Schwimmen!',
+        }[st],
         art: 'dran',
       };
     if (a.was === 'holen')
       return {
-        text: { licht: 'Leuchte auf die Boje!', steuer: 'Bleib nahe bei der Boje', maschine: 'Kraft für den Arm!' }[st],
+        text: { licht: 'Leuchte auf die Boje!', steuer: 'Bleib nahe bei der Boje', maschine: 'Kraft fürs Tentakel!' }[st],
         art: 'dran',
       };
   }
@@ -356,7 +367,7 @@ function hinweis(G, f) {
       text: {
         steuer: 'Weich aus, weg davon!',
         licht: 'Es ist wach! Licht drauf!',
-        maschine: 'Kraft für Arm und Licht!',
+        maschine: 'Kraft für Tentakel und Licht!',
         arm: 'Ziel auf das Wesen, Stoss!',
       }[st],
       art: 'gefahr',

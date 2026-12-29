@@ -7,7 +7,7 @@ import { an, band, F, fuell, kreis, leinwand, schild, setzeSchrift, strich, text
 import { AUSBAUBILD, NAMEN, symbol } from '../zeichnen/symbole.js';
 import { B as BAUSTAND, bauen } from './bauen.js';
 import { B, Blatt } from './blatt.js';
-import { bebe, beiLeichter, kannBeben, notfall, spuere, vergissFehler } from './hilfe.js';
+import { bebe, beiLeichter, eingabe, kannBeben, notfall, spuere, vergissFehler, zoegert } from './hilfe.js';
 import { aufgabe, gedrosselt, INSTRUMENT, L, pumpe, TITEL, uebernimm, vergiss } from './instrumente.js';
 import { P as PFLEGESTAND, vergissPflege } from './pflege.js';
 
@@ -139,6 +139,8 @@ function empfange(d) {
   if (v.platz !== alt.platz) vergissFehler();
   if (v.platz !== alt.platz || !!v.schlaf !== alt.schlaf || !!v.aufstieg !== alt.aufstieg || v.hafen?.bau?.nr !== alt.bau)
     bl.loslassen();
+  // Eine neue Aufgabe beginnt ohne Hilfe
+  if (v.job?.typ !== alt.job || (alt.lauft && !v.laeuft) || v.hafen?.bau?.nr !== alt.bau) eingabe();
   if (v.job?.typ !== alt.job) {
     Object.assign(L, { wasch: null, dreh: 0 });
     vergissPflege();
@@ -157,7 +159,8 @@ function empfange(d) {
 /* ---------- Du bist dran: Bildschirm, Ton und, wo es geht, Vibration ---------- */
 const ruf = { t: -99, nochmals: false };
 let beruehrt = 0;
-addEventListener('pointerdown', () => (beruehrt = performance.now()), true);
+addEventListener('pointerdown', () => (beruehrt = eingabe()), true);
+for (const art of ['pointerup', 'pointercancel']) addEventListener(art, () => eingabe(), true);
 function rufe(nochmals = false) {
   ruf.t = performance.now();
   ruf.nochmals = nochmals;
@@ -422,6 +425,7 @@ const IM_EINSTIEG = {
 };
 /** Beim ersten Besuch macht eine Hand die Bewegung vor. Sie geht weg, sobald es einmal gelungen ist. */
 function vormachen(liste) {
+  if ((v.job || v.hafen) && !zoegert()) return;
   // Klappt etwas mehrmals nicht, geht das vor
   const not = notfall();
   const hilf = not && liste.find((q) => q.an && q.k === not.zeig);
@@ -485,6 +489,11 @@ function tauschzeile(H) {
     });
   }
 }
+/** Wer hier arbeitet: Anfangsbuchstabe in der Farbe der Figur */
+function kuerzel(wer, x, y, r) {
+  kreis(g, x, y, r, K);
+  text(g, wer.kurz, x, y + r * 0.5, r * 1.5, { farbe: F.mantel[wer.hut], breit: r * 1.7 });
+}
 function plan(H) {
   const p = v.plan;
   if (!p) return;
@@ -525,6 +534,7 @@ function plan(H) {
           schlaf: wer.schlaf || wer.weg,
           arm: 1.5,
         });
+      if (wer) kuerzel(wer, xx + bb / 2, y0 + 125, n > 1 ? 14 : 17);
       if (q.dran && !ich) strich(g, new Path2D(bogen(xx, bb, hoch)), 4, F.creme);
       if (wahl.id === id && o.t < wahl.bis) strich(g, new Path2D(bogen(xx, bb, hoch)), 6, F.greif);
       if (v.gebeten === id) {
@@ -564,6 +574,7 @@ function plan(H) {
     kreis(g, x, y, 27 * eng, K);
     kreis(g, x, y, 23 * eng, not && Math.sin(o.t * 6) > 0 ? F.gefahr : ich ? F.creme : wer ? '#c2682c' : F.gold);
     symbol(g, j.replace(/\d/, ''), x, y, 0.95 * eng, K);
+    if (wer) kuerzel(wer, x + 17 * eng, y + 17 * eng, 12);
     if (!wer) bl.flaeche(x - 26 * eng, y - 26, 52 * eng, 50, { id: j, tipp: () => sende({ a: 'platz', p: j }) });
   });
 }

@@ -68,6 +68,7 @@ export class Bot {
     if (tv.auftrag?.schritt) return this.einstieg(v, tv, t);
     this.waehlePlatz(v, tv, t);
     if (v.phase !== 'level') return aus;
+    this.flink = !!v.ich?.stuecke.includes('guertel');
     if (v.job) this.job(v.job, t);
     else if (v.i) this[v.i.st](v.i, v, tv, t);
     return aus;
@@ -392,7 +393,7 @@ export class Bot {
     } else if (j.typ === 'laden' && r < 0.35) this.aus.push({ a: 'job', s: 'ein' });
     else if (j.typ === 'kueche' && r < 0.3 && j.rezept.length)
       this.aus.push({ a: 'job', s: 'zutat', i: this.zufall() < 0.1 ? 0 : j.rezept[j.n] });
-    else if (j.typ === 'fenster') this.aus.push({ a: 'job', s: 'wisch', n: 0.035 });
+    else if (j.typ === 'fenster') this.aus.push({ a: 'job', s: 'wisch', rest: Math.max(0, j.rest - (this.flink ? 0.12 : 0.07)) });
     else if (j.tat !== undefined && r < (j.typ === 'tinte' ? 0.12 : 0.28)) this.aus.push({ a: 'job', s: 'tat', i: j.n });
     else if (j.typ === 'funk' && r < 0.22 && j.ziel.length) this.aus.push({ a: 'job', s: 'dreh', i: j.ziel[j.n] });
   }

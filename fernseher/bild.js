@@ -1,7 +1,7 @@
 // Zeichnet ein laufendes Level am Fernseher.
 
 import { hauptsache, meter } from '../spiel/ansicht.js';
-import { halbwinkel, laterne as laternenort, leistung, reichweite } from '../spiel/boot.js';
+import { halbwinkel, kegelform, laterne as laternenort, leistung, reichweite } from '../spiel/boot.js';
 import { inhaber, JOBS, muedeStufe, ortVon, platzOffen, stationVon, WUNDEN } from '../spiel/crew.js';
 import { klemme, richtungswort } from '../spiel/hilfen.js';
 import { KETTEN } from '../spiel/kette.js';
@@ -290,10 +290,10 @@ export class LevelBild {
   kegelwelt(ziel, G, { W, D, kx, ky, lx, ly, t }) {
     const welt = this.welt;
     const w0 = G.licht.w;
-    const weit = reichweite(G) + 60;
-    const halb = halbwinkel(G);
-    const x0 = lx - Math.cos(w0) * 30;
-    const y0 = ly - Math.sin(w0) * 30;
+    const { x, y, halb, lang: weit } = kegelform(w0, halbwinkel(G), reichweite(G));
+    const li = laternenort(G);
+    const x0 = lx + x + G.boot.x - li.x;
+    const y0 = ly + y + G.boot.y - li.y;
     const e = (this.ebene ??= leinwand(1920, 1080));
     const g = e.g;
     g.globalCompositeOperation = 'source-over';

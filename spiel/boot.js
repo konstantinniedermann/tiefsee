@@ -19,9 +19,16 @@ export const reichweite = (G) =>
   sichtweite(G) *
   (amWerk(G, 'licht', 'brille') ? 1.2 : 1) *
   (0.5 + 0.5 * wirkung(G, 'licht'));
+/** Ort der Laterne, von der Mitte der Krake aus */
+const ander = (w) => ({ x: Math.cos(w) * W.licht.abstand[0], y: Math.sin(w) * W.licht.abstand[1] - 50 });
 export function laterne(G) {
-  const [a, b] = W.licht.abstand;
-  return { x: G.boot.x + Math.cos(G.licht.w) * a, y: G.boot.y - 50 + Math.sin(G.licht.w) * b };
+  const { x, y } = ander(G.licht.w);
+  return { x: G.boot.x + x, y: G.boot.y + y };
+}
+/** Umriss des Kegels für Handy und Fernseher: Spitze von der Mitte der Krake aus, halber Winkel, Länge. Die Fläche bleibt bei jeder Breite gleich. */
+export function kegelform(w, halb, weit) {
+  const { x, y } = ander(w);
+  return { x: x - Math.cos(w) * 30, y: y - Math.sin(w) * 30, halb, lang: weit * 1.06 };
 }
 export function beleuchtet(G, x, y, rand = 0) {
   const l = laterne(G);

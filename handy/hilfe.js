@@ -29,6 +29,11 @@ export function gelungen(k) {
   if (not?.k === k) not = null;
 }
 export const notfall = () => not;
+/** In kleinen Aufgaben zeigt sich die Hand erst, wenn so lange niemand etwas getan hat */
+const ZOEGERN = 3000;
+let ruhe = 0;
+export const eingabe = (jetzt = performance.now()) => (ruhe = jetzt);
+export const zoegert = (jetzt = performance.now()) => jetzt - ruhe >= ZOEGERN;
 export const leichter = (k) => leichte.has(k);
 /** Neuer Platz, neues Glück */
 export function vergissFehler() {

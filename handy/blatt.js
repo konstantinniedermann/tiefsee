@@ -85,6 +85,10 @@ export class Blatt {
   flaeche(x, y, b, h, tu) {
     this.flaechen.push({ x, y, b, h, ...tu });
   }
+  /** Der Finger, der dieses Element gerade hält */
+  zug(id) {
+    return [...this.finger.values()].find((q) => q.f.id === id);
+  }
   gedrueckt(id) {
     return [...this.finger.values()].some((q) => q.f.id === id);
   }

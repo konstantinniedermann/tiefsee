@@ -10,7 +10,11 @@ import { feindlich, neuesWesen, rufeRammer } from './wesen.js';
 /** Hinweis am Fernseher, der eine Station hervorhebt */
 export const LEHREN = {
   tausch: { st: null, text: 'Jemand gähnt', wozu: 'Wer lange dasselbe tut, wird müde. Wechselt!' },
-  stoss: { st: 'arm', text: 'Arm: Ziel darauf, halt Stoss!', wozu: 'Es ist erschrocken, nicht böse. Schall schickt es heim' },
+  stoss: {
+    st: 'arm',
+    text: 'Tentakel: Ziel darauf, halt Stoss!',
+    wozu: 'Es ist erschrocken, nicht böse. Schall schickt es heim',
+  },
 };
 const LEHRDAUER = 70;
 
@@ -156,7 +160,7 @@ export const ARTEN = {
       anker(G, dt);
       // Der Auftrag wandert zur Station, die gerade gebraucht wird
       if (beleuchtet(G, richtig.x, richtig.y, 60))
-        Object.assign(G.auftrag, { st: 'arm', text: 'Arm: Zieh an der hellen Ranke!' });
+        Object.assign(G.auftrag, { st: 'arm', text: 'Tentakel: Zieh an der hellen Ranke!' });
       else Object.assign(G.auftrag, { st: 'licht', text: D.text });
       if (gehalten(G, richtig.id)) {
         const ruhig = Math.hypot(G.boot.vx, G.boot.vy) < 90;
@@ -366,7 +370,7 @@ export const ARTEN = {
         ping: { st: 'licht', text: 'Licht: Antworte mit einem Ruf!' },
         maschine: { st: 'maschine', text: 'Herz: Pump im Takt!' },
         steuer: { st: 'steuer', text: 'Steuer: Schwimm in den Ring!' },
-        arm: { st: 'arm', text: 'Arm: Schallstoss ins Horn!' },
+        arm: { st: 'arm', text: 'Tentakel: Schallstoss ins Horn!' },
       };
       if (L.nr >= L.folge.length) {
         G.auftrag = null;

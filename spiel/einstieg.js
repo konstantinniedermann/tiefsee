@@ -4,7 +4,7 @@ import { anwesend, darf, inhaber, stationVon } from './crew.js';
 import { klang, melde } from './hilfen.js';
 import { W } from './werte.js';
 
-export const STATIONSNAME = { steuer: 'ans Steuer', licht: 'ans Licht', maschine: 'ans Herz', arm: 'an den Arm' };
+export const STATIONSNAME = { steuer: 'ans Steuer', licht: 'ans Licht', maschine: 'ans Herz', arm: 'ans Tentakel' };
 /** bot: was der Fernseher sagt, wenn ein Computer-Mitspieler dran ist. mensch: Aufforderung mit Namen. */
 export const SCHRITTE = [
   {

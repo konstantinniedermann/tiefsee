@@ -69,7 +69,7 @@ test('jede Aufgabe braucht einen Handgriff und nennt danach ihre Wirkung', () =>
     leck0: (G) => (tu(G, 'job', { s: 'druck', an: true }), lauf(G, 4)),
     laden: (G) => (tu(G, 'job', { s: 'ein' }), tu(G, 'job', { s: 'ein' })),
     kueche: (G) => [...G.figuren.p0.job.rezept].forEach((i) => tu(G, 'job', { s: 'zutat', i })),
-    fenster: (G) => Array.from({ length: 12 }, () => tu(G, 'job', { s: 'wisch', n: 0.1 })),
+    fenster: (G) => [0.6, 0.2, 0].forEach((rest) => tu(G, 'job', { s: 'wisch', rest })),
     funk: (G) => [...G.figuren.p0.job.ziel].forEach((i) => tu(G, 'job', { s: 'dreh', i })),
   };
   for (const [platz, mach] of Object.entries(tat)) {

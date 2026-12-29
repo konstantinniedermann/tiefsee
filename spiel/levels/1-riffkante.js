@@ -68,11 +68,11 @@ export default {
       bei: 'n',
       dx: 0,
       dy: 420,
-      text: 'Arm: Greift die Boje!',
+      text: 'Tentakel: Greift die Boje!',
       fertig: 'Die Boje! Sie ist voller Glut',
     },
     { typ: 'rammer', bei: 'o', anzahl: 1, text: 'Es will die Boje!' },
-    { typ: 'riegel', bei: 'p', text: 'Arm: Spreng den Fels!', fertig: 'Freie Fahrt!' },
+    { typ: 'riegel', bei: 'p', text: 'Tentakel: Spreng den Fels!', fertig: 'Freie Fahrt!' },
     { typ: 'text', bei: 'r', text: 'Der Hafen leuchtet schon' },
   ],
 };

@@ -64,7 +64,7 @@ export default {
       bei: 'e',
       dx: 0,
       dy: 360,
-      text: 'Arm: Pflückt die Leuchtbeeren!',
+      text: 'Tentakel: Pflückt die Leuchtbeeren!',
       fertig: 'Futter für das grosse Wesen',
     },
     { typ: 'gross', art: 'jaeger', bei: 'f' },
@@ -72,7 +72,7 @@ export default {
     { typ: 'stille', bei: 'i', vor: 200, text: 'Still! Es zieht vorbei', fertig: 'Es hat uns nicht gehört' },
     { typ: 'rammer', bei: 'j', anzahl: 1, text: 'Vorsicht, von der Seite!' },
     { typ: 'leck', bei: 'k', vor: 400, n: 1 },
-    { typ: 'riegel', bei: 'l', text: 'Arm: Spreng den Fels!', fertig: 'Freie Fahrt!' },
+    { typ: 'riegel', bei: 'l', text: 'Tentakel: Spreng den Fels!', fertig: 'Freie Fahrt!' },
     { typ: 'befreien', bei: 'n', dx: 560, dy: -60, text: 'Licht: Such die helle Ranke!', fertig: 'Es ist frei!' },
     {
       typ: 'flucht',
