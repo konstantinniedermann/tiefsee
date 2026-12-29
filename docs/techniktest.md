@@ -48,7 +48,7 @@ Danach **einmal mit AirPlay wiederholen**.
 ### C. Eine Runde mit simulierter Crew
 
 Auf dem Mac mini in einem zweiten Terminal im selben Ordner `node bots.mjs --n 3`, dann am Laptop **Start**. Spiele eine Runde und
-wechsle durch alle Stationen, vor allem **Licht** und **Greifarm**. Am Schluss stellt das Handy vier kurze Fragen.
+wechsle durch alle Stationen, vor allem **Licht** und **Tentakel**. Am Schluss stellt das Handy vier kurze Fragen.
 
 ### D. Testbild
 
@@ -70,12 +70,12 @@ Runden spielen, eine dauert 3 bis 4 Minuten. **Start** beginnt, **Neustart** unt
 | ⚙️ Maschine | Kurbel drehen, zwei von drei Kabeln stecken |
 | 🧭 Steuer | Griff ziehen, er bleibt stehen |
 | 🔦 Licht | Kegel ziehen, 📡 zeigt Umrisse |
-| 🦾 Greifarm | Zielen, laden, kurbeln. Braucht Strom und Licht auf dem Ziel |
+| 🦾 Tentakel | Zielen, laden, kurbeln. Braucht Strom und Licht auf dem Ziel |
 | 💧 Pumpe | Auf und ab ziehen |
 
 Unten am Handy tippt man auf eine Station, um zu wechseln. Figuren werden im Test absichtlich schon nach 45 Sekunden müde.
 
-Der Greifarm arbeitet in Schritten: zielen, Schallstoss oder Greifen wählen, kurbeln, dann folgt die Wirkung am Fernseher.
+Der Tentakel arbeitet in Schritten: zielen, Schallstoss oder Greifen wählen, kurbeln, dann folgt die Wirkung am Fernseher.
 
 Nach jeder Runde stellt jedes Handy vier Fragen. **Zusätzlich beobachten:** Wird in der Gefahr geredet? Versteht man die
 Stationen ohne Erklärung? Schauen alle nur aufs Handy?

@@ -49,3 +49,5 @@ Was Session 4 selbst entschieden hat, mit Begründung. Freigegebene Vorgaben ste
 | Seiten folgen der Stimme | Eine Seite dauert so lange wie ihre Aufnahme. Die Längen stehen zu Beginn des Films fest | Aufnahmen lassen sich tauschen, ohne Zeiten im Code anzupassen |
 | Platzhalterstimme | `npm run ton` erzeugt sie mit der Computerstimme des Macs in `ton/stimme/`, nicht in Git. Ohne Stimme erscheinen Untertitel | Die Systemstimme gehört Apple und soll nicht ins öffentliche Repo |
 | Hafengrund | Unter den Häusern am Start und Ziel ist der Boden immer sichtbar | Ausserhalb des Lichts bleibt Fels verborgen, die beleuchteten Häuser schienen zu schweben |
+| Tentakel statt Greifarm | Der Platz heisst überall «Tentakel» | Es ist eines von Ambras eigenen Tentakeln, das die Crew selbst führt. Ein Greifarm klingt nach Maschine |
+| Vorspann ohne Verluste | Kein Erlöschen, keine zurückgelassenen Hüte. Umwelt und Tiere zeigen, dass sich etwas verändert | Rückmeldung zum ersten Schnitt: zu düster, und der Hinweis auf die Umwelt trägt die spätere Geschichte |

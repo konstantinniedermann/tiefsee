@@ -86,15 +86,15 @@ Seit dem zweiten Spieltest heisst die Maschine Herz und der Strom Kraft. Wo unte
 |---|---|---|---|
 | Steuer | Rad in die Schwimmrichtung drehen, Hebel für das Tempo | Kurs, Tiefe, Strömung, Zielrichtung | Ansage, wo frei ist |
 | Licht und Sonar | Lichtkegel schwenken, Ping auslösen | Umrisse und Punkte im Dunkeln | Kraft, Suchwünsche |
-| Herz | Im Takt pumpen, Adern zu Schwimmarmen, Licht und Greifarm versorgen | Kraft, Hitze, Lärmpegel | Ansage, wer Kraft braucht |
-| Greifarm und Abwehr | Zielen, greifen, Wesen mit Schallstoss vertreiben | Zustand des Ziels, Munition | Licht auf dem Ziel, ruhiges Boot |
+| Herz | Im Takt pumpen, Adern zu Schwimmarmen, Licht und Tentakel versorgen | Kraft, Hitze, Lärmpegel | Ansage, wer Kraft braucht |
+| Tentakel und Abwehr | Zielen, greifen, Wesen mit Schallstoss vertreiben | Zustand des Ziels, Munition | Licht auf dem Ziel, ruhiges Boot |
 
 - Vorgegeben wird Absicht, nicht Reaktion: Kurs statt Ausweichreflex. Genaues Zielen läuft lokal auf dem Handy, der
   Gastgeber erhält das Ergebnis.
 - **Verzögerung verstecken [N]**, solange der Techniktest zeigt, dass man sie so nicht wahrnimmt:
   - **Licht und Steuer** folgen als träge Motoren: Das Handy zeigt den Zielwinkel, der schwere Scheinwerfer schwenkt hörbar
     nach. Handy und Fernseher zeigen dieselbe Bewegung.
-  - **Schallstoss und Greifarm** laufen in Schritten: zielen, Luft holen, loslassen, am Fernseher, Wirkung.
+  - **Schallstoss und Tentakel** laufen in Schritten: zielen, Luft holen, loslassen, am Fernseher, Wirkung.
 - Der Schallstoss vertreibt Wesen, er tötet nie.
 - **Unbesetzte Station:** behält ihre letzte Einstellung. Der Generator liefert dann Grundstrom, das Boot fährt
   langsam geradeaus und stoppt vor Wänden.
@@ -116,7 +116,7 @@ Grosse Boote brauchen mehr Hände an denselben Aufgaben [N]. Aufteilung [V]:
 | Herz | Im Takt pumpen | Kraft verteilen |
 | Steuer | Rad (Richtung) | Hebel (Tempo) |
 | Licht und Sonar | Lichtkegel | Sonar |
-| Greifarm und Abwehr | Zielen | Greifen und auslösen |
+| Tentakel und Abwehr | Zielen | Greifen und auslösen |
 
 | Crew | Doppelplätze | Als Zulieferer unterwegs |
 |---|---|---|
@@ -207,9 +207,11 @@ nichts. Eine eingenickte Figur darf ohne Bestätigung abgelöst werden.
 ## 7. Aufbau eines Levels
 
 **Geschichte** [N]: Die Welt ist ein riesiger Hang unter Wasser, die Neige. An ihrem oberen Rand liegt Zwielicht, die Stadt der Schemen.
-Schemen sind lebendige Schatten mit Hut und brauchen Licht zum Dasein. Es kommt als Funken aus der Tiefe, Bojen fangen sie auf. Hinaus
-kommt man nur mit der Krake Ambra: In ihrem Bauch brennt Licht, dafür geben ihr die Schemen den Herzschlag. Weil immer weniger Funken
-aufsteigen, soll die Crew die letzte volle Boje holen.
+Schemen sind lebendige Schatten, ohne Licht gäbe es sie nicht. Es kommt als Funken aus der Tiefe. Draussen am Riff fangen Bojen sie auf,
+und die Laterne über der Stadt bündelt und bewahrt die Glut. Einsammeln können sie die Bojen nur gemeinsam mit der Krake Ambra: Die
+Schemen geben ihrem Herzen den Takt und leuchten ihr, Ambra trägt sie hinaus und greift. In letzter Zeit steigen weniger Funken auf,
+Leuchtfische ziehen fort, Korallen verlieren ihre Farbe. Niemand ist zu Schaden gekommen, aber man sorgt sich. Die Crew soll die letzte
+volle Boje holen.
 
 **Grob, noch auszuarbeiten** [N]: Ereignisse verhindern die Heimkehr. In jeder Siedlung erfährt die Crew mehr über den Rückgang der Funken
 und entscheidet, ein Stück tiefer zu gehen.
@@ -222,7 +224,7 @@ und entscheidet, ein Stück tiefer zu gehen.
 | 4 | Der Ursprung der Funken schläft. Der Ruf aller Völker weckt ihn | Heimkehr nach Zwielicht |
 
 **Das Buch** [N]: Der Vorspann ist ein Buch, dessen Bilder sich bewegen. Die Schrift gehört einer fremden Kultur, lesbar sind nur Namen. Ein
-ruhiger Erzähler liest rund 3 Minuten vor: Ort, Volk, Licht, Ambra, schwindende Funken, Boje, dann die Crew und was sie an jedem Platz tut.
+ruhiger Erzähler liest rund 3 Minuten vor: Ort und Sammeln der Funken, Volk, Ambra, schwindende Funken, Boje, dann die Crew und was sie an jedem Platz tut.
 Das letzte Bild ist bereits das Level: Die Kamera fährt hinein, bis der Buchrand verschwindet. Tippen alle Menschen «Weiter», ist er vorbei.
 Vor Level 2 bis 4 laufen vorerst die bisherigen Filme von 15 bis 25 Sekunden.
 
@@ -306,7 +308,7 @@ zweiten Ausbau dank Material etwa 6.
 | Ausbau | Verändert das Spiel | Am Boot sichtbar |
 |---|---|---|
 | Grosse Laterne | Licht breiter und weiter, weckt aber leichter | Grosse Laterne |
-| Zweiter Greifarm | Zwei Dinge gleichzeitig halten | Zweiter türkiser Arm mit Zange |
+| Zweites Tentakel | Zwei Dinge gleichzeitig halten | Zweiter türkiser Arm mit Zange |
 | Stille Schwimmarme | Volle Fahrt ohne Lärm | Feiner Flaum an den Armen |
 | Panzerhülle | Ein Rammstoss pro Abschnitt bleibt folgenlos | Schuppenplatten am Mantel |
 | Leuchtzellen | Kraft auf Vorrat, auch ohne Pumpen | Leuchtzellen am Mantelrand |

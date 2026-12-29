@@ -99,18 +99,21 @@ export class LevelBild {
     this.feuer = karte.D.feuer.map((k) => ({ k, x: karte.knoten[k][0], y: boden(...karte.knoten[k].slice(0, 2)) }));
     const [ax, ay] = karte.knoten[karte.D.weg[0]];
     const [zx, zy] = karte.knoten[karte.D.weg.at(-1)];
-    this.haefen = [[ax, ay], ...(nr < 4 ? [[zx, zy]] : [])].map(([x, y]) => ({
-      x,
-      y,
-      // Im Hafen brennt Licht, darum sieht man den Grund, auf dem die Häuser stehen
-      grund: Array.from({ length: 23 }, (_, i) => [x - 500 + i * 50, boden(x - 500 + i * 50, y)]),
-      h: [-420, -260, 250, 390, 520].map((d, i) => ({
+    this.haefen = [[ax, ay], ...(nr < 4 ? [[zx, zy]] : [])].map(([x, y]) => {
+      const h = [-420, -260, 250, 390, 520].map((d, i) => ({
         x: x + d,
         b: boden(x + d, y),
         w: 90 + (i % 3) * 14,
         h: 150 + ((i * 67) % 130),
-      })),
-    }));
+      }));
+      // Im Hafen brennt Licht, darum sieht man den Grund. Am Hang steht jedes Haus auf einem Absatz, sonst schwebt eine Ecke.
+      const grund = Array.from({ length: 111 }, (_, i) => {
+        const q = x - 500 + i * 10;
+        const unter = h.filter((s) => Math.abs(q - s.x) < s.w / 2 + 26).map((s) => s.b - 4);
+        return [q, Math.min(boden(q, y) - 10, ...unter)];
+      });
+      return { x, y, h, grund };
+    });
     this.welt.bereite(ax, ay, 1, 1, true);
   }
   ereignis(e) {
@@ -347,7 +350,7 @@ export class LevelBild {
       q.addColorStop(1, 'rgba(255,169,78,0)');
       g.fillStyle = q;
       g.fillRect(0, 0, 1920, 1080);
-      const P = h.grund.map(([x, y]) => [x - kx, y - ky - 10]);
+      const P = h.grund.map(([x, y]) => [x - kx, y - ky]);
       fuell(
         g,
         new Path2D(

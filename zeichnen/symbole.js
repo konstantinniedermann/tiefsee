@@ -2,7 +2,7 @@
 import { an, eck, F, fuell, kreis, strich, viel } from './stift.js';
 
 export const HERZ = 'M-8 -30C-46 -44 -62 -6 -42 26C-28 50 -4 60 14 64C38 44 48 14 40 -10C34 -30 12 -40 -8 -30Z';
-export const NAMEN = { steuer: 'Steuer', licht: 'Licht und Sonar', maschine: 'Herz', arm: 'Greifarm' };
+export const NAMEN = { steuer: 'Steuer', licht: 'Licht und Sonar', maschine: 'Herz', arm: 'Tentakel' };
 const K = F.schwarz;
 const S = {
   maschine: (g, f) => an(g, 0, -2, 0.27, 0, () => fuell(g, HERZ, f)),

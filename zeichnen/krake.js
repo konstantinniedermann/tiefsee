@@ -243,7 +243,7 @@ export function greifer(g, x, y, w, s = 1, zu = 0) {
     strich(g, 'M2 -18Q18 -30 38 -26M2 18Q18 30 38 26', 4, F.greif);
   });
 }
-/** Gestreckter Greifarm von der Krake zum Ziel */
+/** Gestrecktes Tentakel von der Krake zum Ziel */
 export function langerArm(g, x0, y0, x1, y1, u, zu) {
   const mx = (x0 + x1) / 2 + (y1 - y0) * 0.18;
   const my = (y0 + y1) / 2 - (x1 - x0) * 0.18 + 40;

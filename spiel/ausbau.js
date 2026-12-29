@@ -1,7 +1,7 @@
 // Sechs Ausbauten und der Crew-Code, der Level, Ausbauten und Material enthält.
 export const AUSBAUTEN = {
   licht: { name: 'Grosse Laterne', text: 'Breiter und weiter, weckt aber leichter' },
-  arm: { name: 'Zweiter Greifarm', text: 'Zwei Dinge gleichzeitig halten' },
+  arm: { name: 'Zweites Tentakel', text: 'Zwei Dinge gleichzeitig halten' },
   still: { name: 'Stille Schwimmarme', text: 'Volle Fahrt ohne Lärm' },
   panzer: { name: 'Panzerhülle', text: 'Ein Rammstoss je Abschnitt prallt ab' },
   batterie: { name: 'Leuchtzellen', text: 'Kraft auf Vorrat' },

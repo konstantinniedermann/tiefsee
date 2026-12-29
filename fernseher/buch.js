@@ -2,12 +2,12 @@
 import { ortVon, stationVon } from '../spiel/crew.js';
 import { KAPITEL, szenenteil } from '../spiel/geschichte.js';
 import { klemme } from '../spiel/hilfen.js';
-import { bildnis, figur, hut } from '../zeichnen/figur.js';
+import { bildnis, figur } from '../zeichnen/figur.js';
 import { BLICK, krake, langerArm } from '../zeichnen/krake.js';
 import { an, eck, F, fuell, kegel, kreis, leinwand, rnd, schild, strich, text, viel } from '../zeichnen/stift.js';
 import { NAMEN, symbol } from '../zeichnen/symbole.js';
 import { haus } from '../zeichnen/welt.js';
-import { ding } from '../zeichnen/wesen.js';
+import { augen, ding, wesen } from '../zeichnen/wesen.js';
 
 const K = F.schwarz;
 const PAPIER = '#f1d9a4';
@@ -204,6 +204,113 @@ const ambra = (g, G, x, y, s, t, o = {}) =>
     }),
   );
 
+/** Korallen am Riff. farbig: 1 bunt, 0 ausgebleicht */
+function korallen(g, t, orte, farbig) {
+  orte.forEach(([x, y, s], i) =>
+    an(g, x, y, s, Math.sin(t * 0.7 + i) * 0.03, () => {
+      const form =
+        i % 2 ? 'M0 10V-52M0 -20Q-30 -28 -30 -62M0 -30Q28 -36 30 -74' : 'M-8 10Q-14 -40 -44 -58M0 10V-84M8 10Q14 -34 46 -46';
+      strich(g, form, 15, '#a9a6bd');
+      g.globalAlpha = farbig;
+      strich(g, form, 15, ['#d9583f', '#e08a3c', '#a8487a'][i % 3]);
+      g.globalAlpha = 1;
+    }),
+  );
+}
+function leuchtfisch(g, x, y, s, t) {
+  an(g, x, y, s, Math.sin(t * 2) * 0.06, () => {
+    g.globalAlpha = 0.22;
+    kreis(g, 0, 0, 34, F.gold);
+    g.globalAlpha = 1;
+    const f = Math.sin(t * 9) * 5;
+    fuell(g, `M26 0Q6 -17 -14 -3L-32 ${-13 + f}L-27 0L-32 ${13 + f}L-14 3Q6 17 26 0Z`, K);
+    strich(g, 'M14 0Q2 -6 -10 0', 5, F.licht[1]);
+  });
+}
+/**
+ * Die Neige: Funken steigen aus der Tiefe, am Riff warten die Bojen, oben sammelt die Laterne das Licht. Zwei Seiten Text, ein Bild.
+ * Der Hang fällt immer weiter, sein Ende kommt nie ins Bild.
+ */
+function hang(g, _G, t, u, k) {
+  bild(g, 170, 116, 1580, 650, 1, () => {
+    const zwei = k === 'funken';
+    const ab = zwei ? 0 : fenster(u, 0.2, 0.56);
+    const auf = zwei ? 1 : fenster(u, 0.66, 0.92);
+    const riff = zwei ? fenster(u, 0.02, 0.22) : 0;
+    const turm = zwei ? fenster(u, 0.6, 0.86) : 0;
+    const fahrt = (a, b, c, d, e) => zw(zw(zw(zw(a, b, ab), c, auf), d, riff), e, turm);
+    const s = fahrt(0.66, 0.95, 1.2, 0.88, 1.12);
+    const x = fahrt(1180, 2000, 640, 1010, 620);
+    const y = fahrt(560, 1480, 300, 330, 250);
+    g.fillStyle = '#4a4aa0';
+    g.fillRect(0, 0, 1580, 650);
+    an(g, 790 - x * s, 325 - y * s, s, 0, () => {
+      ['#4a4aa0', '#3d3d92', '#30307c', '#252566', '#1a194c', '#15133f', '#110f36'].forEach((f, i) => {
+        g.fillStyle = f;
+        g.fillRect(-600, i ? 60 + i * 210 : -900, 4800, 3400);
+      });
+      funken(g, t, 3000, 2300, 90, 1, 300);
+      fuell(
+        g,
+        'M-600 424Q200 416 860 440Q1000 470 1060 640Q1130 800 1330 830Q1500 860 1560 1060Q1620 1250 1860 1290Q2060 1330 2120 1580Q2180 1830 2440 1880Q2700 1930 2760 2260Q2840 2700 3300 2900V5200H-600Z',
+        K,
+      );
+      for (const [a, b, h] of [
+        [1180, 818, 90],
+        [1430, 850, 120],
+        [1700, 1262, 110],
+        [1980, 1326, 140],
+        [2330, 1870, 130],
+      ])
+        strich(g, new Path2D(`M${a} ${b + 20}q${Math.sin(t + a) * 14} ${-h * 0.6} ${Math.sin(t * 0.8 + a) * 22} ${-h}`), 13, K);
+      // Weiter unten am Hang wohnt noch jemand
+      for (const [a, b] of [
+        [1440, 838],
+        [1475, 842],
+        [1930, 1296],
+        [2300, 1850],
+      ]) {
+        g.globalAlpha = 0.5 + Math.sin(t * 1.7 + a) * 0.2;
+        kreis(g, a, b, 5, F.gold);
+        g.globalAlpha = 1;
+      }
+      const voll = zwei ? 0.2 + fenster(u, 0.12, 0.5) * 0.8 : 0.2;
+      const heim = zwei ? fenster(u, 0.48, 0.82) : 0;
+      const orte = [
+        [1140, 330],
+        [1350, 420],
+        [1560, 350],
+      ];
+      // Die Funken ziehen in die Bojen
+      if (zwei)
+        for (let i = 0; i < 24; i++) {
+          const v = (t * 0.11 + i * 0.377) % 1;
+          const [a, b] = orte[i % 3];
+          funke(
+            g,
+            zw(a + ((i * 97) % 340) - 170, a, sanft(v * 1.2)),
+            zw(940, b + 20, v),
+            6 + (i % 3) * 2,
+            Math.min(1, v * 5, (1 - v) * 8),
+          );
+        }
+      orte.forEach(([a, b], i) => boje(g, a, b, 1.05, i === 0 ? voll * (1 - heim) : voll, t));
+      // Die Glut der ersten kommt in die Laterne
+      if (heim > 0 && heim < 1)
+        for (let i = 0; i < 9; i++) {
+          const v = klemme(heim * 1.7 - i * 0.085, 0, 1);
+          if (v > 0 && v < 1) funke(g, zw(orte[0][0], 520, v), zw(orte[0][1], 116, v) - Math.sin(v * Math.PI) * 120, 9);
+        }
+      stadt(g, 520, 434, 0.72, t, 0.45 + auf * 0.15 + fenster(heim, 0.5, 1) * 0.55, 0.15 + auf * 0.95);
+    });
+    g.globalAlpha = zwei ? 0 : Math.min(fenster(u, 0.3, 0.38), 1 - fenster(u, 0.6, 0.66));
+    text(g, 'Die Neige', 420, 150, 118, { rand: 20 });
+    g.globalAlpha = zwei ? 1 - fenster(u, 0.02, 0.1) : fenster(u, 0.88, 0.95);
+    text(g, 'Zwielicht', 1130, 190, 124, { rand: 20, farbe: F.gold });
+    g.globalAlpha = 1;
+  });
+}
+
 /* ---------- Die Doppelseiten. u: 0 bis 1 innerhalb der Seite ---------- */
 const BLATT = {
   ort: {
@@ -211,59 +318,7 @@ const BLATT = {
       zeilen(g, 180, 822, 700, 3, 11);
       zeilen(g, 1040, 822, 700, 3, 12);
     },
-    bild(g, G, t, u) {
-      bild(g, 170, 116, 1580, 650, 1, () => {
-        // Die Kamera zeigt den Hang, sinkt ins Dunkel und steigt zur Stadt am oberen Rand
-        const ab = fenster(u, 0.22, 0.6);
-        const auf = fenster(u, 0.66, 0.92);
-        const s = zw(zw(0.66, 0.95, ab), 1.2, auf);
-        const x = zw(zw(1180, 1900, ab), 640, auf);
-        const y = zw(zw(560, 1230, ab), 300, auf);
-        g.fillStyle = '#4a4aa0';
-        g.fillRect(0, 0, 1580, 650);
-        an(g, 790 - x * s, 325 - y * s, s, 0, () => {
-          ['#4a4aa0', '#3d3d92', '#30307c', '#252566', '#1a194c', '#100e33', '#08071c'].forEach((f, i) => {
-            g.fillStyle = f;
-            g.fillRect(-600, i ? 60 + i * 210 : -900, 4200, 2400);
-          });
-          funken(g, t, 2400, 1700, 26, 1, 300);
-          fuell(
-            g,
-            'M-600 420Q200 400 860 440Q1000 470 1060 640Q1130 800 1330 830Q1500 860 1560 1060Q1620 1250 1860 1290Q2060 1330 2140 1560Q2200 1800 2600 1900L2600 2600H-600Z',
-            K,
-          );
-          for (const [a, b, h] of [
-            [1180, 818, 90],
-            [1430, 850, 120],
-            [1700, 1262, 110],
-            [1980, 1326, 140],
-          ])
-            strich(
-              g,
-              new Path2D(`M${a} ${b + 20}q${Math.sin(t + a) * 14} ${-h * 0.6} ${Math.sin(t * 0.8 + a) * 22} ${-h}`),
-              13,
-              K,
-            );
-          // Weiter unten am Hang wohnt noch jemand
-          for (const [a, b] of [
-            [1440, 838],
-            [1475, 842],
-            [1930, 1296],
-            [2170, 1620],
-          ]) {
-            g.globalAlpha = 0.5 + Math.sin(t * 1.7 + a) * 0.2;
-            kreis(g, a, b, 5, F.gold);
-            g.globalAlpha = 1;
-          }
-          stadt(g, 520, 424, 0.72, t, 0.4 + auf * 0.6, 0.15 + auf * 0.95);
-        });
-        g.globalAlpha = Math.min(fenster(u, 0.36, 0.44), 1 - fenster(u, 0.62, 0.68));
-        text(g, 'Die Neige', 420, 150, 118, { rand: 20 });
-        g.globalAlpha = fenster(u, 0.88, 0.95);
-        text(g, 'Zwielicht', 1130, 190, 124, { rand: 20, farbe: F.gold });
-        g.globalAlpha = 1;
-      });
-    },
+    bild: hang,
   },
   volk: {
     papier(g) {
@@ -305,86 +360,29 @@ const BLATT = {
         }
       });
       bild(g, 1020, 270, 730, 640, 3, () => {
-        // «Wo es ausgeht …»: Die Laterne stirbt, der Schemen wird blass, der Hut fällt
-        const aus = fenster(u, 0.62, 0.86);
-        const fort = fenster(u, 0.68, 0.92);
-        const fall = klemme((u - 0.88) / 0.05, 0, 1) ** 2;
+        // Ein Funke zündet die Laterne an, und mit dem Licht werden die Schatten fest
+        const an1 = fenster(u, 0.42, 0.62);
+        const flug = fenster(u, 0.24, 0.44);
         schichten(g, 730, 640, TIEF, 365, 300, 460);
         for (const [r, a] of [
           [330, 0.16],
           [230, 0.2],
           [140, 0.3],
         ]) {
-          g.globalAlpha = a * (1 - aus) * (0.94 + Math.sin(t * 9) * 0.05 * (1 + aus * 4));
-          kreis(g, 230, 250, r, F.gold);
+          g.globalAlpha = a * an1 * (0.95 + Math.sin(t * 3) * 0.05);
+          kreis(g, 300, 250, r * (0.6 + an1 * 0.4), F.gold);
         }
         g.globalAlpha = 1;
         fuell(g, 'M0 556Q360 540 730 560V640H0Z', K);
-        strich(g, 'M160 560V170Q160 130 230 130V196', 12, K);
-        fuell(g, viel(eck(230, 246, 58, 6)), K);
-        fuell(g, viel(eck(230, 246, 42, 6)), aus > 0.95 ? '#2a2550' : F.licht[3]);
-        if (aus < 0.97) kreis(g, 230, 246, 27 * (1 - aus * 0.8), F.licht[0]);
-        const s = 3;
-        schemen(g, 3, 480, 556, s, 1 - fort, { blick: -1, arm: 0.2, rand: '#7a6aa8' });
-        // Rauch, wo eben noch jemand stand
-        for (let i = 0; i < 7; i++) {
-          const v = (t * 0.16 + i / 7) % 1;
-          g.globalAlpha = fort * (1 - v) * 0.3 * (1 - fall * 0.7);
-          kreis(g, 480 + Math.sin(i * 2 + t) * 34, 520 - v * 300, 14 + v * 30, '#8a86c8');
-        }
-        g.globalAlpha = 1;
-        const y = zw(556 - 96 * s, 548, fall);
-        for (const [q, f] of [
-          [1.05, '#a79ad8'],
-          [1, K],
-        ])
-          hut(g, 3, 480, y, s * Number(q), fall * 0.1, String(f));
-      });
-    },
-  },
-  funken: {
-    papier(g) {
-      zeilen(g, 180, 140, 700, 3, 31);
-      initiale(g, 1036, 742, 6);
-      zeilen(g, 1144, 766, 590, 2, 32);
-      zeilen(g, 1040, 852, 690, 3, 33);
-    },
-    bild(g, G, t, u) {
-      bild(g, 170, 260, 730, 650, 4, () => {
-        g.fillStyle = TIEF[3];
-        g.fillRect(0, 0, 730, 650);
-        ['#1b1a4a', '#14123a', '#0d0b28'].forEach((f, i) => {
-          g.fillStyle = f;
-          g.fillRect(0, 230 + i * 140, 730, 460);
-        });
-        const voll = 0.15 + fenster(u, 0.32, 0.72) * 0.85;
-        // Funken steigen auf und ziehen in die Bojen
-        const orte = [130, 370, 600];
-        for (let i = 0; i < 27; i++) {
-          const v = (t * 0.075 + i * 0.377) % 1;
-          const zu = sanft((v - 0.45) * 2);
-          const x = zw(((i * 131) % 700) + Math.sin(t + i) * 14, orte[i % 3], zu);
-          funke(g, x, zw(680, 210, v), 5 + (i % 3) * 1.8, Math.min(1, v * 6, (1 - v) * 8));
-        }
-        orte.forEach((x, i) => boje(g, x, 150 + (i % 2) * 36, 1.25, voll, t));
-        fuell(g, 'M0 0H730V24Q560 60 400 36T0 50Z', K);
-      });
-      bild(g, 1020, 116, 730, 560, 5, () => {
-        const da = fenster(u, 0.55, 0.88);
-        const heim = fenster(u, 0.86, 0.97);
-        schichten(g, 730, 560, NACHT, 500, 130, 520);
-        fuell(g, 'M250 520Q500 470 730 480V560H250Z', K);
-        stadt(g, 520, 494, 0.76, t, 0.45 + heim * 0.55, 1);
-        const x = zw(-160, 180, da);
-        ambra(g, G, x, 330, 0.24, t, { zug: [0.9 * (1 - da) + 0.1, 0.1], blick: [0.8, -0.3] });
-        // Die Glut fliegt hinauf in die Lampe
-        const b = [x + 96, 400];
-        boje(g, b[0], b[1], 0.62, 1 - heim, t);
-        if (heim > 0 && heim < 1)
-          for (let i = 0; i < 5; i++) {
-            const v = klemme(heim * 1.4 - i * 0.09, 0, 1);
-            funke(g, zw(b[0], 520, v), zw(b[1], 170, v) - Math.sin(v * Math.PI) * 70, 6, v < 1 ? 1 : 0);
-          }
+        strich(g, 'M230 560V170Q230 130 300 130V196', 12, K);
+        fuell(g, viel(eck(300, 246, 58, 6)), K);
+        fuell(g, viel(eck(300, 246, 42, 6)), an1 > 0.05 ? F.licht[3] : '#2a2550');
+        if (an1 > 0.05) kreis(g, 300, 246, 27 * an1, F.licht[0]);
+        const da = 0.3 + an1 * 0.7;
+        schemen(g, 5, 120, 556, 1.9, da, { blick: 1, rand: '#7a6aa8' });
+        schemen(g, 8, 650, 560, 1.7, da, { blick: -1, rand: '#7a6aa8' });
+        schemen(g, 3, 480, 556, 2.8, 0.55 + an1 * 0.45, { blick: -1, arm: zw(-0.2, -0.9, flug), rand: '#7a6aa8' });
+        if (flug < 1) funke(g, zw(396, 300, flug), zw(400, 246, flug) - Math.sin(flug * Math.PI) * 50, 9);
       });
     },
   },
@@ -395,26 +393,48 @@ const BLATT = {
     },
     bild(g, G, t, u) {
       bild(g, 170, 116, 1580, 690, 6, () => {
-        // «vergass zu schlagen»: Das Herz stockt, das Licht wird schwach. Dann gibt jemand den Takt.
-        const stockt = Math.min(fenster(u, 0.62, 0.72), 1 - fenster(u, 0.79, 0.87));
-        const hell = 1 - stockt * 0.85;
-        const innen = fenster(u, 0.14, 0.34);
-        schichten(g, 1580, 690, TIEF, 790, 330, 900);
+        // Zusammen: Die Schemen geben Takt und Licht, Ambra schwimmt und greift
+        const hin = fenster(u, 0.36, 0.62);
+        const innen = fenster(u, 0.36, 0.5);
+        const strahl = fenster(u, 0.52, 0.6);
+        const griff = Math.min(fenster(u, 0.66, 0.74), 1 - fenster(u, 0.78, 0.9));
+        const fest = u > 0.74;
+        const x = zw(420, 640, hin);
+        const y = 312 + Math.sin(t * 0.9) * 7;
+        const s = 0.76;
+        schichten(g, 1580, 690, TIEF, x, y, 900);
         funken(g, t, 1580, 690, 16, 0.8);
         for (const [r, a] of [
           [470, 0.12],
           [360, 0.16],
           [250, 0.2],
         ]) {
-          g.globalAlpha = a * hell;
-          kreis(g, 790, 330, r + Math.sin(t * 2) * 6, F.bauch[2]);
+          g.globalAlpha = a;
+          kreis(g, x, y, r + Math.sin(t * 2) * 6, F.bauch[2]);
         }
         g.globalAlpha = 1;
-        fuell(g, 'M0 640Q260 590 520 640T1080 640T1580 610V690H0Z', K);
-        // Draussen, wo kein Licht hinfällt, wären sie nur Rauch
-        [150, 290, 1300, 1440].forEach((x, i) =>
-          schemen(g, 5 + i, x, 640, 1.5, 0.16 + Math.sin(t * 1.4 + i) * 0.08, { blick: i < 2 ? 1 : -1 }),
-        );
+        const lampe = [430, -110];
+        const [lx, ly] = [x + lampe[0] * s, y + lampe[1] * s];
+        for (const [r, f] of [
+          [620, F.licht[3]],
+          [430, F.licht[2]],
+          [230, F.licht[0]],
+        ]) {
+          g.globalAlpha = 0.6 * strahl;
+          kegel(g, lx, ly, 0.1, 0.27, Number(r));
+          g.fillStyle = String(f);
+          g.fill();
+        }
+        g.globalAlpha = 1;
+        fuell(g, 'M0 650Q260 610 520 640T1000 650Q1130 640 1200 570Q1290 500 1420 520L1580 490V690H0Z', K);
+        korallen(g, t, [[1240, 545, 1.1], [1370, 520, 0.8], [1510, 505, 1.2], [90, 645, 1]], 1); // biome-ignore format: Orte
+        boje(g, 1440, 250, 1.15, 1, t);
+        const start = [1180, 330];
+        const bord = [x + 70, y + 130];
+        const zu = fest ? 1 - griff : 0;
+        const wo = [zw(start[0], bord[0], zu), zw(start[1], bord[1], zu)];
+        if (u < 0.9) boje(g, wo[0], wo[1], 1.15 - zu * 0.5, 1, t);
+        if (griff > 0.03) langerArm(g, x + 44, y + 150, start[0] - 16, start[1] + 10, Math.max(0.12, griff), fest ? 1 : 0);
         const takt = (t * 1.1) % 1;
         const schlag = Math.max(0, Math.sin(takt * Math.PI * 4)) * (takt < 0.5 ? 1 : 0);
         const crew = [0, 1, 2].map((i) => ({
@@ -424,22 +444,32 @@ const BLATT = {
           s: 1,
           blick: i === 1 ? 1 : -1,
           geht: innen > 0 && innen < 1 ? t : 0,
-          arm: i === 0 && stockt < 0.6 ? 0.1 + schlag * 0.7 : 0.12,
+          arm: i === 0 ? 0.1 + schlag * 0.7 : i === 1 ? 0.1 + Math.sin(t * 5) * 0.3 * strahl : 0.12,
         }));
-        ambra(g, G, 790, 318, 0.86, t, {
+        ambra(g, G, x, y, s, t, {
           gross: false,
+          zug: [0.15 + Math.sin(hin * Math.PI) * 0.8, 0.1],
+          blick: [0.7, 0],
           crew: innen > 0.02 ? crew : [],
-          puls: 1 + schlag * 0.16 * (1 - stockt),
-          druck: hell > 0.5 ? 1 : 0.2,
-          lampe: [430, -210],
-          hell: hell > 0.4 ? 1 : 0,
+          puls: 1 + schlag * 0.16,
+          lampe,
+          armFrei: griff > 0.03 ? [false, true] : [true, true],
         });
-        if (stockt > 0.02) {
-          g.fillStyle = `rgba(11,9,32,${(stockt * 0.62).toFixed(3)})`;
-          g.fillRect(0, 0, 1580, 690);
-        }
-        g.globalAlpha = Math.min(fenster(u, 0.12, 0.2), 1 - fenster(u, 0.56, 0.62));
-        text(g, 'Ambra', 250, 150, 130, { rand: 20, farbe: F.gold });
+        // Vier warten draussen und steigen ein
+        [120, 200, 820, 910].forEach((a, i) => {
+          const v = fenster(u, 0.32 + i * 0.02, 0.44 + i * 0.02);
+          if (v < 1)
+            figur(g, i < 3 ? i : 6, {
+              x: zw(a, x, v),
+              y: zw(640, y + 96, v) - Math.sin(v * Math.PI) * 40,
+              s: zw(1.4, 0.7, v),
+              blick: i < 2 ? 1 : -1,
+              arm: v > 0 ? -0.9 : 0.12,
+              rand: '#7a6aa8',
+            });
+        });
+        g.globalAlpha = Math.min(fenster(u, 0.16, 0.22), 1 - fenster(u, 0.5, 0.56));
+        text(g, 'Ambra', 1130, 170, 140, { rand: 20, farbe: F.gold });
         g.globalAlpha = 1;
       });
     },
@@ -458,27 +488,42 @@ const BLATT = {
           g.fillStyle = f;
           g.fillRect(0, 210 + i * 130, 730, 460);
         });
-        funken(g, t, 730, 640, 26, 1 - fenster(u, 0.1, 0.6) * 0.93, 200);
+        funken(g, t, 730, 640, 26, 1 - fenster(u, 0.08, 0.5) * 0.9, 200);
+        // Eine leere Boje neben schwach gefüllten
         [110, 290, 470, 640].forEach((x, i) =>
-          boje(g, x, 150 + (i % 2) * 40, 1.1, 1 - fenster(u, 0.28 + i * 0.07, 0.42 + i * 0.07), t),
+          boje(g, x, 150 + (i % 2) * 40, 1.1, 1 - fenster(u, 0.14, 0.34 + i * 0.03) * [0.55, 1, 0.7, 1][i], t),
         );
+        // Den Leuchtfischen fehlen die Funken, sie ziehen weg
+        const weg = fenster(u, 0.3, 0.62);
+        for (let i = 0; i < 9; i++) {
+          const x = 180 + (i % 5) * 76 + Math.sin(t * 0.7 + i) * 12 + weg * weg * 760;
+          leuchtfisch(g, x, 330 + ((i * 47) % 130) + Math.sin(t * 1.6 + i) * 7, 0.9 + (i % 3) * 0.18, t + i);
+        }
+        fuell(g, 'M0 560Q180 520 380 548T730 530V610H0Z', K);
+        korallen(g, t, [[90, 552, 1.2], [220, 540, 0.9], [350, 550, 1.3], [500, 548, 1], [640, 538, 1.25]], 1 - fenster(u, 0.46, 0.68)); // biome-ignore format: Orte
       });
       bild(g, 1020, 250, 730, 580, 8, () => {
-        const aus = fenster(u, 0.52, 0.86);
+        const aus = fenster(u, 0.5, 0.95) * 0.5;
         schichten(g, 730, 580, NACHT, 365, 160, 560);
-        fuell(g, 'M0 450Q360 420 730 450V580H0Z', '#17153e');
-        stadt(g, 365, 456, 0.88, t, 1 - aus * 0.8, 1.1 - aus * 0.75);
-        fuell(g, 'M0 500Q360 470 730 502V580H0Z', K);
+        stadt(g, 365, 470, 0.8, t, 1 - aus, 1.1 - aus * 0.6);
+        fuell(g, 'M0 466Q360 452 730 466V580H0Z', K);
+        // Man schaut hinauf und macht sich Gedanken
         [
-          [80, 9],
-          [205, 3],
-          [560, 8],
-          [665, 2],
-        ].forEach(([x, nr], i) => {
-          const v = fenster(u, 0.72 + i * 0.05, 0.8 + i * 0.05);
-          if (!v) return;
-          hut(g, nr, x, zw(410, 540, v * v), 2, (i % 2 ? 0.16 : -0.12) * v, '#a79ad8');
-        });
+          [90, 9],
+          [196, 4],
+          [540, 7],
+          [648, 2],
+        ].forEach(([x, nr], i) =>
+          figur(g, nr, {
+            x: x + (1 - fenster(u, 0.62, 0.8)) * (i < 2 ? -260 : 260),
+            y: 556,
+            s: 1.55,
+            blick: i < 2 ? 1 : -1,
+            geht: u > 0.62 && u < 0.8 ? t : 0,
+            arm: i === 1 ? -0.7 : 0.12,
+            rand: '#8a7ac0',
+          }),
+        );
       });
     },
   },
@@ -501,8 +546,11 @@ const BLATT = {
         const x = zw(560, 1340, weg);
         boje(g, x, 290 - Math.sin(weg * Math.PI) * 120 + weg * 60, 1.5 - weg * 0.35, 1, t, 0.25 * (1 - weg));
         const dunkel = fenster(u, 0.7, 0.98) * 0.55;
-        g.fillStyle = `rgba(11,9,32,${dunkel.toFixed(3)})`;
-        g.fillRect(0, 0, 470, 690);
+        const schatten = g.createLinearGradient(0, 0, 760, 0);
+        schatten.addColorStop(0.45, `rgba(11,9,32,${dunkel.toFixed(3)})`);
+        schatten.addColorStop(1, 'rgba(11,9,32,0)');
+        g.fillStyle = schatten;
+        g.fillRect(0, 0, 760, 690);
       });
     },
   },
@@ -515,7 +563,7 @@ const BLATT = {
   },
 };
 /** Alle Seiten rund um die Crew teilen sich ein Blatt */
-const BLATT_VON = { herz: 'crew', steuer: 'crew', licht: 'crew', arm: 'crew', wechsel: 'crew' };
+const BLATT_VON = { funken: 'ort', herz: 'crew', steuer: 'crew', licht: 'crew', arm: 'crew', schall: 'crew' };
 const blattVon = (k) => BLATT_VON[k] ?? k;
 
 /** Weg im Bauch: unten zur Leiter in der Mitte, hinauf, hinaus zum Platz */
@@ -548,6 +596,8 @@ function strecke(punkte, u) {
   }
   return punkte.at(-1);
 }
+/** Der Muskel spannt sich vor dem Stoss */
+const ladung = (u, ab) => (u > ab - 0.14 && u < ab ? (u - ab + 0.14) / 0.14 : 0);
 /** Die Mutigen steigen ein, dann zeigt jeder Platz, was man dort tut */
 function crewSeite(g, G, t, u, k) {
   const wer = G.szene.wer.map((id) => G.figuren[id]).filter(Boolean);
@@ -594,6 +644,18 @@ function crewSeite(g, G, t, u, k) {
         }
       g.globalAlpha = fenster(u, 0.66, 0.8);
       strich(g, 'M20 560Q120 470 90 330T180 90M1560 600Q1450 520 1490 390T1420 170', 8, '#8fe9ff');
+      // Im Echo steht für einen Augenblick da, wer im Dunkeln lauert
+      for (const [a, b, q] of [
+        [230, 300, 1],
+        [1360, 470, -1],
+      ])
+        an(g, a, b, [q * 1.5, 1.5], 0, () => {
+          // Räuber mit offenem Maul und Angel
+          strich(g, 'M66 -16Q40 -58 -14 -34L-26 -58L-40 -24L-84 -46Q-66 -8 -88 26L-42 10Q-8 52 58 32L22 6Z', 5, '#8fe9ff');
+          strich(g, 'M58 -13l-5 13l-9 -9l-5 13M52 28l-3 -13l-10 7l-3 -12M30 -48Q52 -92 88 -62', 4, '#8fe9ff');
+          kreis(g, 90, -56, 6, '#8fe9ff');
+          kreis(g, 26, -28, 5, '#8fe9ff');
+        });
       g.globalAlpha = 1;
     }
     fuell(g, 'M0 668Q300 640 620 670T1200 664T1580 650V700H0Z', K);
@@ -605,18 +667,8 @@ function crewSeite(g, G, t, u, k) {
       if (v < 1) return schwebt.push([f, i, v, unten]);
       const [a, b] = f.platz ? ortVon(G, f.platz) : [unten, 127];
       const w = klemme((ein - 0.4 - (i / Math.max(4, n)) * 0.3) / 0.28, 0, 1);
-      let p = wegIm(unten, a, b, w);
-      let geht = w > 0 && w < 1;
-      let ziel = a;
-      // Die ersten zwei tauschen über die Leiter
-      const mit = i < 2 && k === 'wechsel' ? wer[1 - i] : null;
-      if (mit?.platz && f.platz) {
-        const v = klemme((u - 0.14) / 0.34, 0, 1);
-        const [c, d] = ortVon(G, mit.platz);
-        p = strecke([[a, b], ...(b === d ? [] : [[0, b], [0, d]]), [c, d]], v); // biome-ignore format: ein Weg je Zeile
-        geht = v > 0 && v < 1;
-        ziel = c;
-      }
+      const p = wegIm(unten, a, b, w);
+      const geht = w > 0 && w < 1;
       const dran = st && stationVon(f.platz) === st;
       drin.push({
         hut: f.hut,
@@ -624,19 +676,55 @@ function crewSeite(g, G, t, u, k) {
         x: p[0],
         y: p[1],
         s: 1,
-        blick: geht ? Math.sign(ziel - p[0]) || 1 : (BLICK[f.platz] ?? 1),
+        blick: geht ? Math.sign(a - p[0]) || 1 : (BLICK[f.platz] ?? 1),
         geht: geht ? t : 0,
-        muede: k === 'wechsel' && i < 2 && u < 0.14 ? 2 : 0,
         arm: dran ? (st === 'maschine' ? 0.1 + schlag * 0.7 : 0.1 + Math.sin(t * 5) * 0.3) : 0.12,
         rand: dran ? F.creme : null,
       });
     });
     if (k === 'arm') {
-      const v = Math.min(fenster(u, 0.08, 0.26), 1 - fenster(u, 0.42, 0.56));
+      // Erst wandert das Kreuz, dann folgt das Tentakel
+      const kreuz = fenster(u, 0.1, 0.36);
+      const v = Math.min(fenster(u, 0.4, 0.54), 1 - fenster(u, 0.62, 0.8));
       const [zx, zy] = [1330, 520];
-      const hier = u < 0.26 ? [zx, zy] : [zw(x + 60, zx, v), zw(y + 150, zy, v)];
-      if (u < 0.56) ding(g, { art: 'material' }, hier[0], hier[1], t, true);
-      if (v > 0.03) an(g, 0, 0, 1, 0, () => langerArm(g, x + 44, y + 150, zx, zy, Math.max(0.12, v), u > 0.26 ? 1 : 0));
+      const fest = u > 0.54;
+      const hier = fest ? [zw(x + 60, zx, v), zw(y + 150, zy, v)] : [zx, zy];
+      if (u < 0.8) ding(g, { art: 'material' }, hier[0], hier[1], t, true);
+      if (v > 0.03) langerArm(g, x + 44, y + 150, zx, zy, Math.max(0.12, v), fest ? 1 : 0);
+      if (!fest)
+        an(g, zw(1060, zx, kreuz), zw(250, zy, kreuz) - Math.sin(kreuz * Math.PI) * 60, 1.5, 0, () => {
+          g.beginPath();
+          g.arc(0, 0, 26, 0, 7);
+          g.strokeStyle = F.greif;
+          g.lineWidth = 6;
+          g.stroke();
+          strich(g, 'M-40 0H-16M16 0H40M0 -40V-16M0 16V40', 6, F.greif);
+        });
+    }
+    if (k === 'schall') {
+      // Zuerst flieht ein Angreifer vor dem Stoss, dann bricht ein Fels
+      const flieht = klemme((u - 0.52) / 0.16, 0, 1);
+      if (flieht < 1) {
+        const w = { typ: 'rammer', zust: flieht ? 'flucht' : 'wach', t: flieht, blick: flieht ? 1 : -1, saat: 1 };
+        const wx = zw(1760, 1290, fenster(u, 0.1, 0.42)) + flieht * flieht * 700;
+        an(g, wx, 330, 0.72, 0, () => {
+          wesen(g, w, 0, 0, false, false, t);
+          augen(g, w, 0, 0, t);
+        });
+      }
+      const heil = 1 - klemme((u - 0.88) / 0.07, 0, 1);
+      const fx = zw(1900, 1340, fenster(u, 0.62, 0.78));
+      if (u > 0.62 && heil > 0)
+        an(g, fx, 370, 0.95, 0, () => ding(g, { art: 'brocken', heil, gesehen: true, noch: 0 }, 0, 0, t, false));
+      for (let i = 0; heil < 1 && i < 9; i++) {
+        const q = 1 - heil + klemme((u - 0.95) / 0.05, 0, 1);
+        const w = i * 0.7;
+        fuell(
+          g,
+          viel(eck(1340 + Math.cos(w) * q * 230, 370 + Math.sin(w) * q * 170 + q * q * 90, 34 - q * 9 + (i % 3) * 8, 5, w + q)),
+          K,
+        );
+      }
     }
     ambra(g, G, x, y, s, t, {
       zug,
@@ -645,22 +733,23 @@ function crewSeite(g, G, t, u, k) {
       crew: drin,
       puls: 1 + schlag * (k === 'herz' ? 0.26 : 0.1),
       markiert: st ? [st] : [],
-      armFrei: k === 'arm' && u < 0.56 ? [false, true] : [true, true],
-      laden: k === 'arm' && u > 0.6 && u < 0.78 ? (u - 0.6) / 0.18 : 0,
+      armFrei: k === 'arm' && u > 0.4 && u < 0.8 ? [false, true] : [true, true],
+      laden: k === 'schall' ? Math.max(ladung(u, 0.5), ladung(u, 0.86)) : 0,
     });
-    if (k === 'arm' && u > 0.78)
-      for (let i = 0; i < 4; i++) {
-        const v = klemme((u - 0.78) * 6 - i * 0.14, 0, 1);
-        if (!v || v >= 1) continue;
-        g.globalAlpha = 1 - v;
-        g.beginPath();
-        g.arc(x, y, 300 + v * 620, -0.5, 0.5);
-        g.strokeStyle = F.creme;
-        g.lineWidth = 16;
-        g.stroke();
-        g.globalAlpha = 1;
-      }
-    // Am Herzen: Kraft fliesst zu Armen, Licht und Greifarm
+    if (k === 'schall')
+      for (const ab of [0.5, 0.86])
+        for (let i = 0; i < 4; i++) {
+          const v = klemme((u - ab) * 9 - i * 0.14, 0, 1);
+          if (!v || v >= 1) continue;
+          g.globalAlpha = 1 - v;
+          g.beginPath();
+          g.arc(x, y, 300 + v * 620, -0.5, 0.5);
+          g.strokeStyle = F.creme;
+          g.lineWidth = 16;
+          g.stroke();
+          g.globalAlpha = 1;
+        }
+    // Am Herzen: Kraft fliesst zu Armen, Licht und Tentakel
     if (k === 'herz' && u > 0.45)
       for (let i = 0; i < 12; i++) {
         const [zx, zy] = [
@@ -713,37 +802,177 @@ function crewSeite(g, G, t, u, k) {
 }
 
 /* ---------- Der Einband und das Blättern ---------- */
-function einband(g, t) {
-  fuell(g, 'M954 40Q1400 14 1836 44V984Q1400 960 954 1000Z', '#1c1238');
-  fuell(g, 'M962 50Q1400 26 1824 54V974Q1400 950 962 990Z', '#4a1f3a');
-  strich(g, 'M1010 104Q1400 82 1778 106V924Q1400 902 1010 936Z', 6, F.gold);
-  strich(g, 'M1030 126Q1400 104 1758 128V902Q1400 880 1030 914Z', 2.5, F.gold);
-  an(g, 1394, 560, 0.62, 0, () => {
-    kreis(g, 0, 0, 250, '#2a1434');
-    for (let i = 0; i < 8; i++) {
-      const w = (i / 8) * Math.PI * 2 + 0.39;
-      const d = new Path2D();
-      d.moveTo(Math.cos(w) * 70, Math.sin(w) * 70);
-      const b = Math.sin(t * 0.9 + i) * 0.12;
-      d.bezierCurveTo(
-        Math.cos(w) * 190,
-        Math.sin(w) * 190,
-        Math.cos(w + 0.5 + b) * 230,
-        Math.sin(w + 0.5 + b) * 230,
-        Math.cos(w + 0.9 + b) * 165,
-        Math.sin(w + 0.9 + b) * 165,
-      );
-      strich(g, d, 22, F.gold);
+const LEDER = ['#1d1520', '#38262b', '#4a322f', '#60433a'];
+const MESSING = ['#6e4c2a', '#b08444', '#d8b06a'];
+/** Abgegriffene Kante: kleine Kerben entlang eines Rechtecks */
+function altesBrett(x0, y0, x1, y1, saat, tief) {
+  const z = rnd(saat);
+  const P = [];
+  const reihe = (a, b, c, d) => {
+    const n = Math.round(Math.hypot(c - a, d - b) / 30);
+    for (let i = 0; i < n; i++) {
+      const kerbe = z() < 0.12 ? tief * 2.2 : z() * tief;
+      const [nx, ny] = [Math.sign(b - d), Math.sign(c - a)];
+      P.push([zw(a, c, i / n) + nx * kerbe, zw(b, d, i / n) + ny * kerbe]);
     }
-    kreis(g, 0, 0, 92, F.gold);
-    fuell(g, 'M-62 0Q0 -58 62 0Q0 58 -62 0Z', '#2a1434');
-    fuell(g, 'M0 -34Q15 0 0 34Q-15 0 0 -34Z', F.gold);
-  });
-  text(g, 'Die Neige', 1394, 270, 130, { farbe: F.gold, breit: 640 });
+  };
+  reihe(x0, y0, x1, y0);
+  reihe(x1, y0, x1, y1);
+  reihe(x1, y1, x0, y1);
+  reihe(x0, y1, x0, y0);
+  return new Path2D(viel(P));
+}
+/** Leder: fleckig, rissig, von Salz und Händen gezeichnet */
+function leder(g, x0, y0, x1, y1, saat) {
+  const form = altesBrett(x0, y0, x1, y1, saat, 7);
+  fuell(g, form, LEDER[1]);
   g.save();
-  g.translate(1190, 836);
-  for (let i = 0; i < 12; i++) an(g, i * 37, 0, 1.3, 0, () => strich(g, ZEICHEN[(i * 7) % 10], 3, F.gold));
+  g.clip(form);
+  const z = rnd(saat + 9);
+  const [b, h] = [x1 - x0, y1 - y0];
+  for (let i = 0; i < 46; i++) {
+    g.globalAlpha = 0.1 + z() * 0.14;
+    const [a, c, r] = [x0 + z() * b, y0 + z() * h, 24 + z() * 110];
+    fuell(
+      g,
+      viel(
+        Array.from({ length: 9 }, (_, q) => [
+          a + Math.cos(q * 0.7) * r * (0.6 + z() * 0.5),
+          c + Math.sin(q * 0.7) * r * (0.5 + z() * 0.4),
+        ]),
+      ),
+      LEDER[i % 3 ? 0 : 3],
+    );
+  }
+  for (let i = 0; i < 70; i++) {
+    g.globalAlpha = 0.25 + z() * 0.3;
+    let [a, c] = [x0 + z() * b, y0 + z() * h];
+    let d = `M${a} ${c}`;
+    for (let q = 0; q < 4; q++) d += `L${(a += (z() - 0.5) * 46)} ${(c += (z() - 0.3) * 30)}`;
+    strich(g, d, 1.5 + z() * 2, z() < 0.6 ? LEDER[0] : LEDER[3]);
+  }
+  g.globalAlpha = 0.5;
+  strich(g, form, 26, LEDER[0]);
+  g.globalAlpha = 0.7;
+  strich(g, form, 7, LEDER[3]);
   g.restore();
+}
+/** Beschlag an der Ecke, geformt wie eine Muschel. dx, dy: wohin er zeigt */
+function beschlag(g, x, y, dx, dy, s = 1) {
+  an(g, x, y, [dx * s, dy * s], 0, () => {
+    fuell(g, 'M-12 -12H150Q146 30 108 44Q106 84 72 78Q82 112 44 110Q30 148 -12 150Z', K);
+    fuell(g, 'M-4 -4H138Q132 24 98 34Q98 72 62 66Q72 100 36 98Q24 132 -4 138Z', MESSING[0]);
+    for (const w of [0.16, 0.48, 0.79, 1.1, 1.41])
+      strich(g, `M8 8L${8 + Math.cos(w) * 96} ${8 + Math.sin(w) * 96}`, 7, MESSING[1]);
+    kreis(g, 16, 16, 13, K);
+    kreis(g, 16, 16, 9, MESSING[2]);
+  });
+}
+/** Seepocken: Das Buch lag lange unter Wasser */
+function seepocken(g, x, y, n, saat) {
+  const z = rnd(saat);
+  for (let i = 0; i < n; i++) {
+    const [a, b, r] = [x + (z() - 0.5) * 120, y + (z() - 0.5) * 90, 9 + z() * 15];
+    fuell(g, viel(eck(a, b, r + 4, 7, z() * 3)), K);
+    fuell(g, viel(eck(a, b, r, 7, z() * 3)), '#8d8078');
+    kreis(g, a, b, r * 0.45, '#2a2026');
+  }
+}
+/** Ein Fangarm als Prägung: läuft spitz zu und rollt sich ein */
+function fangarm(g, x, y, w, l, roll, b, saug) {
+  const P = [];
+  let [a, c, q] = [x, y, w];
+  for (let j = 0; j <= 30; j++) {
+    const v = j / 30;
+    P.push([a, c, b * (1 - v * 0.86), q]);
+    q += roll * v ** 2.2;
+    a += (Math.cos(q) * l) / 30;
+    c += (Math.sin(q) * l) / 30;
+  }
+  const seiteVon = (m, mehr) => P.map(([i, k, h, r]) => [i - Math.sin(r) * (h + mehr) * m, k + Math.cos(r) * (h + mehr) * m]);
+  const form = (mehr) => viel([...seiteVon(1, mehr), ...seiteVon(-1, mehr).reverse()]);
+  fuell(g, form(7), LEDER[0]);
+  fuell(g, form(0), MESSING[1]);
+  if (saug)
+    for (let j = 2; j < 27; j += 2) {
+      const [i, k, h, r] = P[j];
+      const m = Math.sign(roll);
+      kreis(g, i - Math.sin(r) * h * 0.4 * m, k + Math.cos(r) * h * 0.4 * m, h * 0.36, MESSING[0]);
+    }
+}
+/** Der Einband: Leder mit Bünden am Rücken, Beschlägen und einer Krake aus Messing. Ihr Auge öffnet sich. */
+function einband(g, t, T) {
+  if (!vorrat.has('titel')) {
+    const { c, g: h } = leinwand(1920, 1080);
+    // Vergilbte Seiten schauen heraus
+    fuell(h, altesBrett(970, 62, 1846, 1006, 5, 4), '#8a6238');
+    for (let i = 0; i < 5; i++) strich(h, `M980 ${982 + i * 5}H1840M${1824 + i * 5} 70V1000`, 1.5, i % 2 ? '#c9a468' : '#5d4026');
+    leder(h, 960, 40, 1826, 980, 21);
+    // Rücken mit Bünden
+    h.globalAlpha = 0.55;
+    h.fillStyle = LEDER[0];
+    h.fillRect(1040, 46, 9, 928);
+    h.globalAlpha = 1;
+    for (const y of [150, 330, 640, 830]) {
+      fuell(h, schild(958, y, 84, 34, 4), LEDER[0]);
+      fuell(h, schild(960, y + 4, 78, 20, 4), LEDER[3]);
+      strich(h, `M966 ${y + 9}H1030`, 3, MESSING[1]);
+    }
+    // Prägung, an vielen Stellen abgerieben
+    h.save();
+    h.setLineDash([190, 14, 70, 26, 240, 9]);
+    strich(h, 'M1090 92H1782V930H1090Z', 7, MESSING[0]);
+    strich(h, 'M1108 110H1764V912H1108Z', 3, MESSING[1]);
+    h.restore();
+    beschlag(h, 1822, 44, -1, 1);
+    beschlag(h, 1822, 976, -1, -1);
+    beschlag(h, 1062, 44, 1, 1, 0.8);
+    beschlag(h, 1062, 976, 1, -1, 0.8);
+    text(h, 'Die Neige', 1436, 268, 136, { farbe: MESSING[2], breit: 560, rand: 16, randfarbe: LEDER[0] });
+    for (let i = 0; i < 12; i++)
+      if (i !== 4)
+        an(h, 1260 + i * 33, 868, 1.2, 0, () => strich(h, ZEICHEN[(i * 7) % 10], 3, i % 5 === 2 ? MESSING[0] : MESSING[1]));
+    seepocken(h, 1716, 858, 9, 4);
+    seepocken(h, 1150, 190, 5, 8);
+    seepocken(h, 1010, 930, 6, 12);
+    vorrat.set('titel', c);
+  }
+  g.drawImage(vorrat.get('titel'), 0, 0);
+  const [mx, my] = [1436, 560];
+  for (let i = 0; i < 8; i++) {
+    const w = (i / 8) * Math.PI * 2 + 0.39;
+    fangarm(
+      g,
+      mx + Math.cos(w) * 66,
+      my + Math.sin(w) * 66,
+      w + 0.35,
+      i % 2 ? 300 : 235,
+      -(0.42 + Math.sin(t * 0.8 + i) * 0.025),
+      26,
+      true,
+    );
+  }
+  kreis(g, mx, my, 108, LEDER[0]);
+  kreis(g, mx, my, 100, MESSING[1]);
+  kreis(g, mx, my, 82, LEDER[0]);
+  const offen = 0.06 + fenster(T, 1, 1.9) * 0.94;
+  g.globalAlpha = offen * 0.25;
+  kreis(g, mx, my, 160, F.gold);
+  g.globalAlpha = 1;
+  fuell(g, `M${mx - 70} ${my}Q${mx} ${my - 76 * offen} ${mx + 70} ${my}Q${mx} ${my + 76 * offen} ${mx - 70} ${my}Z`, F.licht[2]);
+  if (offen > 0.3)
+    fuell(g, `M${mx} ${my - 34 * offen}Q${mx + 15} ${my} ${mx} ${my + 34 * offen}Q${mx - 15} ${my} ${mx} ${my - 34 * offen}Z`, K);
+  // Tang hängt noch am Leder
+  for (const [x, l, dunkel] of [
+    [1130, 210, 0],
+    [1160, 130, 1],
+    [1700, 170, 0],
+  ]) {
+    const f = dunkel ? K : '#1d2a2c';
+    const a = Math.sin(t * 0.8 + x) * 12;
+    strich(g, new Path2D(`M${x} 34q${a} ${l * 0.35} ${-a * 0.4} ${l * 0.6}t${a} ${l * 0.4}`), 13, f);
+    for (let i = 1; i < 4; i++) kreis(g, x + a * 0.4 + (i % 2 ? 12 : -12), 34 + (l * i) / 4, 9, f);
+  }
 }
 /** Papier und Schrift einer Doppelseite stehen still, darum werden sie einmal vorbereitet */
 const vorrat = new Map();
@@ -762,6 +991,22 @@ function papier(k) {
       s.addColorStop(1, 'rgba(90,50,30,0)');
       g.fillStyle = s;
       g.fillRect(0, 0, 1920, 1080);
+      // Stockflecken und Wasserränder
+      const z = rnd(k.length * 31 + q * 7 + k.charCodeAt(0));
+      for (let i = 0; i < 16; i++) {
+        const [x, y, r] = [(q ? 960 : 114) + z() * 846, i % 3 ? 60 + z() * 920 : z() < 0.5 ? 70 : 960, 12 + z() * 70];
+        const fleck = viel(
+          Array.from({ length: 11 }, (_, n) => [
+            x + Math.cos(n * 0.571) * r * (0.6 + z() * 0.7),
+            y + Math.sin(n * 0.571) * r * (0.5 + z() * 0.6),
+          ]),
+        );
+        g.globalAlpha = 0.06 + z() * 0.07;
+        fuell(g, fleck, '#8a5a30');
+      }
+      g.globalAlpha = 0.22;
+      strich(g, new Path2D(seite(q)), 34, '#8a5a30');
+      g.globalAlpha = 1;
       g.restore();
     }
     BLATT[k]?.papier(g);
@@ -769,12 +1014,28 @@ function papier(k) {
   }
   return vorrat.get(k);
 }
+/** Der aufgeklappte Einband unter den Seiten. Er bleibt liegen, wenn ein Blatt umgeht. */
+function decke() {
+  if (!vorrat.has('decke')) {
+    const { c, g } = leinwand(1920, 1080);
+    leder(g, 78, 34, 1842, 1012, 33);
+    for (const [x, y, a, b] of [
+      [82, 38, 1, 1],
+      [1838, 38, -1, 1],
+      [82, 1008, 1, -1],
+      [1838, 1008, -1, -1],
+    ])
+      beschlag(g, x, y, a, b, 0.9);
+    vorrat.set('decke', c);
+  }
+  return vorrat.get('decke');
+}
 /** Nach dem Vorspann gehört der Speicher wieder dem Spiel */
 export const buchZu = () => vorrat.clear();
 
 const RAHMEN = [300, 140, 1320, 742.5];
 function doppelseite(g, G, t, k, u, spiel) {
-  if (k === 'titel') return einband(g, t);
+  if (k === 'titel') return einband(g, t, G.szene.t);
   const b = blattVon(k);
   g.drawImage(papier(b), 0, 0);
   if (b === 'aufbruch') bild(g, ...RAHMEN, 12, () => an(g, 0, 0, RAHMEN[2] / 1920, 0, () => spiel(g)));
@@ -815,7 +1076,13 @@ export function buch(g, G, t, spiel) {
   g.translate(-434 * zu, 0);
   const vor = teile[i - 1]?.k;
   const p = vor && blattVon(vor) !== blattVon(q.k) ? klemme(da / BLAETTERN, 0, 1) : 1;
-  const neu = () => doppelseite(g, G, t, q.k, u, spiel);
+  // Beim Aufschlagen kommt die linke Hälfte des Einbands erst mit dem Deckel herum
+  const auf = vor === 'titel' && p < 1;
+  if (q.k !== 'titel' && !auf) g.drawImage(decke(), 0, 0);
+  const neu = () => {
+    if (auf) g.drawImage(decke(), 0, 0);
+    doppelseite(g, G, t, q.k, u, spiel);
+  };
   if (p >= 1) neu();
   else {
     const alt = () => doppelseite(g, G, t, vor, 1, spiel);

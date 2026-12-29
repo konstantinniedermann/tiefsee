@@ -40,10 +40,10 @@ stehen nie als blosse Verzierung an anderen Stellen, ausser als feine Schnittlin
 - Von vorne gezeichnet. Sie schwimmt in jede Richtung gleich und wendet nie [N].
 - Der Innenraum bleibt immer aufrecht. Die Richtung zeigen nur **Arme** (schleppen nach), **Pupillen** (blicken voraus)
   und **Laterne** (zeigt den Lichtkegel, unabhängig von der Fahrt).
-- Stationen sind Organe: Auge (Licht und Sonar), Nervenknoten (Steuer), Herz (Maschine), Muskel (Greifarm und Abwehr). Der
+- Stationen sind Organe: Auge (Licht und Sonar), Nervenknoten (Steuer), Herz (Maschine), Muskel (Tentakel und Abwehr). Der
   Magen ist die Kombüse, die Wirbelsäule die Leiter.
 - Das Herz schlägt schneller, wenn die Maschine mehr leistet. Schaden zeigt sich als Risse, durch die Licht fällt.
-- Der Greifarm hat türkise Saugnäpfe und als einziger eine Zange.
+- Das steuerbare Tentakel hat türkise Saugnäpfe und als einziger eine Zange.
 
 Bewegung in alle Richtungen: [stil/bewegung.mp4](stil/bewegung.mp4), links die Krake. Vampirkrake, Anglerfisch und Manta
 sind mögliche spätere Gefährte mit eigener Stärke [N]. Sie gehören nicht zur ersten Fassung.

@@ -46,8 +46,8 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 
 | Paket | Inhalt | Stand |
 |---|---|---|
-| Vorspann | Buch mit Erzähler, fliessender Übergang ins Level, Pause mit Leertaste | gebaut, wartet auf Urteil des Nutzers |
-| Fehler und Klarheit | «Dorthin!» auf beiden Lichtplätzen, Linse ganz sauber, Lichtkegel mit gleicher Fläche, Namen im Bootsplan, Hilfe erst nach 3 s | freigegeben, offen |
+| Vorspann | Buch mit Erzähler, fliessender Übergang ins Level, Pause mit Leertaste | zweite Fassung nach Rückmeldung gebaut, Erzählerstimme und Abstimmung von Bild und Ton folgen später |
+| Fehler und Klarheit (nächste Session) | «Dorthin!» auf beiden Lichtplätzen, Linse ganz sauber, Lichtkegel mit gleicher Fläche, Namen im Bootsplan, Hilfe erst nach 3 s | freigegeben, offen |
 | Geschichte ab Level 2 | Buchseiten, eigene Völker und Siedlungen, fliessendes Levelende | grob in `spec.md`, Abschnitt 7, wird nach dem Vorspann ausgearbeitet |
 | Minispiele | klarer gezeichnet, länger und kniffliger bei grosser Crew, Schatzkarte statt Lauschen, Krakenhaut statt Holzdeck | offen |
 | Probleme an Bord | werden schlimmer, lösen neue aus, Farbe nach Dringlichkeit | offen |

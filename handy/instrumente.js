@@ -543,7 +543,7 @@ function regler(bl, i, o, x, cy, R) {
 const ADERN = [
   ['antrieb', 'steuer', 'Schwimmen'],
   ['licht', 'licht', 'Licht'],
-  ['arm', 'arm', 'Greifarm'],
+  ['arm', 'arm', 'Tentakel'],
 ];
 function maschine(bl, i, o) {
   const { g } = bl;
@@ -703,7 +703,7 @@ function hebel(bl, i, o, [z, sym, wort], x, y, hoch) {
   });
 }
 
-/* ---------- Greifarm und Abwehr ---------- */
+/* ---------- Tentakel und Abwehr ---------- */
 const ARMSICHT = 1150;
 function arm(bl, i, o) {
   const { g } = bl;
