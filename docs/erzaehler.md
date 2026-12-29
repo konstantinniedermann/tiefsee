@@ -1,40 +1,22 @@
 # Erzählerstimme «Tiefsee»
 
-Eingaben für [Qwen3-TTS](https://huggingface.co/spaces/Qwen/Qwen3-TTS). Bis Aufnahmen da sind, spricht eine Computerstimme des Macs.
+Die Stimme entsteht lokal im Nachbarprojekt `../erzaehler` mit Qwen3-TTS. Vorlage ist dort `proben/probe_3.wav`, älter gemacht.
 
-**Warum zwei Schritte:** «Voice Design» erfindet bei jedem Klick eine neue Stimme. Darum entsteht sie einmal, und «Voice Clone»
-spricht damit alle übrigen Seiten.
+| Schritt | Befehl oder Ort |
+|---|---|
+| Seiten sprechen | im Projekt `erzaehler`: `uv run tiefsee/seiten.py`, einzelne Seiten mit Namen dahinter, etwa `uv run tiefsee/seiten.py volk boje` |
+| Stimme wechseln | andere Vorlage nach `erzaehler/tiefsee/stimme.wav`, ihr Wortlaut nach `stimme.txt` |
+| Aufnahmen | landen als `audio/erzaehler-<seite>.wav` in diesem Projekt, nicht in Git |
+| Ins Spiel übernehmen | hier `npm run ton`, danach richtet sich jede Seite nach der Länge ihrer Aufnahme |
 
-**Schreibweise:** In den Texten steht absichtlich «ß», sonst spricht das Modell «gross» und «Strasse» leicht mit kurzem Vokal aus.
+**Texte:** Die Blöcke unten sind die Vorlage für die Stimme. Sie entsprechen `spiel/geschichte.js`, aber mit «ß», sonst werden Vokale
+leicht zu kurz gesprochen. Wer einen Text ändert, ändert beide Stellen.
 
-## Schritt 1: Stimme erfinden, Reiter «Voice Design»
-
-**Language:** `German`
-
-**Voice Description:**
-
-```text
-An older man in his late sixties, native German speaker with clear standard German pronunciation and no regional accent. Deep, warm, slightly husky baritone. He tells an old fairy tale to listeners sitting close to him: intimate, calm and unhurried, almost quiet, with a gentle smile in the voice. Slow pace, natural pauses after every sentence, soft falling sentence endings. A hint of mystery in dark passages, never dramatic, never theatrical, not like an announcer or an audiobook advert. Close, dry studio recording without music, reverb or background noise.
-```
-
-**Text to Synthesize** (zugleich Seite 1, speichern als `erzaehler-ort`):
+### Seite `erzaehler-ort`
 
 ```text
 Es war einmal, tief unten im Meer, ein Hang, der war so groß, dass niemand je sein Ende gesehen hatte. Man nannte ihn die Neige. Aus ihrer Tiefe stiegen seit jeher leuchtende Funken auf, und niemand wusste, woher sie kamen. Ganz oben am Rand aber lag eine kleine Stadt mit spitzen Dächern. Sie hieß Zwielicht.
 ```
-
-So oft wiederholen, bis die Stimme gefällt. Diese eine Aufnahme ist die Vorlage für alles Weitere.
-
-## Schritt 2: Übrige Seiten sprechen, Reiter «Voice Clone (Base)»
-
-| Feld | Eingabe |
-|---|---|
-| Referenz-Audio | die Aufnahme `erzaehler-ort` aus Schritt 1 |
-| Referenz-Text | genau der Text aus Schritt 1 |
-| «Use x-vector only» | aus |
-| Language | `German` |
-| Modellgrösse | `1.7B` |
-| Zieltext | je einer der folgenden Texte |
 
 ### Seite `erzaehler-funken`
 
@@ -63,7 +45,7 @@ Lange ging das gut. Doch in letzter Zeit stiegen immer weniger Funken auf. Manch
 ### Seite `erzaehler-boje`
 
 ```text
-Nur eine Boje war noch voll. Die Strömung hatte sie losgerissen und weit hinters Riff getragen. Ihre Glut würde die Laterne noch lange leuchten lassen. Jemand musste sie holen.
+Weil die Bojen nahe am Riff immer öfter leer blieben, musste man nun auch die weit entfernten einholen. Eine von ihnen trieb tief hinter dem Riff in der Strömung, so weit draußen, wie schon lange niemand mehr gewesen war.
 ```
 
 ### Seite `erzaehler-crew`
@@ -75,25 +57,25 @@ Da traten ein paar Mutige vor und stiegen in Ambras Bauch. Und dort gab es für 
 ### Seite `erzaehler-herz`
 
 ```text
-Am Herzen gibt man ihr den Takt, ruhig und gleichmäßig. Das schenkt ihr Kraft, und die teilt man ein.
+Am Herzen gibt man ihr den Takt, ruhig und gleichmäßig. Das schenkt ihr Kraft, und diese Kraft verteilt man.
 ```
 
 ### Seite `erzaehler-steuer`
 
 ```text
-Am Steuer zeigt man ihren Armen, wohin die Reise geht, und wie schnell.
+Am Steuer zeigt man ihren Armen, wohin die Reise geht.
 ```
 
 ### Seite `erzaehler-licht`
 
 ```text
-Am Licht lenkt man den Strahl der Lampe. Wohin er nicht reicht, hilft das Sonar: Man schickt einen Ruf ins Dunkel, und wo er auf Felsen oder Tiere trifft, kommt ein Echo zurück. So sieht man für einen Augenblick, was sich dort verbirgt.
+Am Licht lenkt man die Lampe und nutzt das Sonar, um sich im Dunkeln zurechtzufinden.
 ```
 
 ### Seite `erzaehler-arm`
 
 ```text
-Einen von Ambras Tentakeln darf man selbst führen. Damit greift man, was draußen im Wasser treibt, und holt es an Bord.
+Ambra überlässt den Schemen die Steuerung eines ihrer Tentakel. Damit greift man, was draußen im Wasser treibt, und holt es an Bord.
 ```
 
 ### Seite `erzaehler-schall`
@@ -107,8 +89,3 @@ Doch nicht alles im Meer ist freundlich. Manches hat Hunger, und manches versper
 ```text
 In Ambras Bauch begann jemand, den Takt zu schlagen. Einmal. Zweimal. Da öffnete die alte Krake die Augen, ließ den Hafen los, und schwamm hinaus ins Dunkel.
 ```
-
-## Schritt 3: Ins Spiel übernehmen
-
-Dateien unter ihrem Namen in `audio/` ablegen, etwa `audio/erzaehler-volk.wav`, dann `npm run ton`. Das Buch richtet sich
-danach nach der Länge der Aufnahmen: Eine Seite blättert erst um, wenn sie fertig gesprochen ist.

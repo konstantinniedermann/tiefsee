@@ -61,7 +61,18 @@ function initiale(g, x, y, s) {
   fuell(g, schild(x, y, 84, 84, 4), '#a83a2c');
   an(g, x + 42, y + 42, 2.7, 0, () => strich(g, ZEICHEN[s % ZEICHEN.length], 3.4, PAPIER));
 }
-const seite = (q) => (q ? 'M960 62Q1380 22 1806 60V962Q1380 936 960 978Z' : 'M960 62Q540 22 114 60V962Q540 936 960 978Z');
+/** Eine Seite mit abgegriffenem Rand. Links und rechts sind spiegelgleich, darum passt ein Blatt nach dem Wenden genau. */
+const SEITE = [0, 1].map((q) => {
+  const z = rnd(63);
+  const P = [];
+  const x = (d) => (q ? 960 + d : 960 - d);
+  const bogen = (u, a, b, c) => (1 - u) ** 2 * a + 2 * u * (1 - u) * b + u * u * c;
+  for (let i = 0; i <= 30; i++) P.push([x((i / 30) * 846), bogen(i / 30, 62, 22, 60) + z() * 4]);
+  for (let i = 1; i < 30; i++) P.push([x(846 - z() * (z() < 0.12 ? 17 : 6)), 60 + (i / 30) * 902]);
+  for (let i = 30; i >= 0; i--) P.push([x((i / 30) * 846), bogen(i / 30, 978, 936, 962) - z() * 4]);
+  return viel(P);
+});
+const seite = (q) => SEITE[q ? 1 : 0];
 /** Gerissener Rand eines Bildes */
 const raender = new Map();
 function rand(b, h, s) {
@@ -121,9 +132,9 @@ function funken(g, t, b, h, n, dicht = 1, oben = 0) {
     funke(g, x, h - v * (h - oben), 4 + (i % 3) * 1.6, Math.min(1, v * 6, (1 - v) * 5));
   }
 }
-/** Boje mit Glut im Bauch. voll: 0 leer bis 1 */
-function boje(g, x, y, s, voll, t, neig = 0) {
-  an(g, x, y + Math.sin(t * 1.3 + x) * 5, s, Math.sin(t + x) * 0.1 + neig, () => {
+/** Boje mit Glut im Bauch. voll: 0 leer bis 1, takt: eigener Beginn des Schaukelns. Treibt sie, muss er fest sein, sonst zappelt sie. */
+function boje(g, x, y, s, voll, t, neig = 0, takt = x) {
+  an(g, x, y + Math.sin(t * 1.3 + takt) * 5, s, Math.sin(t + takt) * 0.1 + neig, () => {
     if (voll > 0.02) {
       g.globalAlpha = voll * 0.3;
       kreis(g, 0, 14, 92, F.gold);
@@ -235,9 +246,9 @@ function hang(g, _G, t, u, k) {
   bild(g, 170, 116, 1580, 650, 1, () => {
     const zwei = k === 'funken';
     const ab = zwei ? 0 : fenster(u, 0.2, 0.56);
-    const auf = zwei ? 1 : fenster(u, 0.66, 0.92);
+    const auf = zwei ? 1 : fenster(u, 0.6, 0.86);
     const riff = zwei ? fenster(u, 0.02, 0.22) : 0;
-    const turm = zwei ? fenster(u, 0.6, 0.86) : 0;
+    const turm = zwei ? fenster(u, 0.5, 0.78) : 0;
     const fahrt = (a, b, c, d, e) => zw(zw(zw(zw(a, b, ab), c, auf), d, riff), e, turm);
     const s = fahrt(0.66, 0.95, 1.2, 0.88, 1.12);
     const x = fahrt(1180, 2000, 640, 1010, 620);
@@ -274,8 +285,8 @@ function hang(g, _G, t, u, k) {
         kreis(g, a, b, 5, F.gold);
         g.globalAlpha = 1;
       }
-      const voll = zwei ? 0.2 + fenster(u, 0.12, 0.5) * 0.8 : 0.2;
-      const heim = zwei ? fenster(u, 0.48, 0.82) : 0;
+      const voll = zwei ? 0.2 + fenster(u, 0.05, 0.32) * 0.8 : 0.2;
+      const heim = zwei ? fenster(u, 0.33, 0.68) : 0;
       const orte = [
         [1140, 330],
         [1350, 420],
@@ -303,7 +314,7 @@ function hang(g, _G, t, u, k) {
         }
       stadt(g, 520, 434, 0.72, t, 0.45 + auf * 0.15 + fenster(heim, 0.5, 1) * 0.55, 0.15 + auf * 0.95);
     });
-    g.globalAlpha = zwei ? 0 : Math.min(fenster(u, 0.3, 0.38), 1 - fenster(u, 0.6, 0.66));
+    g.globalAlpha = zwei ? 0 : Math.min(fenster(u, 0.24, 0.31), 1 - fenster(u, 0.56, 0.62));
     text(g, 'Die Neige', 420, 150, 118, { rand: 20 });
     g.globalAlpha = zwei ? 1 - fenster(u, 0.02, 0.1) : fenster(u, 0.88, 0.95);
     text(g, 'Zwielicht', 1130, 190, 124, { rand: 20, farbe: F.gold });
@@ -361,8 +372,8 @@ const BLATT = {
       });
       bild(g, 1020, 270, 730, 640, 3, () => {
         // Ein Funke zündet die Laterne an, und mit dem Licht werden die Schatten fest
-        const an1 = fenster(u, 0.42, 0.62);
-        const flug = fenster(u, 0.24, 0.44);
+        const an1 = fenster(u, 0.5, 0.68);
+        const flug = fenster(u, 0.34, 0.52);
         schichten(g, 730, 640, TIEF, 365, 300, 460);
         for (const [r, a] of [
           [330, 0.16],
@@ -394,11 +405,11 @@ const BLATT = {
     bild(g, G, t, u) {
       bild(g, 170, 116, 1580, 690, 6, () => {
         // Zusammen: Die Schemen geben Takt und Licht, Ambra schwimmt und greift
-        const hin = fenster(u, 0.36, 0.62);
-        const innen = fenster(u, 0.36, 0.5);
-        const strahl = fenster(u, 0.52, 0.6);
-        const griff = Math.min(fenster(u, 0.66, 0.74), 1 - fenster(u, 0.78, 0.9));
-        const fest = u > 0.74;
+        const hin = fenster(u, 0.64, 0.8);
+        const innen = fenster(u, 0.46, 0.58);
+        const strahl = fenster(u, 0.58, 0.64);
+        const griff = Math.min(fenster(u, 0.76, 0.82), 1 - fenster(u, 0.85, 0.95));
+        const fest = u > 0.82;
         const x = zw(420, 640, hin);
         const y = 312 + Math.sin(t * 0.9) * 7;
         const s = 0.76;
@@ -433,7 +444,7 @@ const BLATT = {
         const bord = [x + 70, y + 130];
         const zu = fest ? 1 - griff : 0;
         const wo = [zw(start[0], bord[0], zu), zw(start[1], bord[1], zu)];
-        if (u < 0.9) boje(g, wo[0], wo[1], 1.15 - zu * 0.5, 1, t);
+        if (u < 0.95) boje(g, wo[0], wo[1], 1.15 - zu * 0.5, 1, t, 0, 1);
         if (griff > 0.03) langerArm(g, x + 44, y + 150, start[0] - 16, start[1] + 10, Math.max(0.12, griff), fest ? 1 : 0);
         const takt = (t * 1.1) % 1;
         const schlag = Math.max(0, Math.sin(takt * Math.PI * 4)) * (takt < 0.5 ? 1 : 0);
@@ -457,7 +468,7 @@ const BLATT = {
         });
         // Vier warten draussen und steigen ein
         [120, 200, 820, 910].forEach((a, i) => {
-          const v = fenster(u, 0.32 + i * 0.02, 0.44 + i * 0.02);
+          const v = fenster(u, 0.4 + i * 0.02, 0.5 + i * 0.02);
           if (v < 1)
             figur(g, i < 3 ? i : 6, {
               x: zw(a, x, v),
@@ -468,7 +479,7 @@ const BLATT = {
               rand: '#7a6aa8',
             });
         });
-        g.globalAlpha = Math.min(fenster(u, 0.16, 0.22), 1 - fenster(u, 0.5, 0.56));
+        g.globalAlpha = Math.min(fenster(u, 0.22, 0.27), 1 - fenster(u, 0.54, 0.6));
         text(g, 'Ambra', 1130, 170, 140, { rand: 20, farbe: F.gold });
         g.globalAlpha = 1;
       });
@@ -488,13 +499,13 @@ const BLATT = {
           g.fillStyle = f;
           g.fillRect(0, 210 + i * 130, 730, 460);
         });
-        funken(g, t, 730, 640, 26, 1 - fenster(u, 0.08, 0.5) * 0.9, 200);
+        funken(g, t, 730, 640, 26, 1 - fenster(u, 0.08, 0.4) * 0.9, 200);
         // Eine leere Boje neben schwach gefüllten
         [110, 290, 470, 640].forEach((x, i) =>
-          boje(g, x, 150 + (i % 2) * 40, 1.1, 1 - fenster(u, 0.14, 0.34 + i * 0.03) * [0.55, 1, 0.7, 1][i], t),
+          boje(g, x, 150 + (i % 2) * 40, 1.1, 1 - fenster(u, 0.18, 0.34 + i * 0.03) * [0.55, 1, 0.7, 1][i], t),
         );
         // Den Leuchtfischen fehlen die Funken, sie ziehen weg
-        const weg = fenster(u, 0.3, 0.62);
+        const weg = fenster(u, 0.34, 0.6);
         for (let i = 0; i < 9; i++) {
           const x = 180 + (i % 5) * 76 + Math.sin(t * 0.7 + i) * 12 + weg * weg * 760;
           leuchtfisch(g, x, 330 + ((i * 47) % 130) + Math.sin(t * 1.6 + i) * 7, 0.9 + (i % 3) * 0.18, t + i);
@@ -515,11 +526,11 @@ const BLATT = {
           [648, 2],
         ].forEach(([x, nr], i) =>
           figur(g, nr, {
-            x: x + (1 - fenster(u, 0.62, 0.8)) * (i < 2 ? -260 : 260),
+            x: x + (1 - fenster(u, 0.68, 0.84)) * (i < 2 ? -260 : 260),
             y: 556,
             s: 1.55,
             blick: i < 2 ? 1 : -1,
-            geht: u > 0.62 && u < 0.8 ? t : 0,
+            geht: u > 0.68 && u < 0.84 ? t : 0,
             arm: i === 1 ? -0.7 : 0.12,
             rand: '#8a7ac0',
           }),
@@ -534,23 +545,28 @@ const BLATT = {
     },
     bild(g, _G, t, u) {
       bild(g, 170, 116, 1580, 690, 9, () => {
-        const weg = sanft(u * 1.05);
-        schichten(g, 1580, 690, TIEF, zw(700, 1330, weg), 330, 760);
-        for (let i = 0; i < 9; i++) {
-          const y = 120 + i * 52;
-          const x = ((t * 130 + i * 311) % 2000) - 300;
-          strich(g, new Path2D(`M${x} ${y}q70 -22 140 0t140 0`), 5, 'rgba(160,166,240,.35)');
+        // Die Kamera zieht von den leeren Bojen am Riff hinaus zu der einen, die weit draussen treibt
+        const weg = fenster(u, 0.2, 0.52);
+        const kx = weg * 1500;
+        schichten(g, 1580, 690, TIEF, zw(330, 900, weg), 330, 820);
+        for (let i = 0; i < 8; i++) {
+          const y = 110 + i * 58;
+          const x = ((t * 22 + i * 431 - kx * 0.5) % 2100 + 2100) % 2100 - 300; // biome-ignore format: Umlauf
+          strich(g, new Path2D(`M${x} ${y}q70 ${-14 - Math.sin(t * 0.5 + i) * 6} 140 0t140 0`), 5, 'rgba(160,166,240,.2)');
         }
-        stadt(g, 210, 640, 0.62, t, 0.22 + Math.sin(t * 5) * 0.05, 0.4);
-        fuell(g, 'M0 636Q300 610 520 640L590 520L650 560L720 380L800 520L860 480L940 650Q1240 620 1580 660V690H0Z', K);
-        const x = zw(560, 1340, weg);
-        boje(g, x, 290 - Math.sin(weg * Math.PI) * 120 + weg * 60, 1.5 - weg * 0.35, 1, t, 0.25 * (1 - weg));
-        const dunkel = fenster(u, 0.7, 0.98) * 0.55;
-        const schatten = g.createLinearGradient(0, 0, 760, 0);
-        schatten.addColorStop(0.45, `rgba(11,9,32,${dunkel.toFixed(3)})`);
-        schatten.addColorStop(1, 'rgba(11,9,32,0)');
-        g.fillStyle = schatten;
-        g.fillRect(0, 0, 760, 690);
+        g.save();
+        g.translate(-kx, 0);
+        stadt(g, 230, 640, 0.66, t, 0.5, 0.6);
+        fuell(
+          g,
+          'M-40 636Q300 620 560 636Q900 640 1120 600Q1240 570 1300 610L1390 470L1470 540L1560 360L1660 520L1740 470L1850 640Q2200 610 2500 650T3200 640V700H-40Z',
+          K,
+        );
+        korallen(g, t, [[640, 640, 0.9], [830, 640, 1.1], [1010, 625, 0.9]], 0.15); // biome-ignore format: Orte
+        [660, 860, 1060].forEach((x, i) => boje(g, x, 250 + (i % 2) * 60, 1.15, 0, t));
+        // Die ferne Boje wiegt sich ruhig in der Strömung
+        boje(g, 2330 + Math.sin(t * 0.22) * 46 + u * 40, 290 + Math.sin(t * 0.31) * 16, 1.4, 1, t * 0.6, 0.08, 0);
+        g.restore();
       });
     },
   },
@@ -615,7 +631,7 @@ function crewSeite(g, G, t, u, k) {
     const zug = k === 'steuer' ? [Math.cos(kurs) * an1, Math.sin(kurs) * an1] : [0.15, 0.1];
     const x = mx + (k === 'steuer' ? zug[0] * 60 : 0);
     const y = my + (k === 'steuer' ? zug[1] * 34 : 0) + Math.sin(t * 0.9) * 6;
-    const lw = k === 'licht' ? -0.15 + Math.sin(klemme(u / 0.45, 0, 1) * Math.PI * 2) * 0.6 : -0.5;
+    const lw = k === 'licht' ? -0.15 + Math.sin(klemme(u / 0.36, 0, 1) * Math.PI * 2) * 0.6 : -0.5;
     const lampe = [Math.cos(lw) * 470, Math.sin(lw) * 420];
     if (k === 'licht') {
       const [a, b] = [x + lampe[0] * s, y + lampe[1] * s];
@@ -631,9 +647,9 @@ function crewSeite(g, G, t, u, k) {
       }
       g.globalAlpha = 1;
       // Der Ruf läuft hinaus und zeigt, wo Fels ist
-      if (u > 0.5)
+      if (u > 0.36)
         for (let i = 0; i < 3; i++) {
-          const v = klemme((u - 0.5) * 2.6 - i * 0.16, 0, 1);
+          const v = klemme((u - 0.36) * 2.4 - i * 0.16, 0, 1);
           if (!v || v >= 1) continue;
           g.globalAlpha = 1 - v;
           g.beginPath();
@@ -642,7 +658,7 @@ function crewSeite(g, G, t, u, k) {
           g.lineWidth = 9;
           g.stroke();
         }
-      g.globalAlpha = fenster(u, 0.66, 0.8);
+      g.globalAlpha = fenster(u, 0.5, 0.62);
       strich(g, 'M20 560Q120 470 90 330T180 90M1560 600Q1450 520 1490 390T1420 170', 8, '#8fe9ff');
       // Im Echo steht für einen Augenblick da, wer im Dunkeln lauert
       for (const [a, b, q] of [
@@ -685,11 +701,11 @@ function crewSeite(g, G, t, u, k) {
     if (k === 'arm') {
       // Erst wandert das Kreuz, dann folgt das Tentakel
       const kreuz = fenster(u, 0.1, 0.36);
-      const v = Math.min(fenster(u, 0.4, 0.54), 1 - fenster(u, 0.62, 0.8));
+      const v = Math.min(fenster(u, 0.4, 0.54), 1 - fenster(u, 0.7, 0.88));
       const [zx, zy] = [1330, 520];
       const fest = u > 0.54;
       const hier = fest ? [zw(x + 60, zx, v), zw(y + 150, zy, v)] : [zx, zy];
-      if (u < 0.8) ding(g, { art: 'material' }, hier[0], hier[1], t, true);
+      if (u < 0.88) ding(g, { art: 'material' }, hier[0], hier[1], t, true);
       if (v > 0.03) langerArm(g, x + 44, y + 150, zx, zy, Math.max(0.12, v), fest ? 1 : 0);
       if (!fest)
         an(g, zw(1060, zx, kreuz), zw(250, zy, kreuz) - Math.sin(kreuz * Math.PI) * 60, 1.5, 0, () => {
@@ -703,7 +719,7 @@ function crewSeite(g, G, t, u, k) {
     }
     if (k === 'schall') {
       // Zuerst flieht ein Angreifer vor dem Stoss, dann bricht ein Fels
-      const flieht = klemme((u - 0.52) / 0.16, 0, 1);
+      const flieht = klemme((u - 0.59) / 0.14, 0, 1);
       if (flieht < 1) {
         const w = { typ: 'rammer', zust: flieht ? 'flucht' : 'wach', t: flieht, blick: flieht ? 1 : -1, saat: 1 };
         const wx = zw(1760, 1290, fenster(u, 0.1, 0.42)) + flieht * flieht * 700;
@@ -713,8 +729,8 @@ function crewSeite(g, G, t, u, k) {
         });
       }
       const heil = 1 - klemme((u - 0.88) / 0.07, 0, 1);
-      const fx = zw(1900, 1340, fenster(u, 0.62, 0.78));
-      if (u > 0.62 && heil > 0)
+      const fx = zw(1900, 1340, fenster(u, 0.68, 0.8));
+      if (u > 0.68 && heil > 0)
         an(g, fx, 370, 0.95, 0, () => ding(g, { art: 'brocken', heil, gesehen: true, noch: 0 }, 0, 0, t, false));
       for (let i = 0; heil < 1 && i < 9; i++) {
         const q = 1 - heil + klemme((u - 0.95) / 0.05, 0, 1);
@@ -733,11 +749,11 @@ function crewSeite(g, G, t, u, k) {
       crew: drin,
       puls: 1 + schlag * (k === 'herz' ? 0.26 : 0.1),
       markiert: st ? [st] : [],
-      armFrei: k === 'arm' && u > 0.4 && u < 0.8 ? [false, true] : [true, true],
-      laden: k === 'schall' ? Math.max(ladung(u, 0.5), ladung(u, 0.86)) : 0,
+      armFrei: k === 'arm' && u > 0.4 && u < 0.88 ? [false, true] : [true, true],
+      laden: k === 'schall' ? Math.max(ladung(u, 0.57), ladung(u, 0.86)) : 0,
     });
     if (k === 'schall')
-      for (const ab of [0.5, 0.86])
+      for (const ab of [0.57, 0.86])
         for (let i = 0; i < 4; i++) {
           const v = klemme((u - ab) * 9 - i * 0.14, 0, 1);
           if (!v || v >= 1) continue;
@@ -1041,15 +1057,104 @@ function doppelseite(g, G, t, k, u, spiel) {
   if (b === 'aufbruch') bild(g, ...RAHMEN, 12, () => an(g, 0, 0, RAHMEN[2] / 1920, 0, () => spiel(g)));
   else BLATT[b].bild(g, G, t, u, k);
 }
-const halb = (g, rechts, tu) => {
-  g.save();
-  g.beginPath();
-  g.rect(rechts ? 960 : 0, 0, 960, 1080);
-  g.clip();
-  tu();
-  g.restore();
-};
-const BLAETTERN = 1.3;
+/** Zwischenbild, bleibt für das nächste Blatt stehen */
+function flaeche(name) {
+  if (!vorrat.has(name)) vorrat.set(name, leinwand(1920, 1080));
+  const f = vorrat.get(name);
+  f.g.clearRect(0, 0, 1920, 1080);
+  return f;
+}
+const BLATTBREIT = 900;
+const STREIFEN = 45;
+/**
+ * Form des Blattes von der Seite gesehen: Punkte [x, Höhe, Winkel] vom Falz bis zum Rand.
+ * Beim Anheben eilt der Rand voraus, beim Fallen bremst ihn die Luft. Ein Deckel bleibt steif.
+ */
+function blattform(p, steif) {
+  const P = [[0, 0, 0]];
+  const l = BLATTBREIT / STREIFEN;
+  const hebt = Math.sin(p * Math.PI);
+  for (let i = 0; i < STREIFEN; i++) {
+    const v = (i + 0.5) / STREIFEN;
+    const biegt = steif ? 0 : hebt * (Math.cos(p * Math.PI) * 1.7 * (v - 0.25) + Math.sin(v * 8 - p * 11) * 0.09);
+    const w = klemme(p * Math.PI + biegt, 0, Math.PI);
+    const [x, h] = P[i];
+    P.push([x + Math.cos(w) * l, h + Math.sin(w) * l, w]);
+  }
+  return P;
+}
+/** Ein Blatt geht um. vorn: was darauf stand, hinten: was auf der Rückseite kommt, beides als Doppelseite */
+function wende(g, p, vorn, hinten, steif) {
+  const l = BLATTBREIT / STREIFEN;
+  const form = blattform(p, steif);
+  // Die untere Ecke fasst man an, sie geht voraus
+  const vor = steif ? 0 : Math.sin(p * Math.PI) * 0.035;
+  const oben = blattform(klemme(p - vor, 0, 1), steif);
+  const unten = blattform(klemme(p + vor, 0, 1), steif);
+  const nah = (h) => 1 + h / 4600;
+  const ort = (P, i) => P[i][0] * nah(P[i][1]);
+  // Schatten auf den Seiten darunter
+  const rand = 960 + ort(form, STREIFEN);
+  const hoch = form[STREIFEN][1];
+  const weit = 60 + hoch * 0.35;
+  for (const q of steif ? [1] : [0, 1]) {
+    g.save();
+    g.clip(new Path2D(seite(q)));
+    const s = g.createLinearGradient(rand - weit, 0, rand + weit, 0);
+    const a = 0.42 * Math.sin(p * Math.PI) ** 0.5;
+    s.addColorStop(0, 'rgba(40,18,24,0)');
+    s.addColorStop(0.5, `rgba(40,18,24,${a.toFixed(3)})`);
+    s.addColorStop(1, 'rgba(40,18,24,0)');
+    g.fillStyle = s;
+    g.fillRect(rand - weit, 0, weit * 2, 1080);
+    g.restore();
+  }
+  // Beide Seiten des Blattes, mit Licht und Schatten entlang der Wölbung
+  const seiten = [1, 0].map((q) => {
+    const f = flaeche(q ? 'blatt-vorn' : 'blatt-hinten');
+    f.g.save();
+    if (!steif) f.g.clip(new Path2D(seite(q)));
+    f.g.beginPath();
+    f.g.rect(q ? 960 : 0, 0, 960, 1080);
+    f.g.clip();
+    f.g.drawImage(q ? vorn : hinten, 0, 0);
+    f.g.globalCompositeOperation = 'source-atop';
+    const s = f.g.createLinearGradient(960, 0, q ? 960 + BLATTBREIT : 960 - BLATTBREIT, 0);
+    for (let i = 1; i <= STREIFEN; i += 2) {
+      const w = form[i][2];
+      const falte = steif ? 0 : Math.sin(i * 2.3) * Math.sin(i * 0.9) * 0.05;
+      const dunkel = Math.sin(w) * (q ? 0.42 : 0.3) + falte * Math.sin(p * Math.PI);
+      s.addColorStop(
+        i / STREIFEN,
+        dunkel >= 0 ? `rgba(48,22,26,${dunkel.toFixed(3)})` : `rgba(255,240,205,${(-dunkel).toFixed(3)})`,
+      );
+    }
+    f.g.fillStyle = s;
+    f.g.fillRect(0, 0, 1920, 1080);
+    f.g.restore();
+    return f.c;
+  });
+  for (let i = 0; i < STREIFEN; i++) {
+    const [x0, x1] = [ort(form, i), ort(form, i + 1)];
+    if (Math.abs(x1 - x0) < 0.05) continue;
+    const k = nah((form[i][1] + form[i + 1][1]) / 2);
+    const schief = (ort(unten, i) - ort(oben, i)) / 1080;
+    const von = i * l;
+    // Jeder Streifen reicht unter den nächsten, sonst blitzt es dazwischen durch
+    const mehr = l + Math.min(40, (5 * l) / Math.abs(x1 - x0));
+    g.save();
+    g.translate(960, 520);
+    if (x1 > x0) {
+      g.transform((x1 - x0) / l, 0, schief, k, x0, 0);
+      g.drawImage(seiten[0], 960 + von, 0, mehr, 1080, 0, -520, mehr, 1080);
+    } else {
+      g.transform((x0 - x1) / l, 0, schief, k, x1, 0);
+      g.drawImage(seiten[1], 960 - von - mehr, 0, mehr, 1080, l - mehr, -520, mehr, 1080);
+    }
+    g.restore();
+  }
+}
+const BLAETTERN = 2;
 /** @param {(g: CanvasRenderingContext2D) => void} spiel zeichnet das Level, mit dem das Buch endet */
 export function buch(g, G, t, spiel) {
   const q = szenenteil(G);
@@ -1076,32 +1181,27 @@ export function buch(g, G, t, spiel) {
   g.translate(-434 * zu, 0);
   const vor = teile[i - 1]?.k;
   const p = vor && blattVon(vor) !== blattVon(q.k) ? klemme(da / BLAETTERN, 0, 1) : 1;
-  // Beim Aufschlagen kommt die linke Hälfte des Einbands erst mit dem Deckel herum
-  const auf = vor === 'titel' && p < 1;
-  if (q.k !== 'titel' && !auf) g.drawImage(decke(), 0, 0);
-  const neu = () => {
-    if (auf) g.drawImage(decke(), 0, 0);
+  if (p >= 1) {
+    if (q.k !== 'titel') g.drawImage(decke(), 0, 0);
     doppelseite(g, G, t, q.k, u, spiel);
-  };
-  if (p >= 1) neu();
-  else {
-    const alt = () => doppelseite(g, G, t, vor, 1, spiel);
-    const w = sanft(p) * Math.PI;
-    if (vor !== 'titel') halb(g, false, alt);
-    halb(g, true, neu);
-    g.save();
-    g.translate(960, 0);
-    g.scale(Math.max(0.002, Math.abs(Math.cos(w))), 1);
-    // Das Blatt hebt sich zur Mitte hin leicht an
-    g.transform(1, -Math.sin(w) * 0.07 * (w < Math.PI / 2 ? 1 : -1), 0, 1, 0, 0);
-    g.translate(-960, 0);
-    const rechts = w < Math.PI / 2;
-    halb(g, rechts, () => {
-      if (rechts) alt();
-      else neu();
-      fuell(g, seite(rechts ? 1 : 0), `rgba(40,18,24,${(Math.sin(w) * 0.42).toFixed(3)})`);
-    });
-    g.restore();
+  } else {
+    // Beim Aufschlagen kommt die linke Hälfte des Einbands erst mit dem Deckel herum
+    const auf = vor === 'titel';
+    const neu = flaeche('neu');
+    if (auf) neu.g.drawImage(decke(), 0, 0);
+    doppelseite(neu.g, G, t, q.k, u, spiel);
+    // Die alte Seite steht still, einmal zeichnen genügt
+    if (vorrat.get('alt-seite') !== vor) {
+      doppelseite(flaeche('alt').g, G, t, vor, 1, spiel);
+      vorrat.set('alt-seite', vor);
+    }
+    const alt = vorrat.get('alt').c;
+    if (!auf) {
+      g.drawImage(decke(), 0, 0);
+      g.drawImage(alt, 0, 0, 960, 1080, 0, 0, 960, 1080);
+    }
+    g.drawImage(neu.c, 960, 0, 960, 1080, 960, 0, 960, 1080);
+    wende(g, sanft(p), alt, neu.c, auf);
   }
   g.restore();
   if (G.szene.t < 0.8) {

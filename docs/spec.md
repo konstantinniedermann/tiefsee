@@ -210,8 +210,8 @@ nichts. Eine eingenickte Figur darf ohne Bestätigung abgelöst werden.
 Schemen sind lebendige Schatten, ohne Licht gäbe es sie nicht. Es kommt als Funken aus der Tiefe. Draussen am Riff fangen Bojen sie auf,
 und die Laterne über der Stadt bündelt und bewahrt die Glut. Einsammeln können sie die Bojen nur gemeinsam mit der Krake Ambra: Die
 Schemen geben ihrem Herzen den Takt und leuchten ihr, Ambra trägt sie hinaus und greift. In letzter Zeit steigen weniger Funken auf,
-Leuchtfische ziehen fort, Korallen verlieren ihre Farbe. Niemand ist zu Schaden gekommen, aber man sorgt sich. Die Crew soll die letzte
-volle Boje holen.
+Leuchtfische ziehen fort, Korallen verlieren ihre Farbe. Niemand ist zu Schaden gekommen, aber man sorgt sich. Weil die nahen Bojen leer
+bleiben, muss man auch die weit entfernten einholen. Die Crew holt eine davon.
 
 **Grob, noch auszuarbeiten** [N]: Ereignisse verhindern die Heimkehr. In jeder Siedlung erfährt die Crew mehr über den Rückgang der Funken
 und entscheidet, ein Stück tiefer zu gehen.
@@ -235,7 +235,7 @@ bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa 
 
 | # | Ort | Auftrag | Neu |
 |---|---|---|---|
-| 1 | Riffkante (6 bis 7 Minuten) | Verlorene Boje einholen | Vier Stationen, Wechseln, Müdigkeit |
+| 1 | Riffkante (6 bis 7 Minuten) | Ferne Boje einholen | Vier Stationen, Wechseln, Müdigkeit |
 | 2 | Kelpwald | Verheddertes Wesen befreien | Schlafende Wesen, Licht und Lärm |
 | 3 | Wrackfeld | Horn aus einem Wrack bergen | Engstellen, Lecks, Strömung |
 | 4 | Graben | Den Schlafenden wecken | Alles zusammen, grosses Finale |

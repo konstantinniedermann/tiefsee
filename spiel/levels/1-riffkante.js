@@ -2,7 +2,7 @@
 export default {
   nr: 1,
   name: 'Riffkante',
-  auftrag: 'Holt die verlorene Boje',
+  auftrag: 'Holt die ferne Boje',
   ort: 'riff',
   tiefe: 30,
   // Das Übungslevel ist kürzer als die anderen
@@ -56,7 +56,7 @@ export default {
     ['schlaefer', 'm', 330, 330],
   ],
   lagen: [
-    { typ: 'einstieg', bei: 'hafen0', text: 'Wir holen die verlorene Boje', wozu: 'In ihr steckt die letzte Glut für Zwielicht' },
+    { typ: 'einstieg', bei: 'hafen0', text: 'Wir holen die ferne Boje', wozu: 'Die Bojen am Riff bleiben leer. Diese ist voll' },
     { typ: 'lehre', was: 'tausch', bei: 'e', vor: 300 },
     { typ: 'lehre', was: 'stoss', bei: 'g' },
     { typ: 'leck', bei: 'h', vor: 200, text: 'Es knackt … eine Wunde!' },

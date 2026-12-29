@@ -71,7 +71,7 @@ export function qrBild(info) {
 
 /** Bilder der Einführung, je rund acht Sekunden */
 const BILDER = [
-  { text: 'Holt die letzte Glut nach Hause', zeichne: bildGlut },
+  { text: 'Holt die ferne Boje nach Hause', zeichne: bildGlut },
   { text: 'Wir leben im Bauch der Krake', zeichne: bildCrew },
   { text: 'Dein Handy ist deine Station', zeichne: bildHandy },
   { text: 'Redet! Jede Person weiss etwas anderes', zeichne: bildReden },

@@ -1,4 +1,4 @@
-// Der rote Faden: Die Schemen aus Zwielicht holen eine Boje voll Glut und kommen nicht mehr heim. Siedlung um Siedlung erfahren
+// Der rote Faden: Die Schemen aus Zwielicht holen eine weit entfernte Boje voll Glut und kommen nicht mehr heim. Siedlung um Siedlung erfahren
 // sie, warum aus der Tiefe immer weniger Funken steigen, und gehen dem auf den Grund.
 import { entfernung } from './boot.js';
 import { anwesend } from './crew.js';
@@ -10,7 +10,7 @@ import { klemme, melde } from './hilfen.js';
  */
 export const KAPITEL = [
   {
-    titel: 'Die letzte Glut',
+    titel: 'Die ferne Boje',
     teile: [
       { k: 'titel', d: 4 },
       {
@@ -40,8 +40,8 @@ export const KAPITEL = [
       },
       {
         k: 'boje',
-        d: 13,
-        text: 'Nur eine Boje war noch voll. Die Strömung hatte sie losgerissen und weit hinters Riff getragen. Ihre Glut würde die Laterne noch lange leuchten lassen. Jemand musste sie holen.',
+        d: 14.5,
+        text: 'Weil die Bojen nahe am Riff immer öfter leer blieben, musste man nun auch die weit entfernten einholen. Eine von ihnen trieb tief hinter dem Riff in der Strömung, so weit draussen, wie schon lange niemand mehr gewesen war.',
       },
       {
         k: 'crew',
@@ -50,27 +50,27 @@ export const KAPITEL = [
       },
       {
         k: 'herz',
-        d: 8.5,
+        d: 9.5,
         st: 'maschine',
-        text: 'Am Herzen gibt man ihr den Takt, ruhig und gleichmässig. Das schenkt ihr Kraft, und die teilt man ein.',
+        text: 'Am Herzen gibt man ihr den Takt, ruhig und gleichmässig. Das schenkt ihr Kraft, und diese Kraft verteilt man.',
       },
       {
         k: 'steuer',
-        d: 6,
+        d: 5,
         st: 'steuer',
-        text: 'Am Steuer zeigt man ihren Armen, wohin die Reise geht, und wie schnell.',
+        text: 'Am Steuer zeigt man ihren Armen, wohin die Reise geht.',
       },
       {
         k: 'licht',
-        d: 17,
+        d: 8,
         st: 'licht',
-        text: 'Am Licht lenkt man den Strahl der Lampe. Wohin er nicht reicht, hilft das Sonar: Man schickt einen Ruf ins Dunkel, und wo er auf Felsen oder Tiere trifft, kommt ein Echo zurück. So sieht man für einen Augenblick, was sich dort verbirgt.',
+        text: 'Am Licht lenkt man die Lampe und nutzt das Sonar, um sich im Dunkeln zurechtzufinden.',
       },
       {
         k: 'arm',
-        d: 10,
+        d: 11,
         st: 'arm',
-        text: 'Einen von Ambras Tentakeln darf man selbst führen. Damit greift man, was draussen im Wasser treibt, und holt es an Bord.',
+        text: 'Ambra überlässt den Schemen die Steuerung eines ihrer Tentakel. Damit greift man, was draussen im Wasser treibt, und holt es an Bord.',
       },
       {
         k: 'schall',
