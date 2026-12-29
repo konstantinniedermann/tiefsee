@@ -235,9 +235,12 @@ export function sichere(G) {
   G.panzerWeg = false;
   melde(G, 'gesichert');
 }
-function zurueck(G) {
-  Object.assign(G, structuredClone(G.sicherung), {
-    huelle: Math.max(0.7, G.sicherung.huelle),
+/** Stellt den Stand vom letzten Leuchtfeuer her, nach dem Scheitern und wenn der Fernseher neu geladen hat */
+export function zumFeuer(G) {
+  const k = structuredClone(G.sicherung);
+  // Material bleibt: schon Gefundenes liegt nicht nochmals da
+  k.funde = k.funde.filter((f) => !(['material', 'perle'].includes(f.art) && G.genommen.includes(f.id)));
+  Object.assign(G, k, {
     wasser: 0,
     lecks: [null, null, null],
     wunden: [null, null, null],
@@ -246,6 +249,11 @@ function zurueck(G) {
     kettenText: null,
     regie: neueRegie(),
     boe: null,
+    sog: null,
+    strudel: null,
+    stau: { s: k.s, t: 0, bis: 0 },
+    anstoss: null,
+    brach: {},
     jobs: {},
     extra: {},
     ping: null,
@@ -253,6 +261,8 @@ function zurueck(G) {
     flucht: null,
     gefahr: false,
     gefahrBis: G.zeit,
+    auftragLaeuft: false,
+    halt: false,
     aufstieg: null,
     notWeg: false,
     panzerWeg: false,
@@ -260,10 +270,13 @@ function zurueck(G) {
     arme: G.arme.map((a) => ({ ...a, phase: 'ruhe', id: null })),
     stoss: { ...G.stoss, munition: 3, laden: 0, ladend: false },
   });
-  // Material bleibt: schon Gefundenes liegt nicht nochmals da
+  for (const f of figuren(G)) if (f.platz && JOBS.includes(f.platz)) geh(G, f, null);
+}
+function zurueck(G) {
+  zumFeuer(G);
+  G.huelle = Math.max(0.7, G.huelle);
   G.scheitern++;
   G.hilfe = G.scheitern >= 2;
-  for (const f of figuren(G)) if (f.platz && JOBS.includes(f.platz)) geh(G, f, null);
   G.meldung = { text: 'Zurück zum Leuchtfeuer', bis: G.zeit + 4, art: 'ruhig' };
   melde(G, 'gescheitert');
 }

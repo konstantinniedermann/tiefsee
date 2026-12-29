@@ -6,6 +6,7 @@ import { klang, klemme, melde, richtungswort, winkelDiff, zufall, zwischen } fro
 import { istPflege, pflegeGriff, verletzt } from './pflege.js';
 import { traegt } from './stuecke.js';
 import { W } from './werte.js';
+import { kettenstufe } from './wohl.js';
 
 /** tief: Die Wunde entzündet sich schneller */
 export function leckAuf(G, tief = false) {
@@ -49,7 +50,8 @@ export function schrittJobs(G, karte, dt) {
   };
   an('laden', G.stoss.munition < W.stoss.munition && (gross || ruhig));
   an('kueche', (muedeste(G)?.m ?? 0) > 80 && G.zeit > G.pause.kueche && (gross || ruhig));
-  an('fenster', G.algen > (gross ? 0.25 : 0.4) && (gross || ruhig));
+  // Solange die Folgekette läuft, bleibt die Linse eine Aufgabe, sonst liesse sie sich nicht stoppen
+  an('fenster', kettenstufe(G, 'trueb') >= 0 || (G.algen > (gross ? 0.25 : 0.4) && (gross || ruhig)));
   an('funk', G.zeit > G.pause.funk && (gross || ruhig) && !G.lehre);
   for (const f of figuren(G)) {
     const j = f.job;
@@ -132,7 +134,7 @@ export function jobGriff(G, karte, f, m) {
     } else klang(f, 'schlecht');
   } else if (j.typ === 'fenster') {
     if (m.s !== 'wisch') return;
-    G.algen = Math.max(0, G.algen - klemme(Number(m.n) || 0, 0, 0.12));
+    G.algen = Math.max(0, G.algen - klemme(Number(m.n) || 0, 0, 0.12) * (traegt(f, 'guertel') ? 1.7 : 1));
     if (G.algen <= 0.03) {
       G.algen = 0;
       melde(G, 'klar');

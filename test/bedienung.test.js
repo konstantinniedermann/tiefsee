@@ -112,11 +112,13 @@ test('Hilfen: Liegengebliebenes wird erklärt, aber nie über eine Gefahr oder e
 });
 test('Vibration: Treffer für alle, Angriff nur für Arm und Licht, Pausen halten sie dezent', async () => {
   const G = crew(['arm1', 'steuer1']);
-  G.ereignisse = [{ n: 900, typ: 'angriff' }];
+  G.ereignisse = [{ n: 900, zeit: G.zeit, typ: 'angriff' }];
   assert.equal(ansicht(G, 'p0').beben.art, 'wunde');
   assert.equal(ansicht(G, 'p1').beben, null);
-  G.ereignisse.push({ n: 901, typ: 'treffer', grund: 'wesen' });
+  G.ereignisse.push({ n: 901, zeit: G.zeit, typ: 'treffer', grund: 'wesen' });
   assert.equal(ansicht(G, 'p1').beben.art, 'stoss');
+  G.zeit += 3;
+  assert.equal(ansicht(G, 'p0').beben, null, 'ein Platzwechsel weckt nichts Altes');
   const mal = [];
   Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (m) => mal.push(m) > 0 }, configurable: true });
   const H = await import('../handy/hilfe.js');

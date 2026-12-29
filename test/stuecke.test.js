@@ -132,6 +132,7 @@ test('jedes Stück wirkt spürbar, aber nur bei der Person, die es trägt', () =
     return ansicht(G, 'p0').job.tat;
   };
   assert.ok(griffe('deck', ['guertel']) < griffe('deck', []));
+  assert.ok(griffe('tinte', ['guertel']) < griffe('tinte', []));
   assert.ok(griffe('naht', ['naehzeug']) < griffe('naht', []));
   assert.equal(griffe('naht', ['guertel']), griffe('naht', []));
 

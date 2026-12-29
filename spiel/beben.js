@@ -9,10 +9,13 @@ const ANLASS = {
   angriff: () => ({ art: 'wunde', nur: ['arm', 'licht'] }),
   aufstieg: () => ({ art: 'not' }),
 };
+/** Danach ist ein Anlass vorbei: Wer die Station wechselt, spürt nichts Altes */
+const FRISCH = 2;
 /** Letztes Beben für diese Person. Die Nummer wechselt mit jedem neuen Anlass. */
 export function beben(G, f) {
   const st = stationVon(f.platz);
   for (const e of G.ereignisse.toReversed()) {
+    if (G.zeit - e.zeit > FRISCH) break;
     const b = Object.hasOwn(ANLASS, e.typ) ? ANLASS[e.typ](e) : null;
     if (b && (!b.nur || b.nur.includes(st))) return { n: e.n, art: b.art };
   }

@@ -309,7 +309,7 @@ function zorn(G, L, D, E, w, dt) {
     return;
   }
   L.wut = 0;
-  schaden(G, W.gross.schaden, 'gross', { x: (w.x + G.boot.x) / 2, y: (w.y + G.boot.y) / 2 });
-  if (G.stufe >= 4 && D.art !== 'strudel') leckAuf(G);
+  const getroffen = schaden(G, W.gross.schaden, 'gross', { x: (w.x + G.boot.x) / 2, y: (w.y + G.boot.y) / 2 });
+  if (getroffen && G.stufe >= 4 && D.art !== 'strudel') leckAuf(G);
   G.meldung = { text: E.schlag, bis: G.zeit + 2.5, art: 'gefahr' };
 }

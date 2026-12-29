@@ -14,6 +14,7 @@ import {
   setzeLevel,
   sichere,
   starte,
+  zumFeuer,
 } from '../spiel/spiel.js';
 import { SCHRITT } from '../spiel/werte.js';
 import { rufeRammer } from '../spiel/wesen.js';
@@ -82,18 +83,7 @@ function setzeFort() {
   delete s.wann;
   delete s.gemerkt;
   delete s.weiter;
-  if (s.phase === 'level') {
-    Object.assign(s, structuredClone(s.sicherung), {
-      aufstieg: null,
-      gefahr: false,
-      auftrag: null,
-      flucht: null,
-      lecks: [null, null, null],
-      wasser: 0,
-      ping: null,
-    });
-    s.arme.forEach((a) => Object.assign(a, { phase: 'ruhe', id: null }));
-  }
+  if (s.phase === 'level') zumFeuer(s);
   for (const f of Object.values(s.figuren)) if (!f.bot) f.da = false;
   setzeSpiel(s);
 }

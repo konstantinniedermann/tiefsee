@@ -76,7 +76,7 @@ export function schrittPflege(G, dt) {
   else G.jobs[k] = { t: G.zeit };
 }
 /** Nähzeug und Putzgürtel sparen Handgriffe */
-const taten = (f) => Math.ceil(PFLEGE[f.job.typ].tat * (traegt(f, f.job.typ === 'naht' ? 'naehzeug' : 'guertel') ? 0.6 : 1));
+const taten = (f) => Math.round(PFLEGE[f.job.typ].tat * (traegt(f, f.job.typ === 'naht' ? 'naehzeug' : 'guertel') ? 0.6 : 1));
 /** Ein Handgriff. i: der wievielte, damit kein doppelt gesendeter zählt */
 export function pflegeGriff(G, f, m) {
   const j = f.job;

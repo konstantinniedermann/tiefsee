@@ -17,7 +17,7 @@ export const waehle = (G, liste) => liste[Math.floor(zufall(G) * liste.length)];
 
 /** Ereignis für Fernseher und Ton. Behält nur die letzten 40. */
 export function melde(G, typ, mehr = {}) {
-  G.ereignisse.push({ n: ++G.ereignisNr, typ, ...mehr });
+  G.ereignisse.push({ n: ++G.ereignisNr, zeit: G.zeit, typ, ...mehr });
   if (G.ereignisse.length > 40) G.ereignisse.shift();
 }
 /** Klang auf dem Handy einer Person */

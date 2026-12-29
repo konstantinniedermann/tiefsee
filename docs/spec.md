@@ -167,7 +167,7 @@ gebracht hat. Der gute Zustand hält 75 bis 90 Sekunden [S], was liegen bleibt, 
 
 ### Freiwillige Extrajobs [N]
 
-Jede Station bietet kleine Zusatzarbeiten für alle, die mehr tun möchten:
+Steuer, Licht und Arm bieten kleine Zusatzarbeiten für alle, die mehr tun möchten, am Herz gibt es dafür die Adern:
 Wesen fürs Logbuch anleuchten (Licht), Strömung ausreiten (Steuer, spart Strom), Fundstücke einsammeln (Arm, Material).
 Sie nützen etwas, sind nie nötig und erscheinen nie während einer Gefahr.
 

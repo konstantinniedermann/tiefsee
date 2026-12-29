@@ -102,8 +102,13 @@ setInterval(() => {
   if (verbunden && Date.now() - puls > 9000) aufwachen();
 }, 1500);
 
+/** Nummer des letzten Anlasses, der dieses Handy erreicht hat */
+let gebebt = 0;
 function empfange(d) {
-  if (d.alles) v = {};
+  if (d.alles) {
+    v = {};
+    gebebt = 0;
+  }
   if (d.voll) {
     zustand = 'voll';
     return;
@@ -117,7 +122,6 @@ function empfange(d) {
     schlaf: !!v.schlaf,
     aufstieg: !!v.aufstieg,
     bau: v.hafen?.bau?.nr,
-    beben: v.beben?.n,
     ich: v.ich?.id,
   };
   for (const k in d) if (k !== 'alles') v[k] = d[k];
@@ -143,7 +147,10 @@ function empfange(d) {
   // Zu Beginn der Lektion steht das Rad wieder gerade
   if (d.dran === 'steuer' && v.i) uebernimm(v.i);
   // Zuerst der ernste Anlass, sonst verschluckt ihn der Ruf
-  if (v.beben && v.beben.n !== alt.beben && alt.ich) bebe(v.beben.art);
+  if (v.beben && v.beben.n > gebebt) {
+    gebebt = v.beben.n;
+    if (alt.ich) bebe(v.beben.art);
+  }
   if (d.dran) rufe();
 }
 

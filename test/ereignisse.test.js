@@ -6,7 +6,7 @@ import { ansicht } from '../spiel/ansicht.js';
 import { starteKette } from '../spiel/kette.js';
 import { PFLEGE } from '../spiel/pflege.js';
 import { neueRegie } from '../spiel/regie.js';
-import { karteVon, neuesSpiel, oeffneHafen, schritt, setzeBots, setzeLevel, starte } from '../spiel/spiel.js';
+import { karteVon, neuesSpiel, oeffneHafen, schritt, setzeBots, setzeLevel, sichere, starte, zumFeuer } from '../spiel/spiel.js';
 
 function los(level, n, saat = 1) {
   const G = neuesSpiel({ saat, reise: { level, ausbau: [], material: 0, zweiter: false } });
@@ -162,4 +162,34 @@ test('das Handy sagt jeder Station, was sie jetzt tun soll', () => {
   const saetze = Object.keys(G.figuren).map((id) => ansicht(G, id).hinweis?.text);
   assert.ok(saetze.every(Boolean));
   assert.ok(Object.keys(G.auftrag.offen).length >= 2);
+});
+test('zurück am Leuchtfeuer ist alles frisch, und gezähltes Material liegt nicht nochmals da', () => {
+  const G = los(4, 3);
+  G.funde = [
+    { id: 'm1', art: 'material', x: 0, y: 0 },
+    { id: 'm2', art: 'material', x: 9, y: 0 },
+  ];
+  sichere(G);
+  starteKette(G, 'trueb');
+  G.funde.shift();
+  G.genommen.push('m1');
+  Object.assign(G, { notWeg: true, strudel: { x: 0, y: 0, n: 1 }, stau: { s: 9000, t: 20, bis: 0 } });
+  zumFeuer(G);
+  assert.ok(!G.kette && !G.strudel && !G.notWeg);
+  assert.deepEqual([G.stau.s, G.stau.t], [G.s, 0]);
+  assert.deepEqual(
+    G.funde.map((f) => f.id),
+    ['m2'],
+  );
+});
+test('eine halb geputzte Linse bleibt eine Aufgabe, solange die Kette läuft', () => {
+  const G = los(4, 2);
+  Object.assign(G, { lagen: [], wesen: [] });
+  starteKette(G, 'trueb');
+  G.algen = 0.3;
+  lauf(G, 2);
+  assert.ok(G.kette && G.jobs.fenster);
+  G.algen = 0.02;
+  lauf(G, 1);
+  assert.ok(G.kette.ende && !G.jobs.fenster);
 });
