@@ -39,6 +39,9 @@ verstehen. Hat dein Werkzeug ein eigenes Feld für Unerwünschtes, gehört der T
 
 ## 3. Musik (Fernseher)
 
+Die Musik zum Vorspann ist keine einzelne Aufnahme aus dieser Liste. `npm run ton` komponiert sie passend zur Länge der gesprochenen
+Seiten (`ton/vorspann.js`) und braucht dafür die Swift-Werkzeuge des Macs. Fehlt sie, spielt `musik-titel`.
+
 Tempo und Tonart passen zusammen, damit das Spiel zwischen `ruhig`, `spannung` und `gefahr` weich überblenden kann. Kann dein
 Werkzeug zu einer bestehenden Aufnahme neue Spuren erzeugen, beginne mit `musik-ruhig` und baue die anderen beiden als
 Schichten darauf auf.

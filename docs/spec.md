@@ -225,7 +225,7 @@ und entscheidet, ein Stück tiefer zu gehen.
 
 **Das Buch** [N]: Der Vorspann ist ein Buch, dessen Bilder sich bewegen. Die Schrift gehört einer fremden Kultur, lesbar sind nur Namen. Ein
 ruhiger Erzähler liest rund 3 Minuten vor: Ort und Sammeln der Funken, Volk, Ambra, schwindende Funken, Boje, dann die Crew und was sie an jedem Platz tut.
-Das letzte Bild ist bereits das Level: Die Kamera fährt hinein, bis der Buchrand verschwindet. Tippen alle Menschen «Weiter», ist er vorbei.
+Eigene, warme Musik mit Kaminknistern begleitet jede Seite. Das letzte Bild ist bereits das Level: Die Kamera fährt hinein, bis der Buchrand verschwindet. Tippen alle Menschen «Weiter», ist er vorbei.
 Vor Level 2 bis 4 laufen vorerst die bisherigen Filme von 15 bis 25 Sekunden.
 
 **Pause** [N]: Die Leertaste am Fernsehgerät hält Spiel, Buch und Ton an und setzt sie fort. `U` blendet Untertitel ein oder aus.

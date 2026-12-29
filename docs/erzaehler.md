@@ -1,13 +1,14 @@
 # Erzählerstimme «Tiefsee»
 
-Die Stimme entsteht lokal im Nachbarprojekt `../erzaehler` mit Qwen3-TTS. Vorlage ist dort `proben/probe_3.wav`, älter gemacht.
+Die Stimme entsteht lokal im Nachbarprojekt `../erzaehler` mit Qwen3-TTS. Vorlage ist dort `proben/probe_3.wav`, etwas älter gemacht
+(`tiefsee/stimme.wav`).
 
 | Schritt | Befehl oder Ort |
 |---|---|
 | Seiten sprechen | im Projekt `erzaehler`: `uv run tiefsee/seiten.py`, einzelne Seiten mit Namen dahinter, etwa `uv run tiefsee/seiten.py volk boje` |
 | Stimme wechseln | andere Vorlage nach `erzaehler/tiefsee/stimme.wav`, ihr Wortlaut nach `stimme.txt` |
 | Aufnahmen | landen als `audio/erzaehler-<seite>.wav` in diesem Projekt, nicht in Git |
-| Ins Spiel übernehmen | hier `npm run ton`, danach richtet sich jede Seite nach der Länge ihrer Aufnahme |
+| Ins Spiel übernehmen | hier `npm run ton`, danach richten sich Seiten und Musik nach der Länge der Aufnahmen |
 
 **Texte:** Die Blöcke unten sind die Vorlage für die Stimme. Sie entsprechen `spiel/geschichte.js`, aber mit «ß», sonst werden Vokale
 leicht zu kurz gesprochen. Wer einen Text ändert, ändert beide Stellen.

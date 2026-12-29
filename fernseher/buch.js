@@ -579,8 +579,7 @@ const BLATT = {
   },
 };
 /** Alle Seiten rund um die Crew teilen sich ein Blatt */
-const BLATT_VON = { funken: 'ort', herz: 'crew', steuer: 'crew', licht: 'crew', arm: 'crew', schall: 'crew' };
-const blattVon = (k) => BLATT_VON[k] ?? k;
+const blattVon = (k) => KAPITEL[0].teile.find((q) => q.k === k)?.wie ?? k;
 
 /** Weg im Bauch: unten zur Leiter in der Mitte, hinauf, hinaus zum Platz */
 function wegIm(x0, x, y, u) {

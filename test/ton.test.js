@@ -5,7 +5,9 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { KAPITEL } from '../spiel/geschichte.js';
 import { KLAENGE } from '../ton/klaenge.js';
+import { AUSKLANG, noten } from '../ton/vorspann.js';
 
 test('Klangnamen stimmen mit audio.md überein, Platzhalter vorhanden', () => {
   const doku = [...readFileSync('docs/audio.md', 'utf8').matchAll(/^### `([a-z-]+)`/gm)].map((m) => m[1]);
@@ -45,4 +47,24 @@ test('eigene Datei wird übernommen, kaputte gemeldet', () => {
   assert.match(aus, /fund\.wav/);
   assert.deepEqual(readdirSync(path.join(t, 'eigen')).toSorted(), ['krake-schwimmen.m4a', 'ping.m4a']);
   assert.ok(existsSync(path.join(t, 'klang/fund.m4a')));
+});
+test('jede Seite des Buchs hat Musik, die mit ihr beginnt, auch wenn die Stimme andere Längen vorgibt', () => {
+  for (const mal of [1, 0.7, 1.3]) {
+    let von = 0;
+    const seiten = KAPITEL[0].teile.map(({ k, d }) => {
+      const q = { k, von, d: d * mal };
+      von += q.d;
+      return q;
+    });
+    const alle = noten(seiten).flatMap((s) => s.noten);
+    for (const q of seiten)
+      assert.ok(
+        alle.some((n) => Math.abs(n[0] - q.von) < 0.05),
+        `${q.k} beginnt ohne Ton`,
+      );
+    for (const [t, note, dauer, stark] of alle) {
+      assert.ok(t >= 0 && t + dauer < von + AUSKLANG, `${t}`);
+      assert.ok(note >= 28 && note <= 108 && stark > 0 && stark < 128);
+    }
+  }
 });

@@ -6,6 +6,7 @@ import { klemme, melde } from './hilfen.js';
 
 /**
  * Vor jedem Level läuft ein Film. Der erste ist das Buch: k ist die Seite, text liest der Erzähler, d gilt ohne Aufnahme.
+ * wie: bleibt auf dem Blatt dieser Seite, es wird nicht umgeblättert.
  * Die Kapitel 2 bis 4 sind noch grob und werden später zu Buchseiten.
  */
 export const KAPITEL = [
@@ -20,6 +21,7 @@ export const KAPITEL = [
       },
       {
         k: 'funken',
+        wie: 'ort',
         d: 16,
         text: 'Dort fing man die Funken ein, draussen am Riff, in grossen Bojen. War eine Boje voll, kam ihre Glut in die Laterne hoch über der Stadt. Die bündelte das Licht und bewahrte es auf, für alle Strassen und alle Stuben.',
       },
@@ -50,30 +52,35 @@ export const KAPITEL = [
       },
       {
         k: 'herz',
+        wie: 'crew',
         d: 9.5,
         st: 'maschine',
         text: 'Am Herzen gibt man ihr den Takt, ruhig und gleichmässig. Das schenkt ihr Kraft, und diese Kraft verteilt man.',
       },
       {
         k: 'steuer',
+        wie: 'crew',
         d: 5,
         st: 'steuer',
         text: 'Am Steuer zeigt man ihren Armen, wohin die Reise geht.',
       },
       {
         k: 'licht',
+        wie: 'crew',
         d: 8,
         st: 'licht',
         text: 'Am Licht lenkt man die Lampe und nutzt das Sonar, um sich im Dunkeln zurechtzufinden.',
       },
       {
         k: 'arm',
+        wie: 'crew',
         d: 11,
         st: 'arm',
         text: 'Ambra überlässt den Schemen die Steuerung eines ihrer Tentakel. Damit greift man, was draussen im Wasser treibt, und holt es an Bord.',
       },
       {
         k: 'schall',
+        wie: 'crew',
         d: 14,
         st: 'arm',
         text: 'Doch nicht alles im Meer ist freundlich. Manches hat Hunger, und manches versperrt den Weg. Dagegen hilft der Schall: Ein kräftiger Stoss vertreibt Angreifer und sprengt Felsen aus dem Weg.',
@@ -111,7 +118,7 @@ export const KAPITEL = [
 export const GANZ_UNTEN = 1550;
 
 /** Ruhe nach jeder gesprochenen Seite, darin blättert sie um */
-const ATEM = 1.5;
+export const ATEM = 1.5;
 /** t: Sekunden seit Beginn, wer: Reihenfolge, in der die Crew vorgestellt wird, Menschen zuerst */
 export const neueSzene = (G) => ({
   t: 0,

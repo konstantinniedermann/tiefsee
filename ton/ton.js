@@ -1,6 +1,7 @@
 // Ton am Fernseher: Musik blendet nach Lage über, Schleifen folgen dem Boot, Ereignisse lösen einzelne Klänge aus.
 import { entfernung } from '../spiel/boot.js';
-import { datei, KLAENGE, PEGEL, stimmdatei, UEBERHANG } from './klaenge.js';
+import { szenenteil } from '../spiel/geschichte.js';
+import { datei, KLAENGE, PEGEL, stimmdatei, UEBERHANG, VORSPANN } from './klaenge.js';
 
 /** Welches Ereignis welchen Klang auslöst */
 const EREIGNIS = {
@@ -65,6 +66,8 @@ export class Ton {
     this.stimme = {};
     this.stimmeDa = false;
     this.seite = null;
+    /** @type {{q: AudioBufferSourceNode, g: GainNode, von: number, ganz: number}|null} */
+    this.musik = null;
     this.haelt = false;
   }
   /** Browser erlauben Ton erst nach einem Tippen oder Klick */
@@ -94,6 +97,8 @@ export class Ton {
         }),
       );
       this.stimmeDa = seiten.length > 0;
+      const r = await fetch(VORSPANN);
+      if (r.ok) this.puffer.set('vorspann', await c.decodeAudioData(await r.arrayBuffer()));
     } catch {
       // Ohne Stimme erscheinen Untertitel
     }
@@ -119,6 +124,39 @@ export class Ton {
     q.start(this.c.currentTime + 0.7);
     this.spricht = { q, g };
     this.gespielt[`erzaehler-${k}`] = (this.gespielt[`erzaehler-${k}`] ?? 0) + 1;
+  }
+  /** Die Musik zum Buch ist auf seine Seiten komponiert und läuft mit seiner Zeit. Wird es übersprungen, blendet sie aus. */
+  begleite(G) {
+    if (!this.c || !this.aus) return;
+    const jetzt = this.c.currentTime;
+    const s = G.phase === 'level' && G.level === 1 ? G.szene : null;
+    const m = this.musik;
+    const p = this.puffer.get('vorspann');
+    if (s) {
+      if (!p || (m && Math.abs(jetzt - m.von - s.t) < 0.6)) return;
+      this.blendeAus(0.15);
+      const q = this.c.createBufferSource();
+      q.buffer = p;
+      const g = this.c.createGain();
+      g.gain.setValueAtTime(0, jetzt);
+      g.gain.linearRampToValueAtTime(1, jetzt + 0.15);
+      q.connect(g).connect(this.aus);
+      q.start(jetzt, s.t);
+      this.musik = { q, g, von: jetzt - s.t, ganz: szenenteil(G).ganz };
+      this.gespielt.vorspann = (this.gespielt.vorspann ?? 0) + 1;
+    } else if (m) {
+      // Ist das Buch zu Ende, klingt sie von selbst aus
+      if (jetzt - m.von < m.ganz - 1 || G.phase !== 'level') this.blendeAus(0.5);
+      this.musik = null;
+    }
+  }
+  blendeAus(dauer) {
+    if (!this.c || !this.musik) return;
+    const { q, g } = this.musik;
+    g.gain.cancelScheduledValues(this.c.currentTime);
+    g.gain.setTargetAtTime(0, this.c.currentTime, dauer);
+    q.stop(this.c.currentTime + dauer * 6);
+    this.musik = null;
   }
   /** Pause hält alles an, auch mitten im Satz */
   halte(an) {
@@ -222,6 +260,7 @@ export class Ton {
   }
   lage(G, dt) {
     if (!this.c) return;
+    this.begleite(G);
     this.uhr = (this.uhr ?? 0) + dt;
     const tauch = G.phase === 'level' && !G.pausiert && !G.szene;
     // Herzschlag folgt der Leistung der Maschine
@@ -240,7 +279,9 @@ export class Ton {
           .map((w) => entfernung(G, w.x, w.y))
           .sort((a, b) => a - b)[0] ?? 9999)
       : 9999;
-    let musik = 'musik-titel';
+    // Das Buch bringt seine eigene Musik mit
+    const buch = G.phase === 'level' && !!G.szene && !!this.musik;
+    let musik = buch ? '' : 'musik-titel';
     if (G.phase === 'hafen') musik = 'musik-hafen';
     else if (G.phase === 'schluss') musik = 'musik-schluss';
     else if (G.phase === 'level' && !G.szene) {
@@ -251,7 +292,7 @@ export class Ton {
       else musik = schlaf < 1300 ? 'musik-spannung' : 'musik-ruhig';
     }
     for (const n of Object.keys(KLAENGE)) if (n.startsWith('musik-')) this.dauer(n, n === musik ? 1 : 0, n === musik ? 0.7 : 1);
-    const ort = tauch ? UMGEBUNG[G.level - 1] : G.phase === 'level' ? null : 'umgebung-hafen';
+    const ort = buch ? null : tauch ? UMGEBUNG[G.level - 1] : G.phase === 'level' ? null : 'umgebung-hafen';
     for (const n of [...UMGEBUNG, 'umgebung-hafen']) this.dauer(n, n === ort ? 1 : 0, 1);
     this.dauer('umgebung-bauch', tauch ? 0.8 : 0, 1);
     const v = tauch ? Math.hypot(G.boot.vx, G.boot.vy) : 0;

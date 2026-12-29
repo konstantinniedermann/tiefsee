@@ -5,9 +5,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { KAPITEL } from '../spiel/geschichte.js';
+import { ATEM, KAPITEL } from '../spiel/geschichte.js';
 import { KLAENGE, UEBERHANG } from './klaenge.js';
 import { platzhalter, RATE } from './platzhalter.js';
+import { AUSKLANG, mische, noten } from './vorspann.js';
 
 const lauf = promisify(execFile);
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -155,6 +156,8 @@ await Promise.all(
 );
 /** Erzähler: eigene Aufnahme aus audio/, sonst die Computerstimme des Macs. Nicht in Git, die Stimme gehört Apple. */
 let gelesen = 0;
+/** @type {Record<string, number>} */
+const laenge = {};
 async function sprich(/** @type {any} */ { k, text }) {
   const roh = ['wav', 'mp3'].map((e) => path.join(QUELLE, `erzaehler-${k}.${e}`)).find(existsSync);
   const w = path.join(tmp, `erzaehler-${k}.wav`);
@@ -166,8 +169,10 @@ async function sprich(/** @type {any} */ { k, text }) {
     }
     await lauf('afconvert', ['-f', 'WAVE', '-d', 'LEI16@48000', '-c', '1', von, w]);
     const r = liesWav(readFileSync(w));
-    writeFileSync(w, wav(rand(gleiche(schneide(r.kanaele, r.rate), r.rate), r.rate, false), r.rate));
+    const fertig = rand(gleiche(schneide(r.kanaele, r.rate), r.rate), r.rate, false);
+    writeFileSync(w, wav(fertig, r.rate));
     await lauf('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', w, path.join(ZIEL, 'stimme', `erzaehler-${k}.m4a`)]);
+    laenge[k] = fertig[0].length / r.rate;
     if (roh) gelesen++;
   } catch (e) {
     if (roh) fehler.push(`${path.basename(roh)}: ${/** @type {Error} */ (e).message.split('\n')[0]}`);
@@ -177,7 +182,29 @@ rmSync(path.join(ZIEL, 'stimme'), { recursive: true, force: true });
 mkdirSync(path.join(ZIEL, 'stimme'), { recursive: true });
 const seiten = KAPITEL[0].teile.filter((q) => q.text);
 await Promise.all(seiten.map(sprich));
+/** Musik zum Vorspann, auf die Länge der gesprochenen Seiten komponiert. Die Instrumente gehören zu macOS, darum nicht in Git. */
+async function vertone() {
+  let von = 0;
+  const teile = KAPITEL[0].teile.map((/** @type {any} */ q, i) => {
+    const d = laenge[q.k] ? laenge[q.k] + ATEM : q.d;
+    const teil = { k: q.k, von, d, stimme: laenge[q.k] ?? 0, blatt: i > 0 && !q.wie };
+    von += d;
+    return teil;
+  });
+  const [ein, roh, fertig] = ['noten.json', 'musik.wav', 'vorspann.wav'].map((f) => path.join(tmp, f));
+  writeFileSync(ein, JSON.stringify({ dauer: von + AUSKLANG, spuren: noten(teile) }));
+  await lauf('swift', [path.join(HIER, 'instrumente.swift'), ein, roh]);
+  const r = liesWav(readFileSync(roh));
+  if (r.kanaele[0].length < von * r.rate) throw new Error('Musik zu kurz');
+  writeFileSync(fertig, wav(mische(r.kanaele, r.rate, teile), r.rate));
+  await lauf('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '128000', fertig, path.join(ZIEL, 'stimme', 'vorspann.m4a')]);
+  return `Musik zum Vorspann: ${Math.round(von)} s`;
+}
+const musik = await vertone().catch(
+  (e) => `Keine Musik zum Vorspann: ${/** @type {Error} */ (e).message.split('\n').slice(0, 3).join(' ')}`,
+);
 rmSync(tmp, { recursive: true, force: true });
+console.log(musik);
 console.log(`${seiten.length} Seiten des Erzählers, davon ${gelesen} eigene`);
 console.log(`${Object.keys(KLAENGE).length} Klänge gebaut, davon ${eigene.length} eigene: ${eigene.join(', ') || 'keine'}`);
 if (fehler.length) console.log(`Nicht lesbar, Platzhalter bleibt:\n  ${fehler.join('\n  ')}`);
