@@ -5,7 +5,7 @@ import { BotCrew } from '../bots/bot.js';
 import { ansicht, hauptsache } from '../spiel/ansicht.js';
 import { AUSBAU_IDS } from '../spiel/ausbau.js';
 import { BAU, JE } from '../spiel/bauen.js';
-import { GANZ_UNTEN, KAPITEL } from '../spiel/geschichte.js';
+import { GANZ_UNTEN, KAPITEL, szenenteil } from '../spiel/geschichte.js';
 import { beitreten, handle, karteVon, neuesSpiel, oeffneHafen, schritt, setzeBots, starte } from '../spiel/spiel.js';
 
 const lauf = (G, s, tu = () => {}) => {
@@ -16,7 +16,7 @@ const lauf = (G, s, tu = () => {}) => {
 };
 const reise = (level) => ({ level, ausbau: [], material: 0, zweiter: false });
 
-test('jedes Level beginnt mit seinem Kapitel, und erst wenn alle weiter wollen, blättert es um', () => {
+test('jedes Level beginnt mit seinem Film, und erst wenn alle weiter wollen, ist er vorbei', () => {
   for (const nr of [1, 2, 3, 4]) {
     const G = neuesSpiel({ saat: 1, reise: reise(nr), geschichte: true });
     beitreten(G, 'p0', { name: 'A' });
@@ -25,24 +25,35 @@ test('jedes Level beginnt mit seinem Kapitel, und erst wenn alle weiter wollen, 
     starte(G, nr);
     const x = G.boot.x;
     assert.equal(ansicht(G, 'p0').phase, 'szene');
-    handle(G, 'p0', { a: 'weiter', k: G.szene.karte });
+    handle(G, 'p0', { a: 'weiter' });
     lauf(G, 0.2);
-    assert.equal(G.szene.karte, 0, 'eine Person allein blättert nicht um');
-    for (let k = 0; k < KAPITEL[nr - 1].karten.length; k++) {
-      for (const p of ['p0', 'p1']) handle(G, p, { a: 'weiter', k });
-      lauf(G, 0.2);
-    }
+    assert.ok(G.szene, 'eine Person allein überspringt nichts');
+    assert.equal(ansicht(G, 'p0').szene.fehlen, 1);
+    handle(G, 'p1', { a: 'weiter' });
+    lauf(G, 0.2);
     assert.equal(G.szene, null);
     assert.equal(ansicht(G, 'p0').phase, 'level');
     assert.ok(Math.abs(G.boot.x - x) < 5, 'die Fahrt hat gewartet');
   }
 });
-test('ohne Zutun geht das Kapitel von selbst weiter', () => {
-  const G = neuesSpiel({ saat: 1, reise: reise(2), geschichte: true });
-  beitreten(G, 'p0', { name: 'A' });
-  starte(G, 2);
-  lauf(G, 40);
-  assert.equal(G.szene, null);
+test('der Vorspann dauert 45 bis 60 Sekunden und stellt alle vor, die Filme im Hafen 15 bis 25', () => {
+  for (const nr of [1, 2, 3, 4])
+    for (const n of [1, 4, 9]) {
+      const G = neuesSpiel({ saat: 1, reise: reise(nr), geschichte: true });
+      setzeBots(G, n);
+      beitreten(G, 'p0', { name: 'A' });
+      starte(G, nr);
+      assert.equal(G.szene.wer[0], 'p0', 'Menschen zuerst');
+      assert.equal(G.szene.wer.length, Object.keys(G.figuren).length);
+      const teile = new Set();
+      let t = 0;
+      for (; G.szene && t < 90; t += 1 / 30) {
+        teile.add(szenenteil(G).k);
+        schritt(G);
+      }
+      assert.ok(nr === 1 ? t >= 45 && t <= 60 : t >= 15 && t <= 25, `Level ${nr} zu ${n + 1}: ${t.toFixed(0)} s`);
+      assert.equal(teile.size, KAPITEL[nr - 1].teile.length);
+    }
 });
 test('was man zum ersten Mal trifft, wird einmal erklärt, nie in Gefahr oder neben einem Auftrag', () => {
   const texte = [];
@@ -121,17 +132,12 @@ test('schaut jemand nur zu, helfen die anderen aus, und Unsinn zählt nicht', ()
   lauf(G, 75, () => crew.takt(G));
   assert.deepEqual(G.ausbau, ['matten']);
 });
-test('eine offene Tauschanfrage und ein später Tipp stören das Kapitel nicht', () => {
+test('eine offene Tauschanfrage verdeckt den Film nicht', () => {
   const G = neuesSpiel({ saat: 1, reise: reise(1), geschichte: true });
   beitreten(G, 'p0', { name: 'A' });
   G.figuren.p0.anfrage = { von: 'p1', hut: 1, name: 'B', bis: G.zeit + 12 };
   starte(G, 1);
   assert.equal(G.figuren.p0.anfrage, null);
-  lauf(G, 7.8);
-  assert.equal(G.szene.karte, 1);
-  handle(G, 'p0', { a: 'weiter', k: 0 });
-  lauf(G, 0.2);
-  assert.equal(G.szene.karte, 1, 'der Tipp galt dem vorigen Bild');
 });
 test('«Dorthin!» von Menschen bleibt auch neben einer Begegnung sichtbar', () => {
   const G = neuesSpiel({ saat: 1, reise: reise(2) });

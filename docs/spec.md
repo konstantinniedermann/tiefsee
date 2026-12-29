@@ -210,6 +210,10 @@ nichts. Eine eingenickte Figur darf ohne Bestätigung abgelöst werden.
 holt die Boje, die seinen Ruf gehört hat, befreit den Wegweiser, birgt das Horn und weckt den Schlafenden im Graben. Die
 Strömung ist sein Atem, die Tiefe der Weg zu ihm, Angreifer sind erschrocken, nicht böse.
 
+**Filme** [N]: Eine neue Reise beginnt mit einem Vorspann von 45 bis 60 Sekunden. Das Wesen schläft ein, das Meer wird dunkel, die
+Krake nimmt die Crew auf, alle treten mit Hut und Namen an ihre Station, der Ruf erklingt. Vor Level 2 bis 4 zeigt ein Film von 15
+bis 25 Sekunden, was erreicht ist und was kommt. Kurze Sätze, kein Vorlesen. Tippen alle Menschen «Weiter», ist er vorbei.
+
 Level 1 dauert 6 bis 7 Minuten, die anderen 8 bis 10 [N]: ruhiger Einstieg, steigender Druck, Auftrag, Höhepunkt, sicherer Hafen. Dazu ein
 bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa alle 2 Minuten.
 

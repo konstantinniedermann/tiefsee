@@ -568,17 +568,17 @@ function anfrage(H) {
     tu: { tipp: () => sende({ a: 'tausch', ja: false }) },
   });
 }
-/** Kapitel: Geschichte läuft am Fernseher, hier nur weiterblättern */
+/** Die Geschichte läuft am Fernseher. Überspringen geht nur gemeinsam. */
 function szene(H) {
   meldung('Schau hoch!', 'Die Geschichte läuft am Fernseher', H / 2 - 70);
-  // Beim Drücken gemerkt: Bis zum Loslassen kann schon das nächste Bild da sein oder das Kapitel vorbei
-  const { karte, gelesen: da } = v.szene;
+  const { gelesen: da, fehlen } = v.szene;
   bl.knopf('weiter', 75, H / 2 + 30, 240, 86, {
     wort: da ? 'Warte …' : 'Weiter',
     px: 42,
     an: !da,
-    tu: { tipp: () => sende({ a: 'weiter', k: karte }) },
+    tu: { tipp: () => sende({ a: 'weiter' }) },
   });
+  if (da && fehlen) text(g, fehlen === 1 ? 'Eine Person schaut noch' : `${fehlen} schauen noch`, 195, H / 2 + 156, 27);
 }
 function hafen(H) {
   const h = v.hafen;

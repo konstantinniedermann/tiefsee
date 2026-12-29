@@ -1,54 +1,85 @@
 // Der rote Faden: Alles Licht im Meer kommt von einem uralten Wesen. Es schläft, das Meer wird dunkel, die Crew weckt es.
 import { entfernung } from './boot.js';
 import { anwesend } from './crew.js';
+import { klemme, melde } from './hilfen.js';
 
+/**
+ * Vor jedem Level läuft ein kurzer Film. d: Sekunden je Abschnitt, ruf: hier ruft es aus der Tiefe.
+ * Der erste ist der Vorspann der Reise und stellt die Crew vor.
+ */
 export const KAPITEL = [
   {
     titel: 'Der Ruf',
-    karten: [
-      { bild: 'licht', text: ['Alles Licht im Meer', 'kommt von einem uralten Wesen'] },
-      { bild: 'dunkel', text: ['Es ist eingeschlafen.', 'Seither wird das Meer dunkel'] },
-      { bild: 'boje', text: ['Diese Boje hat seinen Ruf gehört.', 'Sie ging verloren. Holt sie!'] },
+    teile: [
+      { k: 'licht', d: 9, text: ['Alles Licht im Meer', 'kommt von einem uralten Wesen'] },
+      { k: 'schlaf', d: 9.5, text: ['Nun ist es eingeschlafen.', 'Seither wird das Meer dunkel'] },
+      { k: 'krake', d: 10, text: ['Nur die Krake leuchtet noch.', 'Sie nimmt euch in ihren Bauch'] },
+      { k: 'crew', d: 0 },
+      { k: 'ruf', d: 11.5, ruf: true, text: ['Aus der Tiefe kommt ein Ruf.', 'Eine Boje hat ihn gehört. Holt sie!'] },
     ],
   },
   {
     titel: 'Der Wegweiser',
-    karten: [
-      { bild: 'boje', text: ['Die Boje hat den Ruf bewahrt.', 'Er kommt aus grosser Tiefe'] },
-      { bild: 'gross', text: ['Dieses Wesen kennt den Weg hinab.', 'Es hängt im Kelp fest. Befreit es!'] },
+    teile: [
+      { k: 'oben', d: 8.5, ruf: true, text: ['Ihr habt die Boje geborgen!', 'Sie hat den Ruf bewahrt'] },
+      { k: 'unten', d: 11, text: ['Dieses Wesen kennt den Weg hinab.', 'Es hängt im Kelp fest. Befreit es!'] },
     ],
   },
   {
     titel: 'Das Horn',
-    karten: [
-      { bild: 'gross', text: ['Das befreite Wesen', 'zeigt euch den Weg nach unten'] },
-      { bild: 'horn', text: ['Wer schläft, muss euch hören.', 'Im Wrack liegt ein altes Horn. Bergt es!'] },
+    teile: [
+      { k: 'oben', d: 8.5, text: ['Ihr habt es befreit!', 'Es zeigt euch den Weg nach unten'] },
+      { k: 'unten', d: 11, text: ['Wer schläft, muss euch hören.', 'Im Wrack liegt ein altes Horn. Bergt es!'] },
     ],
   },
   {
     titel: 'Der Schlafende',
-    karten: [
-      { bild: 'horn', text: ['Das Horn ist an Bord,', 'der Ruf ist jetzt ganz nah'] },
-      { bild: 'dunkel', text: ['Unten im Graben schläft es.', 'Weckt es, alle zusammen!'] },
+    teile: [
+      { k: 'oben', d: 8.5, ruf: true, text: ['Das Horn ist an Bord!', 'Sein Klang reicht bis zum Grund'] },
+      { k: 'unten', d: 11, text: ['Unten im Graben schläft es.', 'Weckt es, alle zusammen!'] },
     ],
   },
 ];
+/** Was jemand an seiner Station für die Krake tut */
+export const ROLLE = {
+  steuer: 'lenkt die Krake',
+  licht: 'führt ihr Licht',
+  maschine: 'lässt ihr Herz schlagen',
+  arm: 'führt ihren Greifarm',
+};
 /** So tief schläft das Wesen, in Metern */
 export const GANZ_UNTEN = 1550;
-const LESEZEIT = 7.5;
 
-export const neueSzene = () => ({ karte: 0, t: 0 });
-/** Kapitel vor dem Level. Das Spiel wartet, bis alle Menschen weiter wollen oder die Lesezeit um ist. */
-export function schrittSzene(G, dt) {
+/** t: Sekunden seit Beginn, wer: Reihenfolge, in der die Crew vorgestellt wird, Menschen zuerst */
+export const neueSzene = (G) => ({
+  t: 0,
+  wer: anwesend(G)
+    .toSorted((a, b) => Number(a.bot) - Number(b.bot))
+    .map((f) => f.id),
+});
+/** Der laufende Abschnitt: von wann er zählt, wie lange er dauert, und die Dauer des ganzen Films */
+export function szenenteil(G) {
   const s = G.szene;
-  s.t += dt;
+  let ganz = 0;
+  let jetzt = null;
+  for (const q of KAPITEL[G.level - 1].teile) {
+    const d = q.k === 'crew' ? klemme(s.wer.length * 1.9, 5.5, 14) : q.d;
+    if (s.t >= ganz) jetzt = { ...q, d, von: ganz };
+    ganz += d;
+  }
+  return { ...jetzt, ganz };
+}
+/** Das Level wartet, bis der Film um ist oder alle Menschen ihn überspringen wollen */
+export function schrittSzene(G, dt) {
+  const vorher = G.szene.t ? szenenteil(G).k : null;
+  G.szene.t += dt;
+  const q = szenenteil(G);
+  if (q.k !== vorher && q.ruf) melde(G, 'grossruf');
   const menschen = anwesend(G).filter((f) => !f.bot);
-  const alle = menschen.length > 0 && menschen.every((f) => f.gelesen === s.karte);
-  if (!alle && s.t < LESEZEIT) return;
-  for (const f of anwesend(G)) f.gelesen = null;
-  s.karte++;
-  s.t = 0;
-  if (s.karte >= KAPITEL[G.level - 1].karten.length) G.szene = null;
+  const alle = menschen.length > 0 && menschen.every((f) => f.gelesen);
+  if (!alle && G.szene.t < q.ganz) return;
+  for (const f of anwesend(G)) f.gelesen = false;
+  G.szene = null;
 }
 
 /** Was man zum ersten Mal trifft, erklärt der Fernseher einmal pro Reise, in einem ruhigen Moment */

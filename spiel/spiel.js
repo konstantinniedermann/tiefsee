@@ -186,14 +186,14 @@ export function starte(G, nr = G.level) {
     f.bereit = false;
     f.stimme = null;
     f.probiert = null;
-    // Im Kapitel würde eine offene Tauschanfrage das «Weiter» verdecken
+    // Im Film würde eine offene Tauschanfrage das «Weiter» verdecken
     f.anfrage = null;
   }
   verteile(G);
   sichere(G);
   if (G.geschichte) {
-    G.szene = neueSzene();
-    for (const f of figuren(G)) f.gelesen = null;
+    G.szene = neueSzene(G);
+    for (const f of figuren(G)) f.gelesen = false;
   }
   melde(G, 'levelstart', { nr });
 }
@@ -522,7 +522,7 @@ export function handle(G, id, m) {
     return;
   }
   if (G.phase === 'level' && G.szene && m.a !== 'gelernt') {
-    if (m.a === 'weiter' && m.k === G.szene.karte) f.gelesen = G.szene.karte;
+    if (m.a === 'weiter') f.gelesen = true;
     return;
   }
   if (m.a === 'platz') return void wechsle(G, f, m.p);

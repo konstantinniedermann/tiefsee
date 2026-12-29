@@ -5,6 +5,7 @@ import { bauAnsicht } from './bauen.js';
 import { beben } from './beben.js';
 import { armweite, entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
 import {
+  anwesend,
   aufteilung,
   darf,
   doppelOffen,
@@ -405,7 +406,7 @@ export function ansicht(G, id) {
     hafen: null,
     crew: n,
     helfer: aufteilung(G.stufe)[1],
-    szene: G.szene ? { karte: G.szene.karte, gelesen: f.gelesen === G.szene.karte } : null,
+    szene: G.szene ? { gelesen: !!f.gelesen, fehlen: anwesend(G).filter((q) => !q.bot && !q.gelesen).length } : null,
     klar: !!G.klar,
     weiter: !!G.gemerkt,
   };

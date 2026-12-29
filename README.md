@@ -29,7 +29,7 @@ Das Spiel bringt einfache Platzhalter mit. Eigene Aufnahmen kommen als `audio/<n
 | Aufgabe | Pfade |
 |---|---|
 | Regeln, Balance, Levels | `spiel/`, Zahlen in `spiel/werte.js`, Orte in `spiel/levels/` |
-| Geschichte, Kapitel, erste Begegnungen | `spiel/geschichte.js`, Bilder in `fernseher/geschichte.js` |
+| Geschichte, Vorspann und Filme, erste Begegnungen | `spiel/geschichte.js`, Bilder in `fernseher/geschichte.js` |
 | Grossereignisse, Folgeketten, Regie | `spiel/gross.js`, `spiel/kette.js`, `spiel/regie.js`, Bilder in `zeichnen/gross.js` |
 | Einbauen im Hafen | `spiel/bauen.js`, Handgriffe in `handy/bauen.js` |
 | Pflege und kleine Aufgaben | `spiel/pflege.js`, Wirkung in `spiel/wohl.js`, Handgriffe in `handy/pflege.js` |
