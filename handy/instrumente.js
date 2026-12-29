@@ -581,7 +581,7 @@ function maschine(bl, i, o) {
   text(g, 'Kraft', cx, cy + R - 9, 20, { farbe: F.gold });
   const u = (t % T) / T;
   const nah = Math.min(u, 1 - u) * T;
-  const fenster = leichter('herz') ? 0.34 : 0.2;
+  const fenster = (leichter('herz') ? 0.34 : 0.2) + (o.lage().ich.stuecke.includes('uhr') ? 0.1 : 0);
   const seit = t - L.schlagT;
   const druck = bl.gedrueckt('herz') && !i.heiss;
   const s = (R / 118) * 0.74 * (druck ? 0.86 : 1 + Math.max(0, 1 - nah / 0.16) * 0.09);

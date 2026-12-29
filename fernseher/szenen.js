@@ -5,6 +5,7 @@ import { BAU, bauStand, JE } from '../spiel/bauen.js';
 import { STATIONEN } from '../spiel/crew.js';
 import { klemme } from '../spiel/hilfen.js';
 import { LEVELS } from '../spiel/levels/alle.js';
+import { STUECKE } from '../spiel/stuecke.js';
 import { figur } from '../zeichnen/figur.js';
 import { krake } from '../zeichnen/krake.js';
 import { an, eck, F, fuell, kegel, kreis, leinwand, schild, strich, text, viel } from '../zeichnen/stift.js';
@@ -214,7 +215,7 @@ export function warteraum(g, G, t, info, qr, gemerkt) {
   crew.forEach((f, k) => {
     const x = 1484 + (k % 5) * 80;
     const y = 850 + Math.floor(k / 5) * 128;
-    figur(g, f.hut, { x, y, s: 0.72, rand: F.creme, arm: f.bot ? 0.1 : -0.9 + Math.sin(t * 5 + k) * 0.3 });
+    figur(g, f.hut, { stuecke: f.stuecke, x, y, s: 0.72, rand: F.creme, arm: f.bot ? 0.1 : -0.9 + Math.sin(t * 5 + k) * 0.3 });
   });
   if (!crew.length) text(g, gemerkt ? 'Eure Reise wartet' : 'Wer kommt mit?', 1644, 850, 52);
 }
@@ -269,13 +270,15 @@ export function hafen(g, G, t) {
     g,
     h.zustand === 'bereit'
       ? 'Weiter?'
-      : h.zustand === 'bauen'
-        ? 'Baut es ein!'
-        : h.zustand === 'waechst'
-          ? 'Eingebaut!'
-          : h.runde === 2
-            ? 'Und noch etwas!'
-            : 'Was baut ihr ein?',
+      : h.zustand === 'stueck'
+        ? 'Und für dich?'
+        : h.zustand === 'bauen'
+          ? 'Baut es ein!'
+          : h.zustand === 'waechst'
+            ? 'Eingebaut!'
+            : h.runde === 2
+              ? 'Und noch etwas!'
+              : 'Was baut ihr ein?',
     1644,
     140,
     66,
@@ -294,6 +297,7 @@ export function hafen(g, G, t) {
     text(g, AUSBAUTEN[h.sieger].name, 1644, 700, 50, { breit: 410 });
     p.forEach((f, i) =>
       figur(g, f.hut, {
+        stuecke: f.stuecke,
         x: 1484 + (i % 5) * 80,
         y: 850 + Math.floor(i / 5) * 130,
         s: 0.72,
@@ -304,6 +308,7 @@ export function hafen(g, G, t) {
     return;
   }
   if (h.zustand === 'bauen') return einbau(g, G, h, p, t);
+  if (h.zustand === 'stueck') return stuecke(g, G, p, t);
   h.wahl.forEach((a, i) => {
     const y = 190 + i * 272;
     const los =
@@ -315,12 +320,44 @@ export function hafen(g, G, t) {
     an(g, 1538, y + 86, 1.1, 0, () => AUSBAUBILD[a](g));
     text(g, AUSBAUTEN[a].name, 1644, y + 214, 48, { breit: 370 });
     p.filter((f) => f.stimme === a).forEach((f, k) =>
-      figur(g, f.hut, { x: 1632 + (k % 5) * 44, y: y + 88 + Math.floor(k / 5) * 74, s: 0.55, rand: F.creme, arm: 1.5 }),
+      figur(g, f.hut, {
+        stuecke: f.stuecke,
+        x: 1632 + (k % 5) * 44,
+        y: y + 88 + Math.floor(k / 5) * 74,
+        s: 0.55,
+        rand: F.creme,
+        arm: 1.5,
+      }),
     );
   });
   if (h.zustand === 'los' && h.los && h.t < 2.4) text(g, 'Das Los entscheidet', 640, 1040, 60, { rand: 14 });
 }
 
+/** Jede Person wählt ihr Stück am Handy. Wer gewählt hat, zeigt sich damit. */
+function stuecke(g, G, p, t) {
+  text(g, 'Wählt am Handy', 1644, 214, 52, { breit: 410 });
+  text(g, 'ein eigenes Stück', 1644, 272, 52, { breit: 410 });
+  const viele = p.length > 4;
+  const [spalten, s] = viele ? [2, 0.9] : [1, 1.25];
+  const hoch = viele ? 144 : 176;
+  p.forEach((f, i) => {
+    const x = (viele ? 1492 : 1500) + (i % spalten) * 190;
+    const y = 300 + (Math.floor(i / spalten) + 1) * hoch;
+    const da = !f.stueckwahl;
+    const neu = da ? f.stuecke.at(-1) : null;
+    figur(g, f.hut, {
+      x,
+      y,
+      s,
+      stuecke: f.stuecke,
+      rand: da ? F.gold : F.creme,
+      arm: da ? -0.9 + Math.sin(t * 5 + i) * 0.2 : 0.12,
+    });
+    if (viele) return neu ? undefined : text(g, '…', x + 80, y - 40, 60, { farbe: F.gold });
+    text(g, f.name, x + 60, y - 78, 50, { mitte: 'left', breit: 290 });
+    text(g, neu ? STUECKE[neu].name : 'wählt …', x + 60, y - 22, 48, { mitte: 'left', breit: 290, farbe: F.gold });
+  });
+}
 /** Alle bauen: Das Teil füllt sich von unten, wer fertig ist, jubelt */
 function einbau(g, G, h, p, t) {
   const s = BAU[h.sieger][h.bau.nr];
@@ -343,6 +380,7 @@ function einbau(g, G, h, p, t) {
   p.forEach((f, i) => {
     const fertig = (h.bau.teil[f.id] ?? 0) >= JE[s.art];
     figur(g, f.hut, {
+      stuecke: f.stuecke,
       x: 1484 + (i % 5) * 80,
       y: 860 + Math.floor(i / 5) * 130,
       s: 0.72,
@@ -396,6 +434,7 @@ export function schluss(g, G, t) {
   });
   Object.values(G.figuren).forEach((f, i) =>
     figur(g, f.hut, {
+      stuecke: f.stuecke,
       x: 1484 + (i % 5) * 80,
       y: 920 + Math.floor(i / 5) * 86,
       s: 0.6,

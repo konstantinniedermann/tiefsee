@@ -108,6 +108,8 @@ export function neueFigur(G, id, name, hut, bot) {
     leicht: {},
     stimme: null,
     bereit: false,
+    stuecke: [],
+    stueckwahl: null,
     zuege: 0,
   };
   melde(G, 'figur', { hut });
@@ -153,8 +155,11 @@ export function geh(G, f, platz) {
   for (let i = 1; i < punkte.length; i++)
     laengen.push(laengen[i - 1] + Math.hypot(punkte[i][0] - punkte[i - 1][0], punkte[i][1] - punkte[i - 1][1]));
   const dauer = Math.max(
-    0.3,
-    (G.stufe <= 3 ? W.crew.wegKlein : W.crew.wegGross) * laufzeit(G) * Math.min(1, laengen.at(-1) / 330),
+    0.2,
+    (G.stufe <= 3 ? W.crew.wegKlein : W.crew.wegGross) *
+      laufzeit(G) *
+      (f.stuecke.includes('stiefel') ? 0.5 : 1) *
+      Math.min(1, laengen.at(-1) / 330),
   );
   f.lauf = { punkte, laengen, t: 0, dauer };
 }
@@ -233,12 +238,13 @@ export function schrittCrew(G, dt) {
     for (const s of STATIONEN) {
       if (s === st && !f.lauf && f.da) {
         if (G.gefahr || G.aufstieg || G.phase !== 'level' || !erlaubt(G, 'muede')) continue;
-        f.muede[s] += dt * (n <= 3 ? W.muede.klein : 1) * (matten ? W.muede.matten : 1);
+        const vorher = f.muede[s];
+        f.muede[s] += dt * (n <= 3 ? W.muede.klein : 1) * (matten ? W.muede.matten : 1) * (f.stuecke.includes('schal') ? 0.5 : 1);
         if (f.muede[s] >= W.muede.schlaf && !f.schlaf) {
           f.schlaf = true;
           f.weckTipps = 0;
           melde(G, 'schlaeft', { hut: f.hut });
-        } else if (Math.floor(f.muede[s] / 30) > Math.floor((f.muede[s] - dt) / 30) && f.muede[s] > W.muede.ab)
+        } else if (Math.floor(f.muede[s] / 30) > Math.floor(vorher / 30) && f.muede[s] > W.muede.ab)
           melde(G, 'gaehnen', { hut: f.hut });
       } else
         f.muede[s] = Math.max(

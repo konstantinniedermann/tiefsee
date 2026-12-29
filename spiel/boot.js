@@ -1,6 +1,7 @@
 // Fahrt, Kraft, Licht, Ping, Greifarm und Schallstoss.
 import { arbeitende, besetzt, darf, erlaubt, wirkung } from './crew.js';
 import { klemme, melde, rund, winkelDiff } from './hilfen.js';
+import { amWerk, traegt } from './stuecke.js';
 import { W } from './werte.js';
 import { erhitzung, gesaugt, griffweite, sichtweite, stille, tempo, wendigkeit, wuchern } from './wohl.js';
 
@@ -16,6 +17,7 @@ export const reichweite = (G) =>
   (hat(G, 'licht') ? W.licht.laterne[1] : 1) *
   (1 - W.licht.truebe * G.algen) *
   sichtweite(G) *
+  (amWerk(G, 'licht', 'brille') ? 1.2 : 1) *
   (0.5 + 0.5 * wirkung(G, 'licht'));
 export function laterne(G) {
   const [a, b] = W.licht.abstand;
@@ -77,7 +79,7 @@ export function schrittBoot(G, karte, dt) {
   // Unbesetzt hält das Boot vor Wänden an.
   if (!da && l > 0.05 && karte.frei(b.x + (zx / l) * 430, b.y + (zy / l) * 430) < 60) v = 0;
   if (G.aufstieg || G.halt || G.liegt) v = 0;
-  const k = Math.min(1, dt / (W.boot.traegheit * wendigkeit(G)));
+  const k = Math.min(1, dt / (W.boot.traegheit * wendigkeit(G) * (amWerk(G, 'steuer', 'kapitaen') ? 0.6 : 1)));
   b.vx += (zx * v - b.vx) * k;
   b.vy += (zy * v - b.vy) * k;
   const [tx, ty] = G.liegt ? [0, 0] : karte.stroemung(b.x, b.y);
@@ -205,7 +207,7 @@ function schrittArm(G, a, dt) {
   const f = a.id && G.funde.find((q) => q.id === a.id);
   if (a.phase === 'strecken' && a.t >= W.arm.strecken) {
     const wer = G.figuren[a.wer];
-    const nah = W.arm.treffer * (wer?.leicht?.greif ? W.leicht.treffer : 1);
+    const nah = W.arm.treffer * (wer?.leicht?.greif ? W.leicht.treffer : 1) * (traegt(wer, 'handschuhe') ? 1.35 : 1);
     const z = G.funde
       .filter((q) => !q.fest && Math.hypot(q.x - a.x, q.y - a.y) < nah && !G.arme.some((o) => o.id === q.id))
       .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
@@ -274,11 +276,12 @@ export function schrittArme(G, dt) {
       G.laermStoss = Math.max(G.laermStoss, 0.5);
       G.statistik.stoesse++;
       const w = G.zielen.w;
+      const halb = W.stoss.halb * (amWerk(G, 'arm', 'handschuhe') ? 1.35 : 1);
       melde(G, 'stoss', { w });
       for (const q of G.wesen) {
         const dx = q.x - G.boot.x;
         const dy = q.y - G.boot.y;
-        if (Math.hypot(dx, dy) > W.stoss.weite || Math.abs(winkelDiff(Math.atan2(dy, dx), w)) > W.stoss.halb) continue;
+        if (Math.hypot(dx, dy) > W.stoss.weite || Math.abs(winkelDiff(Math.atan2(dy, dx), w)) > halb) continue;
         if (q.eigen) q.getroffen = (q.getroffen ?? 0) + 1;
         else if (['wach', 'anzeige', 'vorstoss', 'zurueck'].includes(q.zust)) {
           // Ein zähes Wesen weicht erst nur zurück und kommt nochmals

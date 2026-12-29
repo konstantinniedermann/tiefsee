@@ -183,6 +183,7 @@ function vorspann(g, G, t) {
       const jetzt = u > 0 && (u < 1 || (i === n - 1 && u <= 1)) && crew < 1;
       drin.push({
         hut: f.hut,
+        stuecke: f.stuecke,
         x: p[0],
         y: p[1],
         s: 1,

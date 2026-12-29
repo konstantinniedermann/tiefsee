@@ -179,7 +179,7 @@ function runde(jetzt) {
     if (e.typ === 'levelstart') bild.setze(G.level);
     bild.ereignis(e);
     ton.ereignis(e);
-    if (e.typ === 'gesichert' || e.typ === 'ausbau') merke();
+    if (['gesichert', 'ausbau', 'stueck'].includes(e.typ)) merke();
     if (e.typ === 'ankunft') G.level >= LEVELS.length ? localStorage.removeItem(MERK) : merke();
   }
   leitung.takt(jetzt);

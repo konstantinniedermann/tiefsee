@@ -12,7 +12,7 @@ const ERLAUBT = {
   arm: 'st w d dinge munition laden kraft frei haelt arm darfZiel darfGreif daneben weite extra',
 };
 const GEMEINSAM =
-  'phase ich platz laeuft muede schlaf klang hinweis dran hilf plan anfrage gebeten beben gefahr lehre einfach gelernt i job aufstieg hafen szene crew helfer klar weiter';
+  'phase ich platz laeuft muede schlaf klang hinweis dran hilf plan anfrage gebeten beben gefahr lehre einfach gelernt i job aufstieg hafen szene crew helfer klar weiter stueck';
 
 test('jede Station sieht nur ihr eigenes Wissen', () => {
   const G = neuesSpiel({ saat: 3 });

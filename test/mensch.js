@@ -51,6 +51,7 @@ export class Mensch {
     const { v } = this.z;
     if (v.anfrage) return this.tippe('ja');
     if (v.phase === 'szene') return this.tippe('weiter');
+    if (v.stueck) return this.tippe(v.stueck.wahl[this.n % 3]);
     if (v.hafen?.bau) return this.bau(v.hafen.bau);
     if (v.phase === 'hafen')
       return v.hafen.zustand === 'wahl' ? !v.hafen.stimme && this.tippe(v.hafen.wahl[this.n % 3]) : this.tippe('bereit');

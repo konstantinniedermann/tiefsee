@@ -1,5 +1,6 @@
 // Handyseite: beitreten, Verbindung halten, Ansicht der Station zeichnen.
 import { GRIFFE } from '../spiel/crew.js';
+import { STUECKE } from '../spiel/stuecke.js';
 import { Handyton } from '../ton/handyton.js';
 import { bildnis, figur } from '../zeichnen/figur.js';
 import { an, band, F, fuell, kreis, leinwand, schild, setzeSchrift, strich, text } from '../zeichnen/stift.js';
@@ -284,6 +285,7 @@ function runde(jetzt) {
   if (!v.ich) return meldung('Tiefsee', verbunden && !fernseher ? 'Der Fernseher fehlt noch' : 'Verbinde …');
   kopf();
   if (v.phase === 'szene') szene(H);
+  else if (v.stueck && v.phase !== 'pause') stueck(H);
   else if (v.phase === 'hafen') hafen(H);
   else if (v.phase === 'schluss') meldung('Geschafft!', 'Dank euch leuchtet das Meer wieder', 200);
   else if (v.phase === 'pause') meldung('Pause', 'Gleich geht es weiter.', 200);
@@ -310,7 +312,7 @@ function meldung(titel, satz, y = bl.h / 2 - 40) {
   text(g, satz, 195, y + 46, 26, { farbe: F.gold, breit: 350 });
 }
 function kopf() {
-  bildnis(g, v.ich.hut, 40, 42, 25);
+  bildnis(g, v.ich.hut, 40, 42, 25, v.ich.stuecke);
   const st = v.platz && NAMEN[v.platz.slice(0, -1)];
   text(g, v.ich.name, 80, 40, 32, { mitte: 'left', breit: 150 });
   text(
@@ -386,7 +388,7 @@ function spiel(H, jetzt) {
   if (v.schlaf) {
     kreis(g, 195, (o.oben + o.unten) / 2, 104, K);
     kreis(g, 195, (o.oben + o.unten) / 2, 92 + Math.sin(o.t * 4) * 4, F.gold);
-    an(g, 195, (o.oben + o.unten) / 2 + 74, 1.25, 0, () => figur(g, v.ich.hut, { schlaf: true }));
+    an(g, 195, (o.oben + o.unten) / 2 + 74, 1.25, 0, () => figur(g, v.ich.hut, { stuecke: v.ich.stuecke, schlaf: true }));
     bl.flaeche(40, o.oben, 310, o.unten - o.oben, { id: 'wach', ab: () => sende({ a: 'wecken' }) });
     return;
   }
@@ -395,7 +397,7 @@ function spiel(H, jetzt) {
   else if (v.job) vormachen(aufgabe(bl, v.job, o));
   else {
     const y = (o.oben + o.unten) / 2 + 84;
-    figur(g, v.ich.hut, { x: 195, y, s: 1.45, geht: v.laeuft ? o.t : 0, arm: 0.5 });
+    figur(g, v.ich.hut, { stuecke: v.ich.stuecke, x: 195, y, s: 1.45, geht: v.laeuft ? o.t : 0, arm: 0.5 });
     if (v.phase === 'warten')
       bl.knopf('los', 85, o.unten + 2, 220, 74, {
         wort: v.weiter ? 'Weiter!' : 'Los!',
@@ -508,7 +510,14 @@ function plan(H) {
         ich ? F.creme : wer ? '#c2682c' : ruf ? (Math.sin(o.t * 6) > 0 ? F.creme : F.gold) : F.gold,
       );
       if (wer)
-        figur(g, wer.hut, { x: xx + bb / 2, y: y0 + 138, s: hoch > 100 ? 0.66 : 0.46, schlaf: wer.schlaf || wer.weg, arm: 1.5 });
+        figur(g, wer.hut, {
+          stuecke: wer.stuecke,
+          x: xx + bb / 2,
+          y: y0 + 138,
+          s: hoch > 100 ? 0.66 : 0.46,
+          schlaf: wer.schlaf || wer.weg,
+          arm: 1.5,
+        });
       if (q.dran && !ich) strich(g, new Path2D(bogen(xx, bb, hoch)), 4, F.creme);
       if (wahl.id === id && o.t < wahl.bis) strich(g, new Path2D(bogen(xx, bb, hoch)), 6, F.greif);
       if (v.gebeten === id) {
@@ -580,24 +589,43 @@ function szene(H) {
   });
   if (da && fehlen) text(g, fehlen === 1 ? 'Eine Person schaut noch' : `${fehlen} schauen noch`, 195, H / 2 + 156, 27);
 }
+/** Drei Karten zur Wahl: Bild links, rechts Name und Wirkung */
+function karten(H, { wahl, namen, texte }, titel, meine, a, male) {
+  text(g, titel, 195, 122, 32, { breit: 350 });
+  const hoch = Math.min(168, (H - 150) / 3 - 10);
+  wahl.forEach((k, i) => {
+    const y = 140 + i * (hoch + 10);
+    fuell(g, schild(18, y, 354, hoch, 8), K);
+    fuell(g, schild(26, y + 8, 338, hoch - 16, 6), meine === k ? F.creme : F.gold);
+    an(g, 92, y + hoch / 2, 0.88, 0, () => male(k));
+    text(g, namen[i], 160, y + hoch / 2 - 4, 27, { mitte: 'left', farbe: K, breit: 194 });
+    text(g, texte[i], 160, y + hoch / 2 + 22, 18, { mitte: 'left', farbe: '#4a2a1a', breit: 194 });
+    bl.flaeche(18, y, 354, hoch, { id: k, tipp: () => sende({ a, k }) });
+  });
+}
+/** Ein Stück nur für dich. Die eigene Figur zeigt, wie es aussieht. */
+function stueck(H) {
+  const { rest } = v.stueck;
+  karten(H, v.stueck, rest === null ? 'Wähl ein Stück für dich' : `Wähl ein Stück für dich (${rest})`, null, 'stueck', (k) => {
+    kreis(g, 0, 0, 62, '#8a4a26');
+    figur(g, v.ich.hut, { y: 58, s: 0.92, stuecke: [k], arm: 0.3, rand: F.creme });
+  });
+}
 function hafen(H) {
   const h = v.hafen;
   if (h.zustand === 'bauen') return vormachen(bauen(bl, h.bau, o));
   // Nach dem Bau, oder wenn der Fernseher neu geladen hat, gilt der alte Zähler nicht mehr
   BAUSTAND.key = '';
   if (h.zustand === 'wahl') {
-    text(g, h.runde === 2 ? 'Noch etwas dank Material!' : 'Stimmt ab: Was baut ihr ein?', 195, 122, 32, { breit: 350 });
-    const hoch = Math.min(168, (H - 150) / 3 - 10);
-    h.wahl.forEach((a, i) => {
-      const y = 140 + i * (hoch + 10);
-      const meins = h.stimme === a;
-      fuell(g, schild(18, y, 354, hoch, 8), K);
-      fuell(g, schild(26, y + 8, 338, hoch - 16, 6), meins ? F.creme : F.gold);
-      an(g, 92, y + hoch / 2, 0.88, 0, () => AUSBAUBILD[a](g));
-      text(g, h.namen[i], 160, y + hoch / 2 - 4, 27, { mitte: 'left', farbe: K, breit: 194 });
-      text(g, h.texte[i], 160, y + hoch / 2 + 22, 18, { mitte: 'left', farbe: '#4a2a1a', breit: 194 });
-      bl.flaeche(18, y, 354, hoch, { id: a, tipp: () => sende({ a: 'stimme', k: a }) });
-    });
+    return karten(H, h, h.runde === 2 ? 'Noch etwas dank Material!' : 'Stimmt ab: Was baut ihr ein?', h.stimme, 'stimme', (a) =>
+      AUSBAUBILD[a](g),
+    );
+  }
+  if (h.zustand === 'stueck') {
+    const k = v.ich.stuecke.at(-1);
+    an(g, 195, H / 2 + 20, 2.1, 0, () => figur(g, v.ich.hut, { stuecke: v.ich.stuecke, arm: -0.8 }));
+    text(g, STUECKE[k]?.name ?? '', 195, H / 2 + 84, 42, { breit: 340 });
+    text(g, STUECKE[k]?.text ?? '', 195, H / 2 + 122, 24, { breit: 350, farbe: F.gold });
     return;
   }
   if (h.zustand === 'bereit') {

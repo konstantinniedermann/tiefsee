@@ -34,6 +34,11 @@ export class Bot {
     const aus = [];
     this.aus = aus;
     if (v.phase === 'szene') return aus;
+    if (v.stueck) {
+      const nr = v.ich.stuecke.length;
+      if (this.lange(`stueck${nr}`, true, 2 + nr, t)) aus.push({ a: 'stueck', k: v.stueck.wahl[Math.floor(this.zufall() * 3)] });
+      if (v.phase === 'hafen') return aus;
+    }
     if (v.phase === 'hafen') {
       if (v.hafen.zustand === 'wahl' && !v.hafen.stimme && this.lange(`wahl${v.hafen.runde}`, true, 5, t))
         aus.push({ a: 'stimme', k: v.hafen.wahl[Math.floor(this.zufall() * v.hafen.wahl.length)] });
@@ -319,7 +324,7 @@ export class Bot {
     if (tv.auftrag?.was !== 'stille') delete this.seit.leise;
     if (i.darfHerz && this.pumpt && !i.heiss && t - (this.schlag ?? -9) >= W.herz.takt) {
       this.schlag = t;
-      this.aus.push({ a: 'herz', gut: this.zufall() < 0.85 });
+      this.aus.push({ a: 'herz', gut: this.zufall() < (v.ich.stuecke.includes('uhr') ? 0.97 : 0.85) });
     }
     if (!i.darfKabel || t - (this.gesteckt ?? -9) < 1.2) return;
     const was = tv.auftrag?.was;

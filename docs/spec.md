@@ -303,8 +303,24 @@ zweiten Ausbau dank Material etwa 6.
 Überzähliges Material flickt an jedem Leuchtfeuer automatisch die Hülle, auch in Level 4. Abstecher lohnen sich so bis
 zum Schluss.
 
+**Eigene Stücke** [N]: Nach dem gemeinsamen Ausbau wählt jede Person am Handy eines von drei Stücken, nach 20 Sekunden [S]
+entscheidet das Los. Bis zum Finale trägt jede Person drei. Man sieht sie an der Figur, am Fernseher und am Handy, und sie wirken nur
+bei der Person, die sie trägt. Wer mit Crew-Code fortsetzt oder später kommt, wählt Fehlendes gleich nach, nie mitten in Gefahr.
+
+| Stück | Wirkung |
+|---|---|
+| Kapitänshut (Goldband und Anker am eigenen Hut) | Am Steuer wendet die Krake schneller |
+| Laternenbrille | Am Licht reicht der Kegel weiter |
+| Lederhandschuhe | Am Arm verzeihen Greifen und Stossen mehr |
+| Taschenuhr | Am Herz ist der Takt grosszügiger |
+| Stiefel | Läuft doppelt so schnell |
+| Nähzeug | Schliesst und näht Wunden schneller |
+| Schal | Wird halb so schnell müde |
+| Putzgürtel | Pflegeaufgaben brauchen weniger Handgriffe |
+
 **Speichern:** automatisch im Browser des Gastgebers. Zusätzlich zeigt jeder Hafen einen kurzen **Crew-Code**, der Level,
-Ausbauten und Material direkt enthält. Er stellt den Stand auf jedem Gastgeber wieder her, ohne Server und ohne Konto.
+Ausbauten und Material direkt enthält. Er stellt den Stand auf jedem Gastgeber wieder her, ohne Server und ohne Konto. Die
+eigenen Stücke stehen nur im Browser, nicht im Code.
 
 ## 10. Technischer Rahmen
 

@@ -63,6 +63,8 @@ Handy an, dass er wirkt.
 - Zehn Figuren, unterscheidbar am **Hut**, erst danach an der Mantelfarbe. Namen sind Platzhalter, die Spielenden geben
   ihre eigenen ein.
 - Schmal, langer Mantel, zwei helle Augenschlitze. Kein Mund: Stimmung zeigen Haltung, Augen und Kopfneigung.
+- Eigene Stücke sitzen am Kleid, am Kopf oder an der Hand und verdecken nie die Form des Huts. Farben: Gold, Leder, Creme, Rot,
+  kein Türkis.
 - Müde: Augen halb zu, Oberkörper sinkt. Eingenickt: Augen zu, Figur lehnt an der Station.
 
 ## 5. Wesen

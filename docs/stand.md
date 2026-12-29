@@ -3,7 +3,8 @@
 **Sessions 1 (Definition), 2 (Look), 3 (Klärung) und 4 (Entwicklung) sind abgeschlossen, 27.12.2026.** Das ganze Spiel liegt auf
 dem Branch `spiel`. Nach dem ersten Spieltest
 am 28.12.2026 kam der sanfte Einstieg dazu, nach dem zweiten neue Handgriffe, die Geschichte und das gemeinsame Einbauen.
-Offen sind ein dritter Test und die Freigabe für `main`.
+Der dritte war der erste mit zwei Menschen. Seine elf Punkte sind seit dem 29.12.2026 umgesetzt (Abschnitt «Dritter Spieltest»).
+Offen sind ein vierter Test und die Freigabe für `main`.
 
 ## Was vorliegt
 
@@ -31,9 +32,19 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 | 6 | Ton | fertig mit Platzhaltern, `test/ton.test.js` |
 | 7 | Feinschliff | fertig, ganze Reise am Stück in Chromium und WebKit, Prüfung durch `merge-reviewer` eingearbeitet |
 
+## Dritter Spieltest
+
+| Paket | Inhalt |
+|---|---|
+| Level 1 und Bedienung | rund ein Viertel kürzer, Fels in drei Schritten, Hebel für die Kraft, Lichtregler mit weichem Rand, Doppeltipp zum Tauschen, Vibration, Hilfen bei Liegengebliebenem |
+| Pflege | acht kleine Aufgaben mit eigenem Handgriff, Nutzen und Nachteil |
+| Action | Jäger, Riesenkrebs, Strudel mit Schwarm, Folgeketten, Regie gegen ruhige Strecken |
+| Geschichte | Vorspann und drei Filme im Hafen |
+| Eigene Stücke | je Person eines pro Hafen, sichtbar und wirksam |
+
 ## Bekannte Abweichungen
 
-- Ein Level dauert mit Computer-Mitspielern 7 bis 11 Minuten, das Ziel sind 8 bis 10. Menschen dürften länger brauchen.
+- Die Levels 2 bis 4 dauern mit Computer-Mitspielern meist 7 bis 11 Minuten, das Ziel sind 8 bis 10. Menschen dürften länger brauchen.
 - Alle Klänge sind berechnete Platzhalter und von niemandem angehört.
 - Die Zeichenzeit ist auf dem Mac mini gemessen, nicht am Gerät, das später am Fernseher hängt.
 
@@ -42,6 +53,8 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 Er testet allein, mit einem Handy und Computer-Mitspielern, höchstens 5 Minuten. Alles davon folgt nach Session 4, nichts hält sie auf.
 
 - Einführung verständlich, Schrift lesbar, Figuren am Fernseher erkennbar, Zielen flüssig genug?
+- Vibriert das Android-Handy jetzt? Unter «?» gibt es «Vibration testen». Beim dritten Test blieb es still, die Ursache ist offen.
+- Sind die Levels 2 bis 4 spannend, auch zu zweit? Sind Vorspann und Folgeketten verständlich?
 - Gibt das iPhone beim Drücken einen spürbaren Tick?
 - Ist der Ruf ans iPhone zu hören, auch bei stummgeschaltetem Gerät?
 - Bleibt das iPhone beim Spielen wach?
@@ -57,4 +70,4 @@ sobald er das will (Repo `tiefsee-stilvergleich`). Blender in `.werkzeuge/` (0,9
 
 ## Nächster Schritt
 
-Der Nutzer testet Handgriffe, Geschichte und Einbau zusammen und nennt, was noch unklar ist. `main` erst nach Freigabe.
+Der Nutzer spielt die Levels 2 bis 4 und nennt, was noch unklar ist. `main` erst nach Freigabe.

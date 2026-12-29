@@ -1,6 +1,7 @@
 // Kleine Aufgaben, mit denen es der Krake besser geht. Jede hat einen Handgriff, einen Nutzen und meist einen Nachteil, wenn sie liegt.
 import { erlaubt, inhaber } from './crew.js';
 import { klang, melde, waehle } from './hilfen.js';
+import { traegt } from './stuecke.js';
 import { W } from './werte.js';
 import { entzuendet, gepflegt, kettenstufe } from './wohl.js';
 
@@ -74,13 +75,15 @@ export function schrittPflege(G, dt) {
   if (k === 'viecher') viecherAuf(G, 3);
   else G.jobs[k] = { t: G.zeit };
 }
+/** Nähzeug und Putzgürtel sparen Handgriffe */
+const taten = (f) => Math.ceil(PFLEGE[f.job.typ].tat * (traegt(f, f.job.typ === 'naht' ? 'naehzeug' : 'guertel') ? 0.6 : 1));
 /** Ein Handgriff. i: der wievielte, damit kein doppelt gesendeter zählt */
 export function pflegeGriff(G, f, m) {
   const j = f.job;
   if (m.s !== 'tat' || m.i !== j.n) return;
   j.n++;
-  if (j.typ === 'viecher') G.pflege.viecher = Math.max(0, G.pflege.viecher - 1);
-  if (j.typ === 'viecher' ? G.pflege.viecher > 0 : j.n < PFLEGE[j.typ].tat) return klang(f, 'tipp');
+  if (j.typ === 'viecher') G.pflege.viecher = Math.max(0, G.pflege.viecher - (traegt(f, 'guertel') ? 2 : 1));
+  if (j.typ === 'viecher' ? G.pflege.viecher > 0 : j.n < taten(f)) return klang(f, 'tipp');
   j.fertig = true;
   G.statistik.jobs++;
   klang(f, 'gut');
@@ -95,7 +98,7 @@ export function pflegeGriff(G, f, m) {
 }
 export const pflegeAnsicht = (G, f) => ({
   n: f.job.n,
-  tat: f.job.typ === 'viecher' ? f.job.n + G.pflege.viecher : PFLEGE[f.job.typ].tat,
+  tat: f.job.typ === 'viecher' ? f.job.n + G.pflege.viecher : taten(f),
   ...(f.job.typ === 'naht' ? { schlimm: !!G.wunden[f.platz.at(-1)]?.entzuendet } : {}),
 });
 /** Die Tintenwolke schüttelt den nächsten gewöhnlichen Angreifer ab */

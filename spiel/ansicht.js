@@ -23,10 +23,11 @@ import { rund } from './hilfen.js';
 import { ziel } from './lagen.js';
 import { istPflege, pflegeAnsicht } from './pflege.js';
 import { karteVon, kurs } from './spiel.js';
+import { STUECKE, WAHLZEIT, wahlRuht } from './stuecke.js';
 import { W } from './werte.js';
 import { feindlich } from './wesen.js';
 
-const wer = (f) => (f ? { id: f.id, hut: f.hut, schlaf: f.schlaf, bot: f.bot, weg: !f.da } : null);
+const wer = (f) => (f ? { id: f.id, hut: f.hut, schlaf: f.schlaf, bot: f.bot, weg: !f.da, stuecke: f.stuecke } : null);
 
 /** Bootsplan: wer wo ist. Sieht ohnehin jede Person am Fernseher. */
 function plan(G) {
@@ -383,7 +384,7 @@ export function ansicht(G, id) {
   const n = Object.keys(G.figuren).length;
   const v = {
     phase: G.pausiert ? 'pause' : G.phase === 'level' && G.szene ? 'szene' : G.phase,
-    ich: { id, name: f.name, hut: f.hut },
+    ich: { id, name: f.name, hut: f.hut, stuecke: f.stuecke },
     platz: f.platz,
     laeuft: !!f.lauf,
     muede: muedeStufe(f),
@@ -407,6 +408,15 @@ export function ansicht(G, id) {
     crew: n,
     helfer: aufteilung(G.stufe)[1],
     szene: G.szene ? { gelesen: !!f.gelesen, fehlen: anwesend(G).filter((q) => !q.bot && !q.gelesen).length } : null,
+    stueck:
+      f.stueckwahl && !G.szene && !wahlRuht(G)
+        ? {
+            wahl: f.stueckwahl.wahl,
+            namen: f.stueckwahl.wahl.map((k) => STUECKE[k].name),
+            texte: f.stueckwahl.wahl.map((k) => STUECKE[k].text),
+            rest: G.phase === 'warten' ? null : Math.ceil(WAHLZEIT - f.stueckwahl.t),
+          }
+        : null,
     klar: !!G.klar,
     weiter: !!G.gemerkt,
   };

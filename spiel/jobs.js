@@ -1,8 +1,10 @@
 // Zulieferaufgaben, Lecks und freiwillige Extrajobs.
+
 import { beleuchtet, entfernung } from './boot.js';
 import { anwesend, besetzt, erlaubt, figuren, inhaber, STATIONEN, sitzt } from './crew.js';
 import { klang, klemme, melde, richtungswort, winkelDiff, zufall, zwischen } from './hilfen.js';
 import { istPflege, pflegeGriff, verletzt } from './pflege.js';
+import { traegt } from './stuecke.js';
 import { W } from './werte.js';
 
 /** tief: Die Wunde entzündet sich schneller */
@@ -80,7 +82,7 @@ export function schrittJobs(G, karte, dt) {
       const l = G.lecks[i];
       if (l && !j.drueckt) l.dicht = Math.max(0, l.dicht - dt / W.leck.zurueck);
       else if (l) {
-        l.dicht += (dt / W.leck.halten) * (f.leicht?.leck ? W.leicht.tempo : 1);
+        l.dicht += (dt / W.leck.halten) * (f.leicht?.leck ? W.leicht.tempo : 1) * (traegt(f, 'naehzeug') ? 1.7 : 1);
         if (l.dicht >= 1) {
           G.lecks[i] = null;
           verletzt(G, i, l.tief);

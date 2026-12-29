@@ -31,6 +31,7 @@ import { schrittLagen, sperre } from './lagen.js';
 import { LEVELS } from './levels/alle.js';
 import { neuePflege, schrittPflege } from './pflege.js';
 import { neueRegie, schrittRegie } from './regie.js';
+import { fehlt, nimmStueck, schrittStuecke } from './stuecke.js';
 import { SCHRITT, W } from './werte.js';
 import { neuesWesen, schrittWesen } from './wesen.js';
 
@@ -40,7 +41,7 @@ export function karteVon(nr) {
   return karten.get(nr);
 }
 /** Erhöhen, sobald alte Speicherstände nicht mehr passen, etwa nach neuen Lagen in einem Level */
-export const STANDVERSION = 7;
+export const STANDVERSION = 8;
 const leereStatistik = () => ({
   schaden: 0,
   funde: 0,
@@ -287,6 +288,7 @@ export function schritt(G, dt = SCHRITT) {
   for (const id in G.blasen) if (G.blasen[id].bis < G.zeit) delete G.blasen[id];
   if (G.meldung && G.meldung.bis < G.zeit) G.meldung = null;
   if (G.phase === 'level' && G.szene) return schrittSzene(G, dt);
+  schrittStuecke(G, dt);
   schrittCrew(G, dt);
   if (G.phase === 'level') schrittLevel(G, dt);
   else if (G.phase === 'hafen') schrittHafen(G, dt);
@@ -436,10 +438,14 @@ function schrittHafen(G, dt) {
       Object.assign(h, { runde: 2, wahl: dreiAusbauten(G), zustand: 'wahl', t: 0, los: null, sieger: null });
       for (const f of p) f.stimme = null;
     } else {
-      h.zustand = 'bereit';
+      h.zustand = 'stueck';
       h.t = 0;
     }
     h.code = codeVon(G);
+  } else if (h.zustand === 'stueck') {
+    // Haben alle ihr Stück, bleibt es noch kurz zu sehen
+    if (p.some((f) => fehlt(G, f))) h.t = 0;
+    else if (h.t > 2.5) Object.assign(h, { zustand: 'bereit', t: 0 });
   } else if (h.zustand === 'bereit') {
     if ((menschen.length ? menschen.every((f) => f.bereit) : h.t > 3) || h.t > 60) {
       const n = G.level + 1;
@@ -525,6 +531,7 @@ export function handle(G, id, m) {
     if (m.a === 'weiter') f.gelesen = true;
     return;
   }
+  if (m.a === 'stueck') return nimmStueck(G, f, m.k);
   if (m.a === 'platz') return void wechsle(G, f, m.p);
   if (m.a === 'tausch') return tauscheJa(G, f, m.ja === true);
   if (m.a === 'zurueck') return void ziehZurueck(G, f);
@@ -635,6 +642,9 @@ export function neueRunde(alt, { saat, reise = null }) {
       letzter: null,
       stimme: null,
       bereit: false,
+      // Der Crew-Code kennt sie nicht. Wer schon welche trägt, behält, was zur Stelle der Reise passt
+      stuecke: f.stuecke.slice(0, G.level - 1),
+      stueckwahl: null,
       schlaf: false,
       muede: { maschine: 0, steuer: 0, licht: 0, arm: 0 },
     };

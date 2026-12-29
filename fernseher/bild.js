@@ -30,6 +30,7 @@ export function crewBild(G, t) {
     const arbeitet = !f.lauf && !f.schlaf && (st === 'maschine' || f.job);
     return {
       hut: f.hut,
+      stuecke: f.stuecke,
       x: f.x,
       y: f.y,
       s: 1,
@@ -525,7 +526,7 @@ export class LevelBild {
       g.globalAlpha = klemme((b.bis - G.zeit) * 3, 0, 1);
       strich(g, `M${s < 0 ? x + breit - 20 : x + 20} ${y + 40}L${sx + f.x * MASS} ${sy + (f.y - 110) * MASS}`, 5, F.creme);
       fuell(g, schild(x, y, breit, 82), F.creme);
-      bildnis(g, f.hut, x + 44, y + 41, 28);
+      bildnis(g, f.hut, x + 44, y + 41, 28, f.stuecke);
       symbol(g, BLASENBILD[b.s], x + 106, y + 41, 1.35, K, b.w ?? 0);
       text(g, wort, x + 140, y + 58, 50, { farbe: K, mitte: 'left', breit: 620 });
       g.globalAlpha = 1;
