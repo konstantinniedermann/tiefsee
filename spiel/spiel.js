@@ -28,6 +28,7 @@ import { jobGriff, schrittJobs } from './jobs.js';
 import { baueKarte } from './karte.js';
 import { schrittLagen, sperre } from './lagen.js';
 import { LEVELS } from './levels/alle.js';
+import { neuePflege, schrittPflege } from './pflege.js';
 import { SCHRITT, W } from './werte.js';
 import { neuesWesen, schrittWesen } from './wesen.js';
 
@@ -37,7 +38,7 @@ export function karteVon(nr) {
   return karten.get(nr);
 }
 /** Erhöhen, sobald alte Speicherstände nicht mehr passen, etwa nach neuen Lagen in einem Level */
-export const STANDVERSION = 5;
+export const STANDVERSION = 6;
 const leereStatistik = () => ({
   schaden: 0,
   funde: 0,
@@ -122,8 +123,10 @@ export function setzeLevel(G, nr) {
     jobs: {},
     pause: { kueche: 0, funk: G.zeit + 40 },
     extra: {},
-    extraIn: { maschine: 9, steuer: 12, licht: 7, arm: 10 },
-    rohreBis: 0,
+    extraIn: { steuer: 12, licht: 7, arm: 10 },
+    pflege: neuePflege(),
+    wunden: [null, null, null],
+    tinte: false,
     funde: [],
     wesen: [],
     genommen: [],
@@ -228,6 +231,8 @@ function zurueck(G) {
     huelle: Math.max(0.7, G.sicherung.huelle),
     wasser: 0,
     lecks: [null, null, null],
+    wunden: [null, null, null],
+    pflege: neuePflege(),
     jobs: {},
     extra: {},
     ping: null,
@@ -284,6 +289,7 @@ function schrittLevel(G, dt) {
   schrittArme(G, dt);
   schrittWesen(G, karte, dt);
   schrittJobs(G, karte, dt);
+  schrittPflege(G, dt);
   schrittBegegnung(G);
   schrittAnstoss(G, dt);
   const b = G.boot;
@@ -545,7 +551,6 @@ export function handle(G, id, m) {
   }
   if (m.a === 'job') return jobGriff(G, karteVon(G.level), f, m);
   if (!sitzt(f) || f.schlaf) return;
-  const st = stationVon(f.platz);
   f.probiert ??= G.auftrag?.was === 'probieren' ? G.zeit : null;
   switch (m.a) {
     case 'kurs':
@@ -585,11 +590,6 @@ export function handle(G, id, m) {
       G.stoss.ladend = m.an === true && G.stoss.munition > 0;
       G.stoss.wer = f.id;
       break;
-    case 'extra': {
-      const e = G.extra[st];
-      if (e?.typ === 'rohre' && Number.isInteger(m.i) && e.offen[m.i]) e.offen[m.i] = false;
-      break;
-    }
   }
 }
 

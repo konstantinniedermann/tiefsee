@@ -31,6 +31,7 @@ Das Spiel bringt einfache Platzhalter mit. Eigene Aufnahmen kommen als `audio/<n
 | Regeln, Balance, Levels | `spiel/`, Zahlen in `spiel/werte.js`, Orte in `spiel/levels/` |
 | Geschichte, Kapitel, erste Begegnungen | `spiel/geschichte.js`, Bilder in `fernseher/geschichte.js` |
 | Einbauen im Hafen | `spiel/bauen.js`, Handgriffe in `handy/bauen.js` |
+| Pflege und kleine Aufgaben | `spiel/pflege.js`, Wirkung in `spiel/wohl.js`, Handgriffe in `handy/pflege.js` |
 | Computer-Mitspieler | `bots/` |
 | Bild am Fernseher | `fernseher/`, Figuren und Wesen in `zeichnen/` |
 | Handystationen | `handy/instrumente.js`, Beitritt und Verbindung in `handy/haupt.js` |

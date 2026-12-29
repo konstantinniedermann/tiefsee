@@ -73,7 +73,10 @@ test('Müdigkeit und Nebenaufgaben kommen erst später, Gefahr erst nach dem ers
       }
       if (G.feuer.length < 2) {
         assert.deepEqual(Object.values(G.extra).filter(Boolean), []);
-        assert.deepEqual(Object.keys(G.jobs), []);
+        assert.ok(
+          Object.keys(G.jobs).length <= (G.feuer.length ? 1 : 0),
+          'höchstens eine Pflegeaufgabe, ab dem ersten Leuchtfeuer',
+        );
       }
     },
   );

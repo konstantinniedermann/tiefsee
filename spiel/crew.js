@@ -1,9 +1,12 @@
 // Figuren, Plätze, Wechsel, Tausch und Müdigkeit.
 import { klang, klemme, melde } from './hilfen.js';
 import { AUFTEILUNG, W } from './werte.js';
+import { laufzeit } from './wohl.js';
 
 export const STATIONEN = ['maschine', 'steuer', 'licht', 'arm']; // Reihenfolge, in der Doppelplätze öffnen
-export const JOBS = ['leck0', 'leck1', 'leck2', 'laden', 'kueche', 'fenster', 'funk'];
+export const WUNDEN = ['naht0', 'naht1', 'naht2'];
+const PFLEGEPLAETZE = ['viecher', 'oel', 'deck', 'algen', 'adern', 'naepfe', 'tinte'];
+export const JOBS = ['leck0', 'leck1', 'leck2', ...WUNDEN, 'laden', 'kueche', 'fenster', 'funk', ...PFLEGEPLAETZE];
 /** Welche Handgriffe Platz 1 und Platz 2 behalten, wenn beide besetzt sind */
 export const GRIFFE = {
   maschine: [['herz'], ['kabel']],
@@ -24,14 +27,24 @@ const ORTE = {
   leck0: [-262, 127],
   leck1: [264, 127],
   leck2: [-18, 127],
+  naht0: [-262, 127],
+  naht1: [264, 127],
+  naht2: [-18, 127],
+  viecher: [-60, 127],
+  oel: [150, -21],
+  deck: [-30, -21],
+  algen: [50, 127],
+  adern: [-130, 127],
+  naepfe: [120, 127],
+  tinte: [30, -21],
 };
 const OBEN = { kueche: [-60, -169], funk: [96, -169], fenster: [186, -169] };
 const HAENGT = { kueche: [-48, -21], funk: [48, -21], fenster: [0, -60] };
 
 export const ortVon = (G, platz, i = 0) => ORTE[platz] ?? (G.gross ? OBEN : HAENGT)[platz] ?? [-40 + (i % 5) * 20, 127];
-export const stationVon = (platz) => (platz && /[a-z][12]$/.test(platz) && !platz.startsWith('leck') ? platz.slice(0, -1) : null);
-/** Wer neu ist, bekommt Neues einzeln: Müdigkeit ab dem ersten Leuchtfeuer, Nebenaufgaben ab dem zweiten */
-export const erlaubt = (G, was) => G.level !== 1 || !G.einfuehrung || G.feuer.length >= (was === 'muede' ? 1 : 2);
+export const stationVon = (platz) => platz?.match(/^(steuer|licht|maschine|arm)[12]$/)?.[1] ?? null;
+/** Wer neu ist, bekommt Neues einzeln: Müdigkeit und Pflege ab dem ersten Leuchtfeuer, übrige Nebenaufgaben ab dem zweiten */
+export const erlaubt = (G, was) => G.level !== 1 || !G.einfuehrung || G.feuer.length >= (was === 'jobs' ? 2 : 1);
 export const figuren = (G) => Object.values(G.figuren);
 export const anwesend = (G) => figuren(G).filter((f) => f.da);
 export const inhaber = (G, platz) => figuren(G).find((f) => f.platz === platz);
@@ -104,6 +117,7 @@ export function neueFigur(G, id, name, hut, bot) {
 /** Ist der Platz im Moment überhaupt vorhanden? */
 export function platzOffen(G, p) {
   if (p.startsWith('leck')) return !!G.lecks[p.at(-1)];
+  if (WUNDEN.includes(p)) return !!G.wunden[p.at(-1)] && !G.lecks[p.at(-1)];
   if (JOBS.includes(p)) return !!G.jobs[p];
   const st = stationVon(p);
   return STATIONEN.includes(st) && (p.endsWith('1') || doppelOffen(G, st));
@@ -138,7 +152,10 @@ export function geh(G, f, platz) {
   const laengen = [0];
   for (let i = 1; i < punkte.length; i++)
     laengen.push(laengen[i - 1] + Math.hypot(punkte[i][0] - punkte[i - 1][0], punkte[i][1] - punkte[i - 1][1]));
-  const dauer = Math.max(0.3, (G.stufe <= 3 ? W.crew.wegKlein : W.crew.wegGross) * Math.min(1, laengen.at(-1) / 330));
+  const dauer = Math.max(
+    0.3,
+    (G.stufe <= 3 ? W.crew.wegKlein : W.crew.wegGross) * laufzeit(G) * Math.min(1, laengen.at(-1) / 330),
+  );
   f.lauf = { punkte, laengen, t: 0, dauer };
 }
 

@@ -104,11 +104,19 @@ export class Bot {
       fenster: 1.7,
       kueche: 1.6,
       funk: 1.4,
+      naht: 3.6,
+      viecher: 2.6,
+      oel: 1.9,
+      deck: 1.9,
+      algen: 2,
+      adern: 1.9,
+      naepfe: 1.8,
+      tinte: 1.8,
     };
     if (a) brauch[a] += tv.lehre ? 3.5 : 5;
     // Kleine Crews arbeiten nacheinander: Wer sein Licht gesetzt hat, darf weiter.
     const wert = (p, eigen) => {
-      const s = /[a-z][12]$/.test(p) && !p.startsWith('leck') ? p.slice(0, -1) : p.replace(/\d$/, '');
+      const s = p.replace(/\d$/, '');
       let w = brauch[s] ?? 0;
       if (s in v.plan.stationen) {
         if (p.endsWith('2')) w = w * 0.4 + 0.9;
@@ -116,7 +124,8 @@ export class Bot {
         if (eigen && v.muede >= 2 && !tv.gefahr) w -= 3.2;
         if (eigen && klein && v.i && this.fertigHier(v.i, tv, t)) w -= 3.5;
       }
-      if (eigen) w += v.job ? (v.job.fertig ? -9 : 6) : 1.6;
+      // In grossen Crews putzen die Zulieferer, die Stationen bleiben besetzt
+      if (eigen) w += v.job ? (v.job.fertig ? -9 : 6) : klein ? 1.6 : 2.8;
       return w;
     };
     const frei = [];
@@ -295,10 +304,6 @@ export class Bot {
       this.schlag = t;
       this.aus.push({ a: 'herz', gut: this.zufall() < 0.85 });
     }
-    if (i.extra?.typ === 'rohre' && this.zufall() < 0.3) {
-      const n = i.extra.offen.indexOf(true);
-      if (n >= 0) this.aus.push({ a: 'extra', i: n });
-    }
     if (!i.darfKabel || t - (this.gesteckt ?? -9) < 1.2) return;
     const was = tv.auftrag?.was;
     let soll = { antrieb: 2, licht: 1, arm: 1 };
@@ -363,6 +368,7 @@ export class Bot {
     else if (j.typ === 'kueche' && r < 0.3 && j.rezept.length)
       this.aus.push({ a: 'job', s: 'zutat', i: this.zufall() < 0.1 ? 0 : j.rezept[j.n] });
     else if (j.typ === 'fenster') this.aus.push({ a: 'job', s: 'wisch', n: 0.035 });
+    else if (j.tat !== undefined && r < (j.typ === 'tinte' ? 0.12 : 0.28)) this.aus.push({ a: 'job', s: 'tat', i: j.n });
     else if (j.typ === 'funk' && r < 0.22 && j.ziel.length) this.aus.push({ a: 'job', s: 'dreh', i: j.ziel[j.n] });
   }
 }

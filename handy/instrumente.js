@@ -1,10 +1,12 @@
 // Je Station ein eigenes Instrument. Zielen, Drehen und Takt rechnet das Handy selbst und schickt nur Ergebnisse.
 import { klemme, winkelDiff } from '../spiel/hilfen.js';
+import { istPflege } from '../spiel/pflege.js';
 import { W } from '../spiel/werte.js';
 import { figur } from '../zeichnen/figur.js';
 import { an, eck, F, fuell, kegel, kreis, schild, spirale, strich, text, viel } from '../zeichnen/stift.js';
 import { HERZ, laterne, symbol } from '../zeichnen/symbole.js';
 import { ausschlag, fehl, gelungen, leichter, spuere, wackle } from './hilfe.js';
+import { PFLEGETITEL, pflege } from './pflege.js';
 
 const K = F.schwarz;
 const TAU = Math.PI * 2;
@@ -638,21 +640,6 @@ function maschine(bl, i, o) {
     fuell(g, new Path2D(schild(355, cy + 26 - h, 14, h, 1)), i.laerm > 0.6 ? F.gefahr : F.schlaf);
     text(g, 'Lärm', 362, cy + 52, 17, { farbe: F.creme });
   }
-  if (i.extra?.typ === 'rohre')
-    i.extra.offen.forEach((offen, k) => {
-      if (!offen) return;
-      const w = -2.2 + k * 0.62;
-      const x = cx + Math.cos(w) * (R + 2);
-      const yy = cy + Math.sin(w) * (R + 2);
-      for (let q = 0; q < 3; q++) {
-        const d = 18 + ((t * 40 + q * 12) % 34);
-        kreis(g, x + Math.cos(w) * d, yy + Math.sin(w) * d, 6, 'rgba(255,240,196,.5)');
-      }
-      kreis(g, x, yy, 19, K);
-      kreis(g, x, yy, 13, F.gold);
-      strich(g, new Path2D(`M${x - 7} ${yy}h14M${x} ${yy - 7}v14`), 4, K);
-      bl.flaeche(x - 26, yy - 26, 52, 52, { id: `v${k}`, tipp: () => sende({ a: 'extra', i: k }) });
-    });
   return [
     {
       k: 'herz',
@@ -927,7 +914,14 @@ const RUNEN = [
   (g, f) => strich(g, 'M0 -13V13M-9 -5L0 -13L9 -5', 6, f),
   (g, f) => strich(g, 'M-10 -11V11M0 -11V11M10 -11V11', 5.5, f),
 ];
-const TITEL = { leck: 'Wunde!', laden: 'Nachladen', kueche: 'Kombüse', fenster: 'Auge freiwischen', funk: 'Lauschen' };
+const TITEL = {
+  leck: 'Wunde!',
+  laden: 'Nachladen',
+  kueche: 'Kombüse',
+  fenster: 'Linse putzen',
+  funk: 'Lauschen',
+  ...PFLEGETITEL,
+};
 export function aufgabe(bl, j, o) {
   const { g } = bl;
   const { oben, unten: u0, dt, sende } = o;
@@ -941,6 +935,7 @@ export function aufgabe(bl, j, o) {
     text(g, 'Wähle unten deinen nächsten Platz', cx, cy + 96, 22, { breit: 340 });
     return [];
   }
+  if (istPflege(j.typ)) return pflege(bl, j, { ...o, cx, cy, R, unten });
   if (j.typ === 'leck') return wunde(bl, j, { ...o, cx, cy, R });
   if (j.typ === 'laden') return laden(bl, j, { ...o, cx, cy, R });
   if (j.typ === 'kueche') return kueche(bl, j, { ...o, cx, unten });
@@ -1216,7 +1211,7 @@ function auge(bl, o) {
     {
       k: 'wisch',
       an: true,
-      satz: 'Wisch das Auge frei',
+      satz: 'Wisch die Linse sauber',
       weg: (u) => [cx + Math.sin(u * TAU * 2) * R * 0.6, cy - R * 0.4 + u * R * 0.8],
       marke: [cx, cy + R - 14],
     },

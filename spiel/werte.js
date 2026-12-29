@@ -62,6 +62,8 @@ export const W = {
     wachLaerm: 0.2,
     beruhigen: 0.05,
   },
+  // Pflege: erste Aufgabe, Abstand zu zweit, kürzester Abstand, dazu Wunden, die sich entzünden
+  pflege: { erste: 12, takt: 35, kuerzest: 8, infekt: 40, tief: 30, brut: 16, viecher: 10 },
   leck: { wasser: 0.011, schaden: 0.0016, halten: 3, zurueck: 5 },
   leicht: { tempo: 2, treffer: 1.6 },
   muede: { ab: 120, schlaf: 240, nachWecken: 180, tiefste: 0.6, erholung: 2, klein: 0.5, matten: 0.6, mattenErholung: 1.6 },

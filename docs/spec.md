@@ -137,16 +137,37 @@ Station ohne Unterbruch zu einem Platz zusammen. Niemand wird je durch einen lee
 |---|---|---|---|
 | Nachladen | Ladung in den Umriss ziehen | Munition für den Schallstoss | Schallstoss lädt nur langsam selbst nach |
 | Wunde | Zuhalten, das Wasser läuft danach ab | Boot bleibt wendig | Boot wird träge, Schaden steigt langsam |
+| Wunde nähen, ab Level 2 [N] | Faden von Punkt zu Punkt ziehen | Wunde heilt | Entzündet sich nach 40 s [S] und lockt Ungeziefer an |
 | Kombüse | Zutaten nach Symbolen in den Topf ziehen | Senkt Müdigkeit einer Person | kein Nachteil |
-| Auge freiwischen | Algen vom Auge wischen | Volle Lichtstärke | Licht wird trüb, höchstens um 30 % [S] |
+| Linse putzen | Algen von der Linse wischen | Volle Lichtstärke | Licht wird trüb, höchstens um 30 % [S] |
 | Lauschen | Muschel auf die Zeichen drehen | Hinweis auf Abstecher oder Gefahr | kein Nachteil |
 
 Alle Personen dürfen Zulieferaufgaben übernehmen. In kleinen Crews kommen sie seltener und nur in ruhigen Phasen. Kein
 Level setzt eine Zulieferaufgabe voraus, ausser dem Abdichten von Lecks.
 
+### Pflege der Krake [N]
+
+Kleine Aufgaben, bei denen es der Krake danach spürbar besser geht. Wer fertig ist, liest am Fernseher und am Handy, was es
+gebracht hat. Der gute Zustand hält 75 bis 90 Sekunden [S], was liegen bleibt, bremst über 40 Sekunden immer mehr [S].
+
+| Aufgabe | Handgriff | Gepflegt | Bleibt sie liegen |
+|---|---|---|---|
+| Steuerrad ölen | Tropfen auf drei rostige Gelenke ziehen | Krake wendet flinker | wendet träge |
+| Deck schrubben | Flecken wegreiben | Wege halb so lang | Wege bis 50 % länger |
+| Algen abziehen | in Wuchsrichtung vom Arm ziehen | schwimmt schneller | schwimmt bis 20 % langsamer |
+| Adern entwirren | beide Enden auseinanderziehen | Herz bleibt kühl und leise | Herz überhitzt schneller |
+| Saugnäpfe putzen | im Kreis reiben | Arm reicht weiter | kein Nachteil |
+| Tinte sammeln | halten, bei der Marke loslassen | verjagt von selbst den nächsten Angreifer | kein Nachteil |
+| Ungeziefer | krabbelnde Tiere antippen | Kraft bleibt im Herz | saugt Kraft und vermehrt sich |
+
+- Gleichzeitig liegen höchstens so viele an [S]: 1 bei 2 Personen, 2 bei 3 bis 4, 3 bei 5 bis 7, 4 ab 8. Zu zweit kommt etwa
+  alle 35 Sekunden eine neue, mit mehr Personen öfter.
+- In Gefahren kommen bei höchstens 5 Personen keine neuen dazu. In Level 1 beginnen sie mit dem ersten Leuchtfeuer, eine
+  nach der anderen.
+
 ### Freiwillige Extrajobs [N]
 
-Jede Station bietet kleine Zusatzarbeiten für alle, die mehr tun möchten: Rohre nachziehen (Maschine, weniger Lärm),
+Jede Station bietet kleine Zusatzarbeiten für alle, die mehr tun möchten:
 Wesen fürs Logbuch anleuchten (Licht), Strömung ausreiten (Steuer, spart Strom), Fundstücke einsammeln (Arm, Material).
 Sie nützen etwas, sind nie nötig und erscheinen nie während einer Gefahr.
 

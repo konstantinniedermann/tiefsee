@@ -2,11 +2,13 @@
 
 import { hauptsache, meter } from '../spiel/ansicht.js';
 import { halbwinkel, laterne as laternenort, leistung, reichweite } from '../spiel/boot.js';
-import { muedeStufe, stationVon } from '../spiel/crew.js';
+import { inhaber, JOBS, muedeStufe, ortVon, platzOffen, stationVon, WUNDEN } from '../spiel/crew.js';
 import { klemme, richtungswort } from '../spiel/hilfen.js';
 import { ziel } from '../spiel/lagen.js';
+import { istPflege } from '../spiel/pflege.js';
 import { karteVon, kurs } from '../spiel/spiel.js';
 import { MASS, W as WERTE } from '../spiel/werte.js';
+import { brache } from '../spiel/wohl.js';
 import { bildnis } from '../zeichnen/figur.js';
 import { BLICK, krake, langerArm } from '../zeichnen/krake.js';
 import { an, eck, F, fuell, kegel, kreis, leinwand, schild, schriftart, strich, text, viel } from '../zeichnen/stift.js';
@@ -37,6 +39,12 @@ export function crewBild(G, t) {
     };
   });
 }
+
+/** Pflege und Nähte, um die sich noch niemand kümmert: Zeichen und Ort */
+const wartende = (G) =>
+  JOBS.filter((p) => (WUNDEN.includes(p) || istPflege(p)) && platzOffen(G, p) && !inhaber(G, p)).map(
+    (p) => /** @type {[string, number, number]} */ ([p.replace(/\d$/, ''), ...ortVon(G, p)]),
+  );
 
 export class LevelBild {
   constructor() {
@@ -89,6 +97,7 @@ export class LevelBild {
     if (e.typ === 'treffer' || e.typ === 'bums' || e.typ === 'panzer')
       E({ art: 'treffer', x: e.x, y: e.y, d: 0.6, farbe: e.typ === 'treffer' ? F.gefahr : F.creme });
     if (e.typ === 'fund' || e.typ === 'ranke') E({ art: 'fund', x: e.x, y: e.y, d: 0.9 });
+    if (e.typ === 'tintenwolke') E({ art: 'tinte', x: e.x, y: e.y, d: 2.4 });
     if (e.typ === 'brocken') E({ art: 'splitter', x: e.x, y: e.y, d: 1.3 });
     if (e.typ === 'angriff') E({ art: 'warn', x: e.x, y: e.y, d: 2 });
     if (e.typ === 'leuchtfeuer') E({ art: 'feuer', k: e.k, d: 2.5 });
@@ -192,6 +201,11 @@ export class LevelBild {
         markiert: G.auftrag?.st ?? null,
         mass: MASS,
         laden: G.stoss.laden,
+        wunden: G.wunden.map((w, i) => (G.lecks[i] ? null : w)),
+        viecher: G.pflege.viecher,
+        flecken: G.jobs.deck ? 0.4 + brache(G, 'deck') * 0.6 : 0,
+        bewuchs: G.jobs.algen ? 0.3 + brache(G, 'algen') * 0.7 : 0,
+        offen: wartende(G),
       }),
     );
     // Zielkreuz, solange jemand am Arm steht
@@ -422,6 +436,16 @@ export class LevelBild {
             ),
             i % 3 ? K : F.greif,
           );
+        }
+      } else if (e.art === 'tinte') {
+        // Wolke zwischen Krake und Angreifer
+        const [x, y] = [e.x - kx, e.y - ky];
+        const [mx, my] = [sx + (x - sx) * 0.55, sy + (y - sy) * 0.55];
+        g.globalAlpha = Math.min(1, u * 8) * (1 - u * u);
+        for (let i = 0; i < 12; i++) {
+          const w = i * 2.4;
+          const r = (30 + i * 13) * (0.4 + u * 1.1);
+          kreis(g, mx + Math.cos(w) * r, my + Math.sin(w) * r * 0.8, 74 - i * 2 + u * 50, i % 4 ? '#150f33' : '#2a1f5c');
         }
       } else if (e.art === 'warn') {
         // Vorankündigung: Zeichen am Bildrand oder beim Wesen

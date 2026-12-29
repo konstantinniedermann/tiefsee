@@ -2,14 +2,20 @@
 import { beleuchtet, entfernung } from './boot.js';
 import { anwesend, besetzt, erlaubt, figuren, inhaber, STATIONEN, sitzt } from './crew.js';
 import { klang, klemme, melde, richtungswort, winkelDiff, zufall, zwischen } from './hilfen.js';
+import { istPflege, pflegeGriff, verletzt } from './pflege.js';
 import { W } from './werte.js';
 
-export function leckAuf(G) {
+/** tief: Die Wunde entzündet sich schneller */
+export function leckAuf(G, tief = false) {
   const hoechstens = G.stufe <= 3 ? 1 : G.stufe <= 7 ? 2 : 3;
   const frei = [0, 1, 2].filter((i) => !G.lecks[i]);
   if (3 - frei.length >= hoechstens) return false;
-  const i = frei[Math.floor(zufall(G) * frei.length)];
-  G.lecks[i] = { dicht: 0, seit: G.zeit };
+  // Zuerst dort, wo keine alte Wunde ist
+  const heil = frei.filter((q) => !G.wunden[q]);
+  const wo = heil.length ? heil : frei;
+  const i = wo[Math.floor(zufall(G) * wo.length)];
+  G.lecks[i] = { dicht: 0, seit: G.zeit, tief };
+  G.wunden[i] = null;
   melde(G, 'leck', { i });
   return true;
 }
@@ -41,19 +47,24 @@ export function schrittJobs(G, karte, dt) {
   };
   an('laden', G.stoss.munition < W.stoss.munition && (gross || ruhig));
   an('kueche', (muedeste(G)?.m ?? 0) > 80 && G.zeit > G.pause.kueche && (gross || ruhig));
-  an('fenster', G.algen > (gross ? 0.25 : 0.5) && (gross || ruhig));
+  an('fenster', G.algen > (gross ? 0.25 : 0.4) && (gross || ruhig));
   an('funk', G.zeit > G.pause.funk && (gross || ruhig) && !G.lehre);
   for (const f of figuren(G)) {
     const j = f.job;
     if (!j || f.lauf || !f.platz) continue;
     // Gibt es an diesem Platz wieder etwas zu tun, beginnt die Aufgabe von vorn. Ist sie weg, ist man fertig.
-    const offen = j.typ === 'leck' ? !!G.lecks[f.platz.at(-1)] : !!J[f.platz];
+    const offen =
+      j.typ === 'leck'
+        ? !!G.lecks[f.platz.at(-1)]
+        : j.typ === 'naht'
+          ? !!G.wunden[f.platz.at(-1)] && !G.lecks[f.platz.at(-1)]
+          : !!J[f.platz];
     if (j.fertig) {
       j.ruhe = (j.ruhe ?? 0) + dt;
       if (offen && j.ruhe > 1.5) f.job = { typ: j.typ, n: 0 };
       continue;
     }
-    if (!offen && j.typ === 'leck') {
+    if (!offen && (j.typ === 'leck' || istPflege(j.typ))) {
       j.fertig = true;
       continue;
     }
@@ -72,6 +83,7 @@ export function schrittJobs(G, karte, dt) {
         l.dicht += (dt / W.leck.halten) * (f.leicht?.leck ? W.leicht.tempo : 1);
         if (l.dicht >= 1) {
           G.lecks[i] = null;
+          verletzt(G, i, l.tief);
           j.fertig = true;
           j.drueckt = false;
           G.statistik.jobs++;
@@ -93,6 +105,7 @@ export function jobGriff(G, karte, f, m) {
     G.statistik.jobs++;
     klang(f, 'gut');
   };
+  if (istPflege(j.typ)) return pflegeGriff(G, f, m);
   if (j.typ === 'leck') {
     if (m.s === 'druck') j.drueckt = !!m.an;
   } else if (j.typ === 'laden') {
@@ -158,7 +171,8 @@ function schrittExtras(G, karte, dt) {
       if (e && e.typ !== 'perle') G.extra[st] = null;
       continue;
     }
-    if (!besetzt(G, st)) continue;
+    // Am Herz gibt es stattdessen die Adern zu entwirren
+    if (st === 'maschine' || !besetzt(G, st)) continue;
     if (!e) {
       G.extraIn[st] -= dt;
       if (G.extraIn[st] <= 0) G.extra[st] = neuesExtra(G, karte, st);
@@ -183,9 +197,6 @@ function schrittExtras(G, karte, dt) {
           G.statistik.logbuch++;
         }
       }
-    } else if (e.typ === 'rohre') {
-      ok = e.offen.every((v) => !v);
-      if (ok) G.rohreBis = G.zeit + 45;
     } else if (e.typ === 'perle') ok = G.genommen.includes(e.id);
     if (ok) {
       G.statistik.extras++;
@@ -213,7 +224,6 @@ function neuesExtra(G, karte, st) {
     return best;
   };
   if (st === 'steuer') return { typ: 'reiten', t: 0, n: 0, w: b.kurs + zwischen(G, -0.7, 0.7) };
-  if (st === 'maschine') return { typ: 'rohre', t: 0, offen: [true, true, true] };
   if (st === 'licht') {
     let w = G.wesen.find((q) => q.typ === 'qualle' && !q.bekannt && entfernung(G, q.x, q.y) < 1100);
     if (!w) {

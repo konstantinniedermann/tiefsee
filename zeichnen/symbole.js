@@ -29,6 +29,32 @@ const S = {
     strich(g, 'M-15 0Q0 -17 15 0Q0 17 -15 0Z', 3.6, f);
     kreis(g, 0, 0, 5, f);
   },
+  oel: (g, f) => fuell(g, 'M0 -17Q12 -2 12 5A12 12 0 0 1 -12 5Q-12 -2 0 -17ZM-7 5Q-6 12 1 12Q-3 9 -3 3Z', f),
+  deck: (g, f) => {
+    fuell(g, 'M-15 -8H15V3H-15Z', f);
+    strich(g, 'M-11 5V13M-4 5V13M4 5V13M11 5V13', 3.6, f);
+  },
+  algen: (g, f) => strich(g, 'M-9 15Q-16 2 -9 -5T-9 -16M1 15Q-6 2 2 -4T1 -16M11 15Q4 4 11 -4T11 -14', 4, f),
+  adern: (g, f) => strich(g, 'M-16 6C-4 6 8 -14 0 -14S-4 14 4 14S4 -6 16 -6', 4.4, f),
+  naepfe: (g, f) => {
+    g.beginPath();
+    g.arc(0, 0, 12, 0, 7);
+    g.strokeStyle = f;
+    g.lineWidth = 5;
+    g.stroke();
+    kreis(g, 0, 0, 4.5, f);
+  },
+  tinte: (g, f) => {
+    kreis(g, -6, 3, 9, f);
+    kreis(g, 6, 4, 8, f);
+    kreis(g, 1, -6, 9, f);
+    strich(g, 'M12 -8L16 -12M-12 -9L-16 -12', 4, f);
+  },
+  viecher: (g, f) => {
+    fuell(g, 'M-13 0Q-8 -10 3 -9Q14 -5 14 0Q14 5 3 9Q-8 10 -13 0Z', f);
+    strich(g, 'M-6 0L-9 -15M1 0L0 -16M7 0L10 -14M-6 0L-9 15M1 0L0 16M7 0L10 14', 3, f);
+  },
+  naht: (g, f) => strich(g, 'M-15 0H15M-10 -8L-6 8M-2 -8L2 8M6 -8L10 8', 3.6, f),
   funk: (g, f) => strich(g, 'M0 14V0M0 0Q-14 -3 -14 -16Q0 -14 0 0Q0 -14 14 -16Q14 -3 0 0', 3.6, f),
   ping: (g, f) => {
     kreis(g, -9, 0, 5, f);

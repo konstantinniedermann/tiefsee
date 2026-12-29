@@ -2,6 +2,7 @@
 import { beleuchtet, schaden } from './boot.js';
 import { klemme, melde, zufall, zwischen } from './hilfen.js';
 import { leckAuf } from './jobs.js';
+import { tinteLos } from './pflege.js';
 import { W } from './werte.js';
 
 export function neuesWesen(G, typ, x, y, mehr = {}) {
@@ -99,6 +100,12 @@ export function schrittWesen(G, karte, dt) {
       if (hell) w.t -= dt * (1 - W.wesen.licht);
       const dran = !jagd.some((q) => q !== w && (q.zust === 'anzeige' || q.zust === 'vorstoss'));
       if (w.t > W.wesen.lauern && dran && !G.aufstieg && d < 1350) {
+        if (!w.neugierig && tinteLos(G, w)) {
+          Object.assign(w, { zust: 'flucht', t: 0, fluchtW: Math.atan2(-dy, -dx) });
+          G.meldung = { text: 'Tinte! Es sieht euch nicht mehr', bis: G.zeit + 3, art: 'gut' };
+          G.statistik.vertrieben++;
+          continue;
+        }
         w.zust = 'anzeige';
         w.t = 0;
         melde(G, 'angriff', { x: w.x, y: w.y, w: Math.atan2(-dy, -dx) });

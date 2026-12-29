@@ -116,7 +116,6 @@ export class Mensch {
       ]);
   }
   async maschine(i) {
-    if (i.extra?.offen) for (let k = 0; k < i.extra.offen.length; k++) if (i.extra.offen[k]) await this.tippe(`v${k}`);
     // Etwa einmal pro Spielsekunde, der Zeitraffer läuft sechsfach
     if (i.heiss || i.druck > 0.9 || Date.now() - (this.schlag ?? 0) < 200) return;
     this.schlag = Date.now();
@@ -169,6 +168,12 @@ export class Mensch {
       const p = [];
       for (let y = f.y + 10; y < f.y + f.h; y += 26) p.push([50, y], [120, y], [195, y], [270, y], [340, y]);
       return this.zieh(p);
+    }
+    if (j.tat !== undefined) {
+      this.tat[j.typ] = (this.tat[j.typ] ?? 0) + 1;
+      if (j.typ === 'tinte') return this.tippe('tinte', 1500);
+      const weg = await this.s.evaluate(() => /** @type {any} */ (window).handy.pflege());
+      return weg.length && this.zieh(weg);
     }
     const f = this.mitte('funk');
     if (!f) return;

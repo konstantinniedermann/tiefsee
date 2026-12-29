@@ -3,11 +3,24 @@
 import { AUSBAUTEN } from './ausbau.js';
 import { bauAnsicht } from './bauen.js';
 import { beben } from './beben.js';
-import { entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
-import { aufteilung, darf, doppelOffen, gebeten, inhaber, JOBS, muedeStufe, STATIONEN, sitzt, stationVon } from './crew.js';
+import { armweite, entfernung, erkennbar, freierArm, halbwinkel, hat, leistung, reichweite } from './boot.js';
+import {
+  aufteilung,
+  darf,
+  doppelOffen,
+  gebeten,
+  inhaber,
+  JOBS,
+  muedeStufe,
+  platzOffen,
+  STATIONEN,
+  sitzt,
+  stationVon,
+} from './crew.js';
 import { STATIONSNAME } from './einstieg.js';
 import { rund } from './hilfen.js';
 import { ziel } from './lagen.js';
+import { istPflege, pflegeAnsicht } from './pflege.js';
 import { karteVon, kurs } from './spiel.js';
 import { W } from './werte.js';
 import { feindlich } from './wesen.js';
@@ -20,7 +33,7 @@ function plan(G) {
   for (const st of STATIONEN)
     stationen[st] = { p: (doppelOffen(G, st) ? [1, 2] : [1]).map((i) => wer(inhaber(G, st + i))), dran: G.auftrag?.st === st };
   const jobs = {};
-  for (const j of JOBS) if (j.startsWith('leck') ? G.lecks[j.at(-1)] : G.jobs[j]) jobs[j] = wer(inhaber(G, j));
+  for (const j of JOBS) if (platzOffen(G, j)) jobs[j] = wer(inhaber(G, j));
   return { stationen, jobs };
 }
 
@@ -78,7 +91,6 @@ const STATION = {
   },
   maschine(G, f) {
     const s = G.strom;
-    const e = G.extra.maschine;
     return {
       druck: rund(s.druck, 2),
       hitze: rund(s.hitze, 1),
@@ -88,7 +100,6 @@ const STATION = {
       darfHerz: darf(G, f, 'herz'),
       darfKabel: darf(G, f, 'kabel'),
       batterie: hat(G, 'batterie'),
-      extra: e ? { typ: e.typ, offen: e.offen } : null,
     };
   },
   arm(G, f) {
@@ -124,6 +135,7 @@ const STATION = {
       darfZiel: darf(G, f, 'ziel'),
       darfGreif: darf(G, f, 'greif'),
       daneben: f.daneben ?? 0,
+      weite: Math.round(armweite(G)),
       extra: G.extra.arm ? { typ: 'perle' } : null,
     };
   },
@@ -230,8 +242,16 @@ const WOZU = {
   leck: () => 'Halt zu, sonst läuft sie voll',
   laden: () => 'Damit der Arm stossen kann',
   kueche: (j) => (j.wem ? `Suppe macht ${j.wem} munter` : 'Suppe macht munter'),
-  fenster: () => 'Trübes Auge, kurzes Licht',
+  fenster: () => 'Trübe Linse, kurzes Licht',
   funk: () => 'Lausch, wo ein Fund liegt',
+  oel: () => 'Geölt wendet die Krake flinker',
+  deck: () => 'Sauber lauft ihr doppelt so schnell',
+  algen: () => 'Ohne Algen schwimmt sie schneller',
+  adern: () => 'Entwirrt bleibt das Herz kühl',
+  naepfe: () => 'Sauber reicht der Arm weiter',
+  tinte: () => 'Tinte verjagt den nächsten Angreifer',
+  viecher: () => 'Sie saugen Kraft. Weg damit!',
+  naht: () => 'Näh sie zu, sonst entzündet sie sich',
 };
 const WIRKUNG = {
   leck: () => 'Zu! Das Wasser läuft ab',
@@ -239,6 +259,14 @@ const WIRKUNG = {
   kueche: (j) => (j.wem ? `${j.wem} ist wieder munter` : 'Alle sind munter'),
   fenster: () => 'Das Licht reicht wieder weit',
   funk: () => 'Gehört! Schau zum Fernseher',
+  oel: () => 'Die Krake wendet jetzt flinker',
+  deck: () => 'Alle laufen doppelt so schnell',
+  algen: () => 'Sie schwimmt jetzt schneller',
+  adern: () => 'Das Herz bleibt jetzt kühl',
+  naepfe: () => 'Der Arm reicht jetzt weiter',
+  tinte: () => 'Die Tintenwolke ist bereit',
+  viecher: () => 'Alle weg! Die Kraft bleibt',
+  naht: () => 'Diese Wunde heilt jetzt',
 };
 
 /** Kurzer Satz im Band oben. art steuert die Farbe. */
@@ -326,7 +354,6 @@ function hinweis(G, f) {
       text: {
         reiten: 'Extra: Reite die Strömung',
         logbuch: 'Extra: Leuchte die Qualle an',
-        rohre: 'Extra: Tippe, wo es zischt',
         perle: 'Extra: Perle in Reichweite',
       }[e.typ],
       art: 'extra',
@@ -372,7 +399,12 @@ export function ansicht(G, id) {
   if (G.phase === 'level' && !G.szene) {
     if (G.aufstieg) v.aufstieg = { t: Math.ceil(G.aufstieg.t), n: rund(Math.min(1, G.aufstieg.zuege / G.aufstieg.noetig), 2) };
     else if (st) v.i = { st, ...STATION[st](G, f) };
-    else if (f.job && sitzt(f)) v.job = { typ: f.job.typ, fertig: !!f.job.fertig, ...(f.job.fertig ? {} : JOB[f.job.typ](G, f)) };
+    else if (f.job && sitzt(f))
+      v.job = {
+        typ: f.job.typ,
+        fertig: !!f.job.fertig,
+        ...(f.job.fertig ? {} : istPflege(f.job.typ) ? pflegeAnsicht(G, f) : JOB[f.job.typ](G, f)),
+      };
   }
   if (G.phase === 'hafen') {
     const h = G.hafen;

@@ -37,6 +37,10 @@ const EREIGNIS = {
   ankunft: 'krake-ruf',
   antwort: 'krake-ruf',
   funk: 'ping-echo',
+  viecher: 'arm-daneben',
+  infekt: 'warnung',
+  gepflegt: 'leck-dicht',
+  tintenwolke: 'wesen-flucht',
 };
 const UMGEBUNG = ['umgebung-tiefe', 'umgebung-kelp', 'umgebung-wrack', 'umgebung-graben'];
 

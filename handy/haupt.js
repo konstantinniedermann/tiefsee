@@ -8,6 +8,7 @@ import { B as BAUSTAND, bauen } from './bauen.js';
 import { B, Blatt } from './blatt.js';
 import { bebe, beiLeichter, kannBeben, notfall, spuere, vergissFehler } from './hilfe.js';
 import { aufgabe, gedrosselt, INSTRUMENT, L, pumpe, TITEL, uebernimm, vergiss } from './instrumente.js';
+import { P as PFLEGESTAND, vergissPflege } from './pflege.js';
 
 /** @type {any} */
 const $ = (id) => document.getElementById(id);
@@ -133,7 +134,10 @@ function empfange(d) {
   if (v.platz !== alt.platz) vergissFehler();
   if (v.platz !== alt.platz || !!v.schlaf !== alt.schlaf || !!v.aufstieg !== alt.aufstieg || v.hafen?.bau?.nr !== alt.bau)
     bl.loslassen();
-  if (v.job?.typ !== alt.job) Object.assign(L, { wasch: null, dreh: 0 });
+  if (v.job?.typ !== alt.job) {
+    Object.assign(L, { wasch: null, dreh: 0 });
+    vergissPflege();
+  }
   if (v.klang && v.klang.n !== alt.klang && alt.klang !== undefined) ton.spiele(v.klang.typ);
   // Zu Beginn der Lektion steht das Rad wieder gerade
   if (d.dran === 'steuer' && v.i) uebernimm(v.i);
@@ -534,14 +538,17 @@ function plan(H) {
     });
     if (n === 1) symbol(g, st, x + b / 2, y0 + 150, 0.5, K);
   });
+  // Viele Aufgaben rücken zusammen, damit alle in die Reihe passen
+  const eng = Math.min(1, 7 / jobs.length);
   jobs.forEach(([j, wer], i) => {
-    const x = 195 + (i - (jobs.length - 1) / 2) * 52;
+    const x = 195 + (i - (jobs.length - 1) / 2) * 52 * eng;
     const y = y0 + 40;
     const ich = v.platz === j;
     const not = j.startsWith('leck');
-    kreis(g, x, y, 23, not && Math.sin(o.t * 6) > 0 ? F.gefahr : ich ? F.creme : wer ? '#c2682c' : F.gold);
-    symbol(g, j.replace(/\d/, ''), x, y, 0.95, K);
-    if (!wer) bl.flaeche(x - 26, y - 26, 52, 50, { id: j, tipp: () => sende({ a: 'platz', p: j }) });
+    kreis(g, x, y, 27 * eng, K);
+    kreis(g, x, y, 23 * eng, not && Math.sin(o.t * 6) > 0 ? F.gefahr : ich ? F.creme : wer ? '#c2682c' : F.gold);
+    symbol(g, j.replace(/\d/, ''), x, y, 0.95 * eng, K);
+    if (!wer) bl.flaeche(x - 26 * eng, y - 26, 52 * eng, 50, { id: j, tipp: () => sende({ a: 'platz', p: j }) });
   });
 }
 function anfrage(H) {
@@ -643,7 +650,14 @@ function hilfekarte(H) {
   } else text(g, 'Dieser Browser kann nicht vibrieren', 195, y + 344, 20, { farbe: '#4a2a1a', breit: 320 });
 }
 
-/** @type {any} */ (window).handy = { ansicht: () => v, blatt: bl, sende, dreh: () => L.dreh, bau: () => BAUSTAND };
+/** @type {any} */ (window).handy = {
+  ansicht: () => v,
+  blatt: bl,
+  sende,
+  dreh: () => L.dreh,
+  bau: () => BAUSTAND,
+  pflege: () => PFLEGESTAND.weg,
+};
 document.fonts.load('800 40px Tief').finally(() => {
   verbinde();
   requestAnimationFrame(runde);

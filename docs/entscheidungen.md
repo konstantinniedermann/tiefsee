@@ -38,3 +38,6 @@ Was Session 4 selbst entschieden hat, mit Begründung. Freigegebene Vorgaben ste
 | Doppeltipp für besetzte Plätze | Auch bei Computer-Mitspielern. Der erste Tipp fragt nach, eine offene Anfrage lässt sich zurückziehen, je Person gibt es nur eine | Dritter Spieltest: Man löste den Tausch aus Versehen aus |
 | Vibration | Drei Muster, mindestens 5 s Abstand, Test auf der «?»-Karte (`spiel/beben.js`, `handy/hilfe.js`). Impulse unter 20 ms gibt es nicht mehr | Ein Android-Gerät blieb still, die Ursache ist unbekannt. Der Test zeigt, ob es am Browser liegt |
 | Hilfen bei Liegengebliebenem | Nach 10 s ein Satz mit Grund und Handgriff, am Fernseher und bei einer Person (`spiel/anstoss.js`). Tiefster Rang unter den Hauptsachen | Dritter Spieltest: Der Sinn der kleinen Aufträge war nicht klar |
+| Pflege statt Punkte | Sieben kleine Aufgaben und das Nähen, jede mit eigenem Handgriff. Gepflegt wirkt es eine Weile, liegen gelassen bremst es | Dritter Spieltest: mehr Minispiele, und der Sinn muss spürbar sein. Eine Wirkung im Spiel erklärt mehr als ein Text |
+| Linse statt Auge | Die bestehende Aufgabe «Auge freiwischen» heisst «Linse putzen» | Der Nutzer nannte sie so, und es geht um das Licht der Laterne |
+| Adern statt Rohre | Der Extrajob «Rohre» entfällt, das Entwirren der Adern ersetzt ihn | Zwei ähnliche Aufgaben am Herz hätten sich gestört |

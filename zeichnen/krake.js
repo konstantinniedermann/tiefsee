@@ -287,6 +287,13 @@ export const BLICK = {
   arm1: 1,
   arm2: -1,
   laden: 1,
+  naht0: -1,
+  naht1: 1,
+  naht2: -1,
+  algen: 1,
+  naepfe: 1,
+  oel: 1,
+  adern: -1,
   leck0: -1,
   leck1: 1,
   leck2: -1,
@@ -305,7 +312,7 @@ const RISSE = [
 /**
  * Zeichnet die ganze Krake um den Nullpunkt.
  * @param {CanvasRenderingContext2D} g
- * @param {{t: number, gross?: boolean, ausbau?: string[], zug?: number[], blick?: number[], lampe?: number[], hell?: number, puls?: number, crew?: any[], wasser?: number, lecks?: any[], huelle?: number, armFrei?: boolean[], markiert?: string|null, druck?: number, mass?: number, laden?: number, fracht?: string|null}} o
+ * @param {{t: number, gross?: boolean, ausbau?: string[], zug?: number[], blick?: number[], lampe?: number[], hell?: number, puls?: number, crew?: any[], wasser?: number, lecks?: any[], huelle?: number, armFrei?: boolean[], markiert?: string|null, druck?: number, mass?: number, laden?: number, fracht?: string|null, wunden?: any[], viecher?: number, flecken?: number, bewuchs?: number, offen?: [string, number, number][]}} o
  */
 export function krake(g, o) {
   const { t, gross = false, ausbau = [], zug = [0, 0], blick = [0, 0], lampe = [430, -330], crew = [], mass = 1 } = o;
@@ -322,6 +329,7 @@ export function krake(g, o) {
   g.lineCap = 'round';
   g.stroke();
   ARME.forEach(([x, y, f, len], i) => arm(g, x, y, [f, 1], zug, len, 76, false, t, i, flaum));
+  if (o.bewuchs) bewuchs(g, o.bewuchs, t);
   if (o.armFrei?.[0] !== false) arm(g, 60, 210, [0.5, 1], zug, 560, 80, true, t, 8, flaum);
   if (ausbau.includes('arm') && o.armFrei?.[1] !== false) arm(g, -90, 200, [-0.25, 1], zug, 590, 80, true, t, 3, flaum);
   g.drawImage(bild(gross, ausbau, mass), -380, -480, 760, 760);
@@ -342,6 +350,7 @@ export function krake(g, o) {
     g.lineWidth = 6;
     g.stroke();
   }
+  pflegebild(g, o, t);
   for (const f of crew) figur(g, f.hut, f);
   if (o.wasser > 0.01) {
     g.save();
@@ -404,4 +413,67 @@ export function krake(g, o) {
   }
   laterne(g, lx, ly, ausbau.includes('licht') ? 1.6 : 1, o.hell ?? 1);
 }
+/** Algen, die an den Armansätzen wuchern. n: 0 bis 1 */
+function bewuchs(g, n, t) {
+  [-236, -176, -112, 120, 184, 244].forEach((x, i) => {
+    const l = 46 + n * 70 + (i % 3) * 12;
+    for (const q of [-1, 0, 1]) {
+      const s = Math.sin(t * 1.6 + i + q) * 10;
+      const d = new Path2D(`M${x + q * 9} ${226 - Math.abs(x) * 0.08}q${q * 14 + s} ${l * 0.5} ${q * 10 - s} ${l}`);
+      strich(g, d, 13, K);
+      strich(g, d, 7, q ? '#5f8a3a' : '#7aa348');
+    }
+  });
+}
+/** Was im Bauch Pflege braucht: Flecken, Ungeziefer, offene Nähte, dazu ein Zeichen, wo eine Aufgabe wartet */
+function pflegebild(g, o, t) {
+  if (o.flecken)
+    for (const [x, b] of [
+      [-120, 34],
+      [-40, 22],
+      [70, 40],
+      [120, 18],
+    ]) {
+      g.globalAlpha = 0.5 + o.flecken * 0.5;
+      fuell(g, `M${x} -14Q${x + b / 2} -27 ${x + b} -14Z`, '#3c4a2c');
+      g.globalAlpha = 1;
+    }
+  (o.wunden ?? []).forEach((w, i) => {
+    if (!w) return;
+    const [x, y] = [
+      [-292, 40],
+      [294, 40],
+      [-18, 104],
+    ][i];
+    const glut = w.entzuendet ? 0.6 + Math.sin(t * 5) * 0.4 : 0;
+    if (glut) {
+      g.globalAlpha = glut * 0.5;
+      kreis(g, x, y, 40, '#b9d04a');
+      g.globalAlpha = 1;
+    }
+    const quer = i === 2;
+    an(g, x, y, 1, quer ? 0 : Math.PI / 2, () => {
+      strich(g, 'M-26 0H26', 11, K);
+      strich(g, 'M-24 0H24', 5, w.entzuendet ? '#d6e85a' : F.gefahr);
+    });
+  });
+  for (let k = 0; k < (o.viecher ?? 0); k++) {
+    const a = t * (0.5 + (k % 4) * 0.12) + k * 2.1;
+    const x = Math.sin(a) * 215;
+    const y = k % 2 ? 121 : -27;
+    an(g, x, y, [Math.cos(a) > 0 ? 1.5 : -1.5, 1.5], 0, () => {
+      const s = Math.sin(t * 18 + k) * 3;
+      strich(g, `M-7 -3L${Math.round(-11 + s)} 5M0 -3V5M7 -3L${Math.round(11 - s)} 5M13 -6L20 -13`, 2.6, K);
+      fuell(g, 'M-15 -2Q-12 -14 3 -13Q15 -10 17 -3Q8 2 -15 -2Z', K);
+      strich(g, 'M-6 -11Q-3 -6 -4 -3M3 -11Q6 -7 5 -3', 2.6, F.gefahr);
+    });
+  }
+  for (const [name, x, y] of o.offen ?? []) {
+    const h = y - 74 + Math.sin(t * 3 + x) * 3;
+    kreis(g, x, h, 21, K);
+    kreis(g, x, h, 17, F.gold);
+    symbol(g, name, x, h, 0.68, K);
+  }
+}
+
 export { symbol };

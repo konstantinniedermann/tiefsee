@@ -8,8 +8,8 @@ import { beitreten, handle, neuesSpiel, schritt, starte } from '../spiel/spiel.j
 const ERLAUBT = {
   steuer: 'st kurs fahrt darfKurs darfFahrt v tempo meter strom ziel art fern extra still',
   licht: 'st w ziel halb breite weit kraft trueb darfKegel darfPing bereit ping alter ort extra',
-  maschine: 'st druck hitze heiss laerm kabel darfHerz darfKabel batterie extra',
-  arm: 'st w d dinge munition laden kraft frei haelt arm darfZiel darfGreif daneben extra',
+  maschine: 'st druck hitze heiss laerm kabel darfHerz darfKabel batterie',
+  arm: 'st w d dinge munition laden kraft frei haelt arm darfZiel darfGreif daneben weite extra',
 };
 const GEMEINSAM =
   'phase ich platz laeuft muede schlaf klang hinweis dran hilf plan anfrage gebeten beben gefahr lehre einfach gelernt i job aufstieg hafen szene crew helfer klar weiter';
