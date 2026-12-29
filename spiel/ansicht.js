@@ -19,6 +19,7 @@ import {
   stationVon,
 } from './crew.js';
 import { STATIONSNAME } from './einstieg.js';
+import { szenenteil } from './geschichte.js';
 import { rund } from './hilfen.js';
 import { ziel } from './lagen.js';
 import { istPflege, pflegeAnsicht } from './pflege.js';
@@ -407,7 +408,14 @@ export function ansicht(G, id) {
     hafen: null,
     crew: n,
     helfer: aufteilung(G.stufe)[1],
-    szene: G.szene ? { gelesen: !!f.gelesen, fehlen: anwesend(G).filter((q) => !q.bot && !q.gelesen).length } : null,
+    szene: G.szene
+      ? {
+          gelesen: !!f.gelesen,
+          fehlen: anwesend(G).filter((q) => !q.bot && !q.gelesen).length,
+          st: stationVon(f.platz) ?? null,
+          jetzt: szenenteil(G).st ?? null,
+        }
+      : null,
     stueck:
       f.stueckwahl && !G.szene && !wahlRuht(G)
         ? {

@@ -1,6 +1,7 @@
 // Fernsehseite: führt den einzigen Spielstand, zeichnet und verbindet die Handys.
 import { BotCrew } from '../bots/bot.js';
 import { AUSBAUTEN, liesCode } from '../spiel/ausbau.js';
+import { szenenteil } from '../spiel/geschichte.js';
 import { leckAuf } from '../spiel/jobs.js';
 import { LEVELS } from '../spiel/levels/alle.js';
 import {
@@ -21,6 +22,7 @@ import { rufeRammer } from '../spiel/wesen.js';
 import { Ton } from '../ton/ton.js';
 import { F, fuell, schild, setzeSchrift, text } from '../zeichnen/stift.js';
 import { LevelBild } from './bild.js';
+import { buch, buchZu, untertitel } from './buch.js';
 import { kapitel } from './geschichte.js';
 import { Leitung } from './leitung.js';
 import { hafen, qrBild, schluss, warteraum } from './szenen.js';
@@ -83,6 +85,7 @@ function setzeFort() {
   delete s.wann;
   delete s.gemerkt;
   delete s.weiter;
+  s.angehalten = false;
   if (s.phase === 'level') zumFeuer(s);
   for (const f of Object.values(s.figuren)) if (!f.bot) f.da = false;
   setzeSpiel(s);
@@ -157,9 +160,10 @@ function runde(jetzt) {
   G.gemerkt = !!gemerkt && G.phase === 'warten';
   if (G.weiter) setzeFort();
   rest += dt * raffer;
-  zeit += dt;
+  if (!G.pausiert) zeit += dt;
+  G.stimme = ton.stimme;
   while (rest >= SCHRITT) {
-    bots.takt(G);
+    if (!G.pausiert) bots.takt(G);
     schritt(G);
     rest -= SCHRITT;
   }
@@ -174,6 +178,9 @@ function runde(jetzt) {
   }
   leitung.takt(jetzt);
   ton.lage(G, dt);
+  ton.halte(G.pausiert);
+  ton.erzaehle(G.phase === 'level' && G.szene && G.level === 1 ? szenenteil(G).k : null);
+  if (!G.szene) buchZu();
   const t0 = performance.now();
   zeichne(dt);
   if (bildzeit) {
@@ -191,22 +198,30 @@ function runde(jetzt) {
   sparen(dt);
   leiste();
 }
+/** Untertitel: von Hand mit U, sonst nur, wenn keine Stimme da ist */
+let mitlesen = null;
 function zeichne(dt) {
-  if (G.phase === 'warten') warteraum(g, G, zeit, info, qr, gemerkt);
-  else if (G.phase === 'level' && G.szene) kapitel(g, G, zeit);
-  else if (G.phase === 'level') {
-    if (!bild.welt) bild.setze(G.level);
-    bild.zeichne(g, G, zeit, dt, rest);
-  } else if (G.phase === 'hafen') hafen(g, G, zeit);
-  else schluss(g, G, zeit);
+  spielbild(dt);
   if (G.pausiert) {
     g.fillStyle = 'rgba(11,9,32,.72)';
     g.fillRect(0, 0, 1920, 1080);
     text(g, 'Pause', 960, 300, 150, { rand: 20 });
-    text(g, 'Handy entsperren oder neu scannen', 960, 390, 60);
+    text(g, G.angehalten ? 'Leertaste: weiter' : 'Handy entsperren oder neu scannen', 960, 390, 60);
     if (qr) g.drawImage(qr, 780, 440, 360, 360);
   }
   if (getrennt && G.phase !== 'warten') text(g, 'Verbindung unterbrochen …', 960, 1050, 50, { rand: 12 });
+}
+function spielbild(dt) {
+  if (G.phase === 'warten') warteraum(g, G, zeit, info, qr, gemerkt);
+  else if (G.phase === 'level' && G.szene && G.level > 1) kapitel(g, G, zeit);
+  else if (G.phase === 'level') {
+    if (!bild.welt) bild.setze(G.level);
+    const level = (ziel) => bild.zeichne(ziel, G, zeit, G.pausiert ? 0 : dt, G.pausiert ? 0 : rest);
+    if (!G.szene) return level(g);
+    buch(g, G, zeit, level);
+    if (mitlesen ?? !ton.stimmeDa) untertitel(g, G);
+  } else if (G.phase === 'hafen') hafen(g, G, zeit);
+  else schluss(g, G, zeit);
 }
 function hinweis(s) {
   g.fillStyle = F.tiefe[3];
@@ -279,6 +294,12 @@ $('menuknopf').onclick = () => menu(!menuOffen);
 document.addEventListener('keydown', (e) => {
   ton.start();
   if (e.target === $('code')) return;
+  if (e.key === ' ' && G.phase !== 'warten' && !e.repeat) {
+    // Sonst löst die Leertaste zusätzlich den zuletzt geklickten Knopf aus
+    e.preventDefault();
+    G.angehalten = !G.angehalten;
+  }
+  if (e.key === 'u' || e.key === 'U') mitlesen = !(mitlesen ?? !ton.stimmeDa);
   if (e.key === 't' || e.key === 'T') menu(!menuOffen);
   if (e.key === '+') setzeBots(G, anzahlBots() + 1);
   if (e.key === '-') setzeBots(G, anzahlBots() - 1);

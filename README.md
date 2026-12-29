@@ -24,6 +24,9 @@ Warteraum mit **+** dazu, damit geht es auch allein.
 Das Spiel bringt einfache Platzhalter mit. Eigene Aufnahmen kommen als `audio/<name>.wav` oder `.mp3` dazu, die Namen stehen in
 [docs/audio.md](docs/audio.md). Danach `npm run ton` (nur auf dem Mac, nutzt `afconvert`). Eigene Aufnahmen bleiben ausserhalb von Git.
 
+Der Vorspann ist vertont. `npm run ton` legt dafür eine Computerstimme an, eigene Aufnahmen entstehen nach
+[docs/erzaehler.md](docs/erzaehler.md). Ohne Stimme erscheinen Untertitel, `U` schaltet sie um. Die Leertaste am Fernsehgerät ist die Pause.
+
 ## Aufgabe → Pfade
 
 | Aufgabe | Pfade |

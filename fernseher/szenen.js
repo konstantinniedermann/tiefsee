@@ -11,7 +11,7 @@ import { krake } from '../zeichnen/krake.js';
 import { an, eck, F, fuell, kegel, kreis, leinwand, schild, strich, text, viel } from '../zeichnen/stift.js';
 import { AUSBAUBILD, symbol } from '../zeichnen/symbole.js';
 import { haus } from '../zeichnen/welt.js';
-import { augen, riese, wesen } from '../zeichnen/wesen.js';
+import { augen, ding, wesen } from '../zeichnen/wesen.js';
 import { crewBild } from './bild.js';
 
 const K = F.schwarz;
@@ -71,14 +71,18 @@ export function qrBild(info) {
 
 /** Bilder der Einführung, je rund acht Sekunden */
 const BILDER = [
-  { text: 'Weckt, was tief unten schläft', zeichne: bildSchlaf },
+  { text: 'Holt die letzte Glut nach Hause', zeichne: bildGlut },
   { text: 'Wir leben im Bauch der Krake', zeichne: bildCrew },
   { text: 'Dein Handy ist deine Station', zeichne: bildHandy },
   { text: 'Redet! Jede Person weiss etwas anderes', zeichne: bildReden },
 ];
-function bildSchlaf(g, t, u) {
-  an(g, 400, 420, 0.5, 0, () => riese(g, 0, 0, Math.max(0, u - 0.6) * 1.2, t, '#0f0d2c', 0));
-  an(g, 130, 150, 0.2, 0, () => krake(g, { t, zug: [0.3, 0.5], blick: [0.5, 1], lampe: [420, 420], crew: [] }));
+function bildGlut(g, t, u) {
+  [70, 190, 560, 640].forEach((x, i) =>
+    haus(g, x, 600, 84, 130 + ((i * 67) % 110), 2, K, u > 0.55 ? F.creme : '#262350', u > 0.55 ? F.gold : '#262350'),
+  );
+  const x = 640 - Math.min(1, u * 1.5) * 260;
+  an(g, x, 250, 0.3, 0, () => krake(g, { t, zug: [-0.7, 0.1], blick: [-1, 0.2], lampe: [-420, -100], crew: [] }));
+  ding(g, { art: 'boje' }, x + 20, 430, t, true);
 }
 function bildCrew(g, t, u) {
   const vx = Math.sin(t * 0.8);

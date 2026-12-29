@@ -76,6 +76,8 @@ export class LevelBild {
       v: 8 + Math.random() * 16,
     }));
     this.teile = 1;
+    /** Wie weit die Anzeigen schon im Bild sind */
+    this.da = 1;
     /** Wie fest die Scheren zu sind */
     this.griff = 0;
     /** @type {{c: HTMLCanvasElement, g: CanvasRenderingContext2D}|null} */
@@ -100,6 +102,8 @@ export class LevelBild {
     this.haefen = [[ax, ay], ...(nr < 4 ? [[zx, zy]] : [])].map(([x, y]) => ({
       x,
       y,
+      // Im Hafen brennt Licht, darum sieht man den Grund, auf dem die Häuser stehen
+      grund: Array.from({ length: 23 }, (_, i) => [x - 500 + i * 50, boden(x - 500 + i * 50, y)]),
       h: [-420, -260, 250, 390, 520].map((d, i) => ({
         x: x + d,
         b: boden(x + d, y),
@@ -237,7 +241,7 @@ export class LevelBild {
       scheren(g, p[0], p[1], sx, sy, this.griff, t);
     }
     // Zielkreuz, solange jemand am Arm steht
-    if (Object.values(G.figuren).some((q) => q.platz?.startsWith('arm') && !q.lauf)) {
+    if (!G.szene && Object.values(G.figuren).some((q) => q.platz?.startsWith('arm') && !q.lauf)) {
       const px = sx + Math.cos(z.w) * Math.min(z.d, 760);
       const py = sy + Math.sin(z.w) * Math.min(z.d, 760);
       g.beginPath();
@@ -270,9 +274,14 @@ export class LevelBild {
       }
       g.globalAlpha = 1;
     }
+    // Im Buch ist das Level nur ein Bild. Danach schieben sich die Anzeigen von aussen herein.
+    this.da = G.szene ? 0 : Math.min(1, this.da + dt / 1.2);
+    if (G.szene) return;
     const { haupt, blase } = hauptsache(G);
     if (!G.halt) this.ansagen(g, G, blase, sx, sy, t);
-    this.anzeige(g, G, haupt, t, dt);
+    const weg = (1 - this.da) ** 3;
+    if (!weg) return this.anzeige(g, G, haupt, t, dt);
+    an(g, 960, 540, 1 + weg * 0.35, 0, () => an(g, -960, -540, 1, 0, () => this.anzeige(g, G, haupt, t, dt)));
   }
 
   kegelwelt(ziel, G, { W, D, kx, ky, lx, ly, t }) {
@@ -338,6 +347,20 @@ export class LevelBild {
       q.addColorStop(1, 'rgba(255,169,78,0)');
       g.fillStyle = q;
       g.fillRect(0, 0, 1920, 1080);
+      const P = h.grund.map(([x, y]) => [x - kx, y - ky - 10]);
+      fuell(
+        g,
+        new Path2D(
+          viel([
+            [P[0][0] - 620, P[0][1] + 900],
+            [P[0][0] - 90, P[0][1] + 50],
+            ...P,
+            [P.at(-1)[0] + 90, P.at(-1)[1] + 50],
+            [P.at(-1)[0] + 620, P.at(-1)[1] + 900],
+          ]),
+        ),
+        K,
+      );
       for (const s of h.h) haus(g, s.x - kx, s.b - ky, s.w, s.h, Math.max(1, Math.floor(s.h / 90)), K);
       g.restore();
     }

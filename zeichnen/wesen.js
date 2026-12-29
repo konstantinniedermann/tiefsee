@@ -431,7 +431,9 @@ export function ding(g, f, x, y, t, hell) {
     an(g, x, y + w, 1.25, Math.sin(t) * 0.12, () => {
       strich(g, 'M0 44Q-24 90 8 130T0 190', 6, K);
       fuell(g, 'M-34 46L-20 -20H20L34 46Q0 62 -34 46Z', K);
-      fuell(g, 'M-24 38L-19 12H19L24 38Q0 48 -24 38Z', F.greif);
+      fuell(g, 'M-26 40L-15 -13H15L26 40Q0 52 -26 40Z', F.greif);
+      // Innen glüht, was die Schemen in Zwielicht brauchen
+      fuell(g, 'M-17 34L-10 -5H10L17 34Q0 42 -17 34Z', F.gold);
       strich(g, 'M0 -20V-52', 7, K);
       kreis(g, 0, -62, 15, K);
       kreis(g, 0, -62, 9, Math.sin(t * 3) > 0 ? '#a5f0e2' : F.greif);

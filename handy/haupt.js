@@ -586,8 +586,13 @@ function anfrage(H) {
 }
 /** Die Geschichte läuft am Fernseher. Überspringen geht nur gemeinsam. */
 function szene(H) {
-  meldung('Schau hoch!', 'Die Geschichte läuft am Fernseher', H / 2 - 70);
-  const { gelesen: da, fehlen } = v.szene;
+  const { gelesen: da, fehlen, st, jetzt } = v.szene;
+  // Der Erzähler erklärt gerade einen Platz: Wer dort arbeitet, sieht es auch hier
+  if (jetzt && jetzt === st) {
+    kreis(g, 195, H / 2 - 180, 62 + Math.sin(o.t * 5) * 5, F.gold);
+    symbol(g, st, 195, H / 2 - 180, 2.4, F.schwarz);
+    meldung('Das bist du!', `Dein Platz: ${NAMEN[st]}`, H / 2 - 70);
+  } else meldung('Schau hoch!', 'Die Geschichte läuft am Fernseher', H / 2 - 70);
   bl.knopf('weiter', 75, H / 2 + 30, 240, 86, {
     wort: da ? 'Warte …' : 'Weiter',
     px: 42,

@@ -1,58 +1,116 @@
-// Der rote Faden: Alles Licht im Meer kommt von einem uralten Wesen. Es schläft, das Meer wird dunkel, die Crew weckt es.
+// Der rote Faden: Die Schemen aus Zwielicht holen eine Boje voll Glut und kommen nicht mehr heim. Siedlung um Siedlung erfahren
+// sie, warum aus der Tiefe immer weniger Funken steigen, und gehen dem auf den Grund.
 import { entfernung } from './boot.js';
 import { anwesend } from './crew.js';
 import { klemme, melde } from './hilfen.js';
 
 /**
- * Vor jedem Level läuft ein kurzer Film. d: Sekunden je Abschnitt, ruf: hier ruft es aus der Tiefe.
- * Der erste ist der Vorspann der Reise und stellt die Crew vor.
+ * Vor jedem Level läuft ein Film. Der erste ist das Buch: k ist die Seite, text liest der Erzähler, d gilt ohne Aufnahme.
+ * Die Kapitel 2 bis 4 sind noch grob und werden später zu Buchseiten.
  */
 export const KAPITEL = [
   {
-    titel: 'Der Ruf',
+    titel: 'Die letzte Glut',
     teile: [
-      { k: 'licht', d: 9, text: ['Alles Licht im Meer', 'kommt von einem uralten Wesen'] },
-      { k: 'schlaf', d: 9.5, text: ['Nun ist es eingeschlafen.', 'Seither wird das Meer dunkel'] },
-      { k: 'krake', d: 10, text: ['Nur die Krake leuchtet noch.', 'Sie nimmt euch in ihren Bauch'] },
-      { k: 'crew', d: 0 },
-      { k: 'ruf', d: 11.5, ruf: true, text: ['Aus der Tiefe kommt ein Ruf.', 'Eine Boje hat ihn gehört. Holt sie!'] },
+      { k: 'titel', d: 4 },
+      {
+        k: 'ort',
+        d: 20,
+        text: 'Es war einmal, tief unten im Meer, ein Hang, der war so gross, dass niemand je sein Ende gesehen hatte. Man nannte ihn die Neige. Je tiefer man kam, desto dunkler wurde es. Und ganz oben am Rand stand eine kleine Stadt mit spitzen Dächern. Sie hiess Zwielicht.',
+      },
+      {
+        k: 'volk',
+        d: 21.5,
+        text: 'Dort lebte das Volk der Schemen. Schemen sind lebendige Schatten, und jeder trägt einen Hut, den kein anderer hat. Ein Schatten aber braucht Licht. Nicht zum Sehen, sondern zum Dasein. Wo es ausgeht, wird ein Schemen erst blass, dann dünn wie Rauch. Und am Ende bleibt nur der Hut.',
+      },
+      {
+        k: 'funken',
+        d: 18.5,
+        text: 'Ihr Licht kam aus der Tiefe. Von dort stiegen Funken auf, seit jeher, und niemand wusste, woher. Die Schemen fingen sie draussen am Riff in Bojen ein. War eine Boje voll, holten sie sie heim und gaben die Glut in die grosse Lampe über der Stadt.',
+      },
+      {
+        k: 'ambra',
+        d: 24,
+        text: 'Hinaus ans Riff kam nur, wer mit Ambra reiste. Ambra war eine uralte Krake, und in ihrem Bauch brannte ein warmes Licht. Dort war ein Schemen sicher, mitten im Dunkeln. Doch auch Ambra brauchte die Schemen. Denn ihr altes Herz vergass zu schlagen, wenn ihm niemand den Takt gab. So konnte keiner ohne den anderen sein.',
+      },
+      {
+        k: 'schwund',
+        d: 14.5,
+        text: 'Lange ging das gut. Doch in letzter Zeit stiegen immer weniger Funken auf. Boje um Boje blieb leer. Die Lampe wurde schwächer, und in den äussersten Gassen fand man am Morgen die ersten Hüte.',
+      },
+      {
+        k: 'boje',
+        d: 12,
+        text: 'Nur eine Boje war noch voll. Die Strömung hatte sie losgerissen und weit hinters Riff getragen. Holte sie niemand, dann ging in Zwielicht das Licht aus.',
+      },
+      {
+        k: 'crew',
+        d: 9.5,
+        text: 'Da traten ein paar Mutige vor und stiegen in Ambras Bauch. Denn eine Krake lenkt man nicht. Man hilft ihr.',
+      },
+      {
+        k: 'herz',
+        d: 9,
+        st: 'maschine',
+        text: 'Am Herzen gibt man ihr den Takt, ruhig und gleichmässig. Das schenkt ihr Kraft, und die teilt man ein.',
+      },
+      { k: 'steuer', d: 6.5, st: 'steuer', text: 'Am Steuer zeigt man ihren Armen, wohin die Reise geht, und wie schnell.' },
+      {
+        k: 'licht',
+        d: 9.5,
+        st: 'licht',
+        text: 'Am Licht dreht man ihre Laterne. Und wo es ganz dunkel ist, ruft man hinaus und hört, was das Echo erzählt.',
+      },
+      {
+        k: 'arm',
+        d: 9,
+        st: 'arm',
+        text: 'Und am Greifarm holt man, was man braucht. Kommt etwas zu nahe, verjagt es ein Stoss aus Schall.',
+      },
+      {
+        k: 'wechsel',
+        d: 9,
+        text: 'Wer müde wird, tauscht den Platz. Und wer etwas sieht, der sagt es laut. Denn keiner von ihnen sieht alles.',
+      },
+      {
+        k: 'aufbruch',
+        d: 13.5,
+        text: 'In Ambras Bauch begann jemand, den Takt zu schlagen. Einmal. Zweimal. Da öffnete die alte Krake die Augen, liess den Hafen los, und schwamm hinaus ins Dunkel.',
+      },
     ],
   },
   {
     titel: 'Der Wegweiser',
     teile: [
-      { k: 'oben', d: 8.5, ruf: true, text: ['Ihr habt die Boje geborgen!', 'Sie hat den Ruf bewahrt'] },
-      { k: 'unten', d: 11, text: ['Dieses Wesen kennt den Weg hinab.', 'Es hängt im Kelp fest. Befreit es!'] },
+      { k: 'oben', d: 8.5, text: ['Ihr habt die Boje!', 'Doch ein Felssturz versperrt den Heimweg'] },
+      { k: 'unten', d: 11, text: ['Dieses Wesen kennt einen anderen Weg.', 'Es hängt im Kelp fest. Befreit es!'] },
     ],
   },
   {
     titel: 'Das Horn',
     teile: [
-      { k: 'oben', d: 8.5, text: ['Ihr habt es befreit!', 'Es zeigt euch den Weg nach unten'] },
-      { k: 'unten', d: 11, text: ['Wer schläft, muss euch hören.', 'Im Wrack liegt ein altes Horn. Bergt es!'] },
+      { k: 'oben', d: 8.5, text: ['Ihr habt es befreit!', 'Doch die Strömung reisst euch hinab'] },
+      { k: 'unten', d: 11, text: ['Einst rief ein Horn die Strömung.', 'Es liegt im Wrack. Bergt es!'] },
     ],
   },
   {
     titel: 'Der Schlafende',
     teile: [
       { k: 'oben', d: 8.5, ruf: true, text: ['Das Horn ist an Bord!', 'Sein Klang reicht bis zum Grund'] },
-      { k: 'unten', d: 11, text: ['Unten im Graben schläft es.', 'Weckt es, alle zusammen!'] },
+      { k: 'unten', d: 11, text: ['Von hier kamen die Funken. Hier schläft', 'ihr Ursprung. Weckt ihn, alle zusammen!'] },
     ],
   },
 ];
-/** Was jemand an seiner Station für die Krake tut */
-export const ROLLE = {
-  steuer: 'lenkt die Krake',
-  licht: 'führt ihr Licht',
-  maschine: 'lässt ihr Herz schlagen',
-  arm: 'führt ihren Greifarm',
-};
 /** So tief schläft das Wesen, in Metern */
 export const GANZ_UNTEN = 1550;
 
+/** Ruhe nach jeder gesprochenen Seite, darin blättert sie um */
+const ATEM = 1.5;
 /** t: Sekunden seit Beginn, wer: Reihenfolge, in der die Crew vorgestellt wird, Menschen zuerst */
 export const neueSzene = (G) => ({
   t: 0,
+  // Länge der gesprochenen Seiten in Sekunden. Steht für den ganzen Film fest, sonst spränge er
+  stimme: { ...G.stimme },
   wer: anwesend(G)
     .toSorted((a, b) => Number(a.bot) - Number(b.bot))
     .map((f) => f.id),
@@ -63,7 +121,7 @@ export function szenenteil(G) {
   let ganz = 0;
   let jetzt = null;
   for (const q of KAPITEL[G.level - 1].teile) {
-    const d = q.k === 'crew' ? klemme(s.wer.length * 1.9, 5.5, 14) : q.d;
+    const d = s.stimme[q.k] ? s.stimme[q.k] + ATEM : q.d;
     if (s.t >= ganz) jetzt = { ...q, d, von: ganz };
     ganz += d;
   }
@@ -77,6 +135,18 @@ export function schrittSzene(G, dt) {
   if (q.k !== vorher && q.ruf) melde(G, 'grossruf');
   const menschen = anwesend(G).filter((f) => !f.bot);
   const alle = menschen.length > 0 && menschen.every((f) => f.gelesen);
+  // Im letzten Bild des Buchs löst sich die Krake schon vom Hafen, das Spiel übernimmt ihre Fahrt
+  if (q.k === 'aufbruch') {
+    // Auf den Buchseiten sind alle schon an ihrem Platz
+    for (const f of anwesend(G))
+      if (f.lauf) {
+        [f.x, f.y] = f.lauf.punkte.at(-1);
+        f.lauf = null;
+      }
+    const u = (G.szene.t - q.von) / q.d;
+    G.boot.vx = 26 * klemme((u - 0.55) * 3, 0, 1);
+    G.boot.x += G.boot.vx * dt;
+  }
   if (!alle && G.szene.t < q.ganz) return;
   for (const f of anwesend(G)) f.gelesen = false;
   G.szene = null;
@@ -87,12 +157,12 @@ const BEGEGNUNGEN = {
   tiefe: {
     sym: 'frei',
     text: 'Rechts seht ihr, wie tief ihr seid',
-    wozu: 'Ganz unten schläft das Wesen, das ihr sucht',
+    wozu: 'Von ganz unten steigen die Funken auf',
     wann: (G) => G.feuer.length > 0,
   },
   qualle: {
     sym: 'licht',
-    text: 'Quallen tragen sein letztes Licht',
+    text: 'Quallen tragen ein wenig Licht',
     wozu: 'Sie sind harmlos',
     wann: (G) => G.wesen.some((w) => w.typ === 'qualle' && entfernung(G, w.x, w.y) < 620),
   },
@@ -104,8 +174,8 @@ const BEGEGNUNGEN = {
   },
   stroemung: {
     sym: 'frei',
-    text: 'Die Strömung ist sein Atem',
-    wozu: 'Sie schiebt euch weg. Das Steuer hält dagegen',
+    text: 'Die Strömung schiebt euch weg',
+    wozu: 'Das Steuer hält dagegen',
     wann: (G) => Math.hypot(G.boot.sx, G.boot.sy) > 12,
   },
 };

@@ -94,6 +94,11 @@ export async function starteServer({
       const eigene = liste.filter((f) => /^[a-z-]+\.m4a$/.test(f)).map((f) => f.slice(0, -4));
       return antworte(200, 'application/json', JSON.stringify(eigene));
     }
+    if (p === '/stimmen') {
+      const liste = await readdir(path.join(WURZEL, 'ton/stimme')).catch(() => []);
+      const seiten = liste.map((f) => /^erzaehler-([a-z]+)\.m4a$/.exec(f)?.[1]).filter(Boolean);
+      return antworte(200, 'application/json', JSON.stringify(seiten));
+    }
     const datei = path.join(WURZEL, SEITEN[p] ?? p);
     const teil = path.relative(WURZEL, datei).split(path.sep);
     if (!ORDNER.includes(teil[0]) || teil.some((t) => t.startsWith('.')) || !ARTEN[path.extname(datei)])

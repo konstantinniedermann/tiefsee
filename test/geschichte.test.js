@@ -36,7 +36,7 @@ test('jedes Level beginnt mit seinem Film, und erst wenn alle weiter wollen, ist
     assert.ok(Math.abs(G.boot.x - x) < 5, 'die Fahrt hat gewartet');
   }
 });
-test('der Vorspann dauert 45 bis 60 Sekunden und stellt alle vor, die Filme im Hafen 15 bis 25', () => {
+test('das Buch dauert höchstens gut 3 Minuten und stellt alle vor, die Filme im Hafen 15 bis 25 Sekunden', () => {
   for (const nr of [1, 2, 3, 4])
     for (const n of [1, 4, 9]) {
       const G = neuesSpiel({ saat: 1, reise: reise(nr), geschichte: true });
@@ -47,13 +47,54 @@ test('der Vorspann dauert 45 bis 60 Sekunden und stellt alle vor, die Filme im H
       assert.equal(G.szene.wer.length, Object.keys(G.figuren).length);
       const teile = new Set();
       let t = 0;
-      for (; G.szene && t < 90; t += 1 / 30) {
+      for (; G.szene && t < 240; t += 1 / 30) {
         teile.add(szenenteil(G).k);
         schritt(G);
       }
-      assert.ok(nr === 1 ? t >= 45 && t <= 60 : t >= 15 && t <= 25, `Level ${nr} zu ${n + 1}: ${t.toFixed(0)} s`);
+      assert.ok(nr === 1 ? t >= 150 && t <= 195 : t >= 15 && t <= 25, `Level ${nr} zu ${n + 1}: ${t.toFixed(0)} s`);
       assert.equal(teile.size, KAPITEL[nr - 1].teile.length);
     }
+});
+test('eine Seite dauert so lange wie ihre Aufnahme, und das letzte Bild geht ohne Sprung ins Spiel über', () => {
+  const G = neuesSpiel({ saat: 1, reise: reise(1), geschichte: true });
+  setzeBots(G, 8);
+  G.stimme = { ort: 30 };
+  starte(G, 1);
+  // Lädt eine Aufnahme erst später fertig, springt der laufende Film nicht
+  G.stimme = { ort: 5 };
+  lauf(G, 5);
+  assert.equal(szenenteil(G).k, 'ort');
+  assert.ok(szenenteil(G).d > 30 && szenenteil(G).d < 33);
+  let vorher = null;
+  for (let i = 0; G.szene && i < 9000; i++) {
+    vorher = { x: G.boot.x, plaetze: Object.values(G.figuren).map((f) => [f.x, f.y]) };
+    schritt(G);
+  }
+  assert.equal(G.szene, null);
+  assert.ok(G.boot.x > 40 && G.boot.x < 200, `${G.boot.x}`);
+  lauf(G, 0.1);
+  assert.ok(Math.abs(G.boot.x - vorher.x) < 6);
+  assert.ok(Object.values(G.figuren).every((f) => !f.lauf));
+  assert.deepEqual(
+    Object.values(G.figuren).map((f) => [f.x, f.y]),
+    vorher.plaetze,
+  );
+});
+test('die Pause hält Buch und Fahrt an und geht danach genau dort weiter', () => {
+  const G = neuesSpiel({ saat: 1, reise: reise(1), geschichte: true });
+  beitreten(G, 'p0', { name: 'A' });
+  setzeBots(G, 3);
+  starte(G, 1);
+  lauf(G, 6);
+  const t = G.szene.t;
+  G.angehalten = true;
+  lauf(G, 10);
+  assert.equal(G.szene.t, t);
+  assert.equal(ansicht(G, 'p0').phase, 'pause');
+  G.angehalten = false;
+  lauf(G, 1);
+  assert.ok(Math.abs(G.szene.t - t - 1) < 0.05);
+  assert.equal(ansicht(G, 'p0').phase, 'szene');
 });
 test('was man zum ersten Mal trifft, wird einmal erklärt, nie in Gefahr oder neben einem Auftrag', () => {
   const texte = [];

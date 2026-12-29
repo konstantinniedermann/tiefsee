@@ -129,3 +129,6 @@ export function bildnis(g, hut, x, y, r, stuecke = []) {
   figur(g, hut, { x, y: y + r * 2.45, s: r / 34, arm: 1.5, stuecke });
   g.restore();
 }
+/** Nur der Hut, Krempe auf dem Nullpunkt */
+export const hut = (g, nr, x, y, s = 1, w = 0, farbe = K) =>
+  an(g, x, y, s, w, () => an(g, 0, 96, 1, 0, () => fuell(g, HUETE[nr], farbe)));

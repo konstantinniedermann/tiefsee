@@ -63,3 +63,5 @@ export const KLAENGE = {
 /** Schleifen tragen vorn und hinten so viel Überhang, damit der Verlust beim Packen nicht knackt */
 export const UEBERHANG = 0.12;
 export const datei = (name, eigene) => `/ton/${eigene.includes(name) ? 'eigen' : 'klang'}/${name}.m4a`;
+/** Seiten, die der Erzähler liest. Texte in spiel/geschichte.js, Anleitung für eigene Aufnahmen in docs/erzaehler.md. */
+export const stimmdatei = (k) => `/ton/stimme/erzaehler-${k}.m4a`;

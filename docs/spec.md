@@ -206,13 +206,27 @@ nichts. Eine eingenickte Figur darf ohne Bestätigung abgelöst werden.
 
 ## 7. Aufbau eines Levels
 
-**Geschichte:** Alles Licht im Meer kommt von einem uralten Wesen. Es ist eingeschlafen, seither wird das Meer dunkel. Die Crew
-holt die Boje, die seinen Ruf gehört hat, befreit den Wegweiser, birgt das Horn und weckt den Schlafenden im Graben. Die
-Strömung ist sein Atem, die Tiefe der Weg zu ihm, Angreifer sind erschrocken, nicht böse.
+**Geschichte** [N]: Die Welt ist ein riesiger Hang unter Wasser, die Neige. An ihrem oberen Rand liegt Zwielicht, die Stadt der Schemen.
+Schemen sind lebendige Schatten mit Hut und brauchen Licht zum Dasein. Es kommt als Funken aus der Tiefe, Bojen fangen sie auf. Hinaus
+kommt man nur mit der Krake Ambra: In ihrem Bauch brennt Licht, dafür geben ihr die Schemen den Herzschlag. Weil immer weniger Funken
+aufsteigen, soll die Crew die letzte volle Boje holen.
 
-**Filme** [N]: Eine neue Reise beginnt mit einem Vorspann von 45 bis 60 Sekunden. Das Wesen schläft ein, das Meer wird dunkel, die
-Krake nimmt die Crew auf, alle treten mit Hut und Namen an ihre Station, der Ruf erklingt. Vor Level 2 bis 4 zeigt ein Film von 15
-bis 25 Sekunden, was erreicht ist und was kommt. Kurze Sätze, kein Vorlesen. Tippen alle Menschen «Weiter», ist er vorbei.
+**Grob, noch auszuarbeiten** [N]: Ereignisse verhindern die Heimkehr. In jeder Siedlung erfährt die Crew mehr über den Rückgang der Funken
+und entscheidet, ein Stück tiefer zu gehen.
+
+| Nach Level | Was geschieht | Siedlung |
+|---|---|---|
+| 1 | Ein Beben verschüttet den Rückweg, Ambra ist verletzt | Wiegen im Kelp, runde Häuser an Ranken |
+| 2 | Der Wegweiser kennt einen Umweg, doch die Strömung reisst hinab | Klapperstadt im Wrackfeld, Häuser auf Beinen |
+| 3 | Das Horn hält die Strömung kurz an, dann zieht sie tiefer | Glocken am Graben, schwebende Glaskuppeln |
+| 4 | Der Ursprung der Funken schläft. Der Ruf aller Völker weckt ihn | Heimkehr nach Zwielicht |
+
+**Das Buch** [N]: Der Vorspann ist ein Buch, dessen Bilder sich bewegen. Die Schrift gehört einer fremden Kultur, lesbar sind nur Namen. Ein
+ruhiger Erzähler liest rund 3 Minuten vor: Ort, Volk, Licht, Ambra, schwindende Funken, Boje, dann die Crew und was sie an jedem Platz tut.
+Das letzte Bild ist bereits das Level: Die Kamera fährt hinein, bis der Buchrand verschwindet. Tippen alle Menschen «Weiter», ist er vorbei.
+Vor Level 2 bis 4 laufen vorerst die bisherigen Filme von 15 bis 25 Sekunden.
+
+**Pause** [N]: Die Leertaste am Fernsehgerät hält Spiel, Buch und Ton an und setzt sie fort. `U` blendet Untertitel ein oder aus.
 
 Level 1 dauert 6 bis 7 Minuten, die anderen 8 bis 10 [N]: ruhiger Einstieg, steigender Druck, Auftrag, Höhepunkt, sicherer Hafen. Dazu ein
 bis zwei freiwillige Abstecher mit Material. Leuchtfeuer sichern den Stand etwa alle 2 Minuten.

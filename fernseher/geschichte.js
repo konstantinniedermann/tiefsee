@@ -1,13 +1,11 @@
-// Filme vor jedem Level aus bewegtem Papier: der Vorspann der Reise, danach vom Hafen hinab zum nächsten Ziel.
-import { ortVon, stationVon } from '../spiel/crew.js';
-import { GANZ_UNTEN, KAPITEL, ROLLE, szenenteil } from '../spiel/geschichte.js';
+// Filme vor Level 2 bis 4 aus bewegtem Papier: vom Hafen hinab zum nächsten Ziel. Den Vorspann erzählt das Buch (buch.js).
+import { ortVon } from '../spiel/crew.js';
+import { GANZ_UNTEN, KAPITEL, szenenteil } from '../spiel/geschichte.js';
 import { klemme } from '../spiel/hilfen.js';
 import { LEVELS } from '../spiel/levels/alle.js';
-import { bildnis, figur } from '../zeichnen/figur.js';
 import { BLICK, krake } from '../zeichnen/krake.js';
 import { an, eck, F, fuell, kreis, schild, strich, text, viel } from '../zeichnen/stift.js';
-import { symbol } from '../zeichnen/symbole.js';
-import { auge, augen, ding, qualle, riese, wesen } from '../zeichnen/wesen.js';
+import { auge, augen, ding, riese, wesen } from '../zeichnen/wesen.js';
 import { crewBild } from './bild.js';
 
 const K = F.schwarz;
@@ -37,8 +35,6 @@ function grund(g, von, nach = von, u = 0, x = 960) {
     g.fill();
   });
 }
-const GOLD = ['#c65f32', '#e8842c', '#ffa94e', '#ffd277'];
-const DAEMMER = ['#4a2352', '#6b2f60', '#8f4468', '#b8626a'];
 const NACHT = ['#0f0d2c', '#17153e', '#201f52', '#292a70'];
 const TAG = ['#292a70', '#38388a', '#4a4aa0', '#6a6ac0'];
 const KELP = ['#1d1b4d', '#2b2a6c', '#3b3b8a', '#5050a4'];
@@ -85,141 +81,6 @@ const grosseKrake = (g, G, x, y, s, t, o = {}) =>
       ...o,
     }),
   );
-const QUALLEN = [
-  [210, 260, 1],
-  [380, 660, 0.75],
-  [1610, 240, 0.9],
-  [1500, 700, 0.8],
-  [160, 500, 0.55],
-  [1770, 520, 0.6],
-];
-
-/* ---------- Vorspann ---------- */
-/** Fortschritt eines Abschnitts: 0 vorher, 1 nachher */
-function stand(G, k) {
-  let von = 0;
-  const jetzt = szenenteil(G);
-  for (const q of KAPITEL[0].teile) {
-    const d = q.k === jetzt.k ? jetzt.d : q.d;
-    if (q.k === k) return jetzt.k === k ? klemme((G.szene.t - von) / d, 0, 1) : jetzt.von < von ? 0 : 1;
-    if (q.k === jetzt.k) return 0;
-    von += d;
-  }
-  return 0;
-}
-/** Weg im Bauch: unten zur Leiter in der Mitte, hinauf, hinaus zum Platz */
-function wegIm(x0, x, y, u) {
-  const punkte = y < 60 ? [[x0, 127], [0, 127], [0, y], [x, y]] : [[x0, 127], [x, y]]; // biome-ignore format: ein Weg je Zeile
-  const l = punkte.slice(1).map((p, i) => Math.hypot(p[0] - punkte[i][0], p[1] - punkte[i][1]));
-  let rest = klemme(u, 0, 1) * l.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < l.length; i++) {
-    if (rest <= l[i] || i === l.length - 1) {
-      const v = l[i] ? Math.min(1, rest / l[i]) : 1;
-      return [zwischen(punkte[i][0], punkte[i + 1][0], v), zwischen(punkte[i][1], punkte[i + 1][1], v)];
-    }
-    rest -= l[i];
-  }
-  return [x, y];
-}
-function vorspann(g, G, t) {
-  const licht = stand(G, 'licht');
-  const schlaf = stand(G, 'schlaf');
-  const ein = stand(G, 'krake');
-  const crew = stand(G, 'crew');
-  const ruf = stand(G, 'ruf');
-  const aus = sanft(schlaf * 1.35 - 0.12);
-  if (aus < 0.5) grund(g, GOLD, DAEMMER, aus * 2);
-  else grund(g, DAEMMER, NACHT, aus * 2 - 1);
-  if (ruf > 0) grund(g, NACHT, TAG, sanft(ruf * 2) * 0.7);
-  const wer = G.szene.wer.map((id) => G.figuren[id]).filter(Boolean);
-  // Kamera steigt vom Wesen auf, die Krake kommt ins Bild
-  const hoch = sanft(ein * 2.2) * 1250;
-  if (aus < 1)
-    for (let i = 0; i < 11; i++) {
-      const w = i * 0.571 + t * 0.05;
-      const strahl = [
-        [900, 440],
-        [900 + Math.cos(w) * 1700, 440 + Math.sin(w) * 1700],
-        [900 + Math.cos(w + 0.2) * 1700, 440 + Math.sin(w + 0.2) * 1700],
-      ];
-      fuell(g, viel(strahl), `rgba(255,240,196,${(0.24 * (1 - aus)).toFixed(3)})`);
-    }
-  if (hoch < 1240) {
-    const wach = klemme(1 - aus * 1.15, 0, 1);
-    const s = 0.8 + sanft(licht) * 0.06;
-    an(g, 760, 440 + hoch, s, 0, () => riese(g, 0, 0, wach, t, DUNKEL, wach));
-    QUALLEN.forEach(([x, y, q], i) => {
-      g.globalAlpha = klemme(1 - (schlaf * 1.5 - 0.3 - i * 0.14) * 5, 0.06, 1);
-      qualle(g, x, y + hoch * 1.1 + Math.sin(t + i) * 14, q, t, i);
-      g.globalAlpha = 1;
-    });
-  }
-  if (aus >= 1) staub(g, t, -hoch + ruf * 500);
-  if (ein <= 0) return;
-  const n = wer.length;
-  const platzUnten = (i) => (i - (n - 1) / 2) * Math.min(46, 300 / n);
-  const nah = sanft(crew * G.szene.wer.length * 0.9) * (1 - sanft(ruf * 3.2));
-  const fort = sanft(ruf * 3.2);
-  const auf = sanft(ein * 1.9 - 0.15);
-  const fahrt = sanft(ruf * 1.6 - 0.65);
-  const kx = zwischen(zwischen(-420, 960, auf), 560 + fahrt * 150, fort) + Math.sin(t * 0.6) * 8;
-  const ky = zwischen(zwischen(zwischen(120, 430, auf), 455, nah), 370 + fahrt * 40, fort) + Math.sin(t * 0.9) * 10 * (1 - nah);
-  const ks = zwischen(zwischen(0.86, 1.72, nah), 0.62, fort);
-  if (ruf > 0) {
-    boden(g, 120 * (1 - fort));
-    ringe(g, 1340, 1500, t, { weit: 1500, ab: 200, tempo: 0.16 });
-  }
-  const drin = [];
-  wer.forEach((f, i) => {
-    // Vom Meeresgrund schweben sie hinauf in den Bauch
-    const an0 = 0.42 + (i / Math.max(4, n)) * 0.3;
-    const v = sanft((ein - an0) / 0.24);
-    const unten = platzUnten(i);
-    if (v >= 1 || crew > 0) {
-      const u = crew * n - i;
-      const [x, y] = f.platz ? ortVon(G, f.platz) : [unten, 127];
-      const p = wegIm(unten, x, y, u * 1.7);
-      const geht = u > 0 && u * 1.7 < 1;
-      const jetzt = u > 0 && (u < 1 || (i === n - 1 && u <= 1)) && crew < 1;
-      drin.push({
-        hut: f.hut,
-        stuecke: f.stuecke,
-        x: p[0],
-        y: p[1],
-        s: 1,
-        blick: geht ? Math.sign(x - p[0]) || 1 : u > 0 ? (BLICK[f.platz] ?? 1) : i % 2 ? 1 : -1,
-        geht: geht ? t : 0,
-        arm: u * 1.7 >= 1 ? 0.1 + Math.sin(t * 5 + i) * 0.25 : 0.12,
-        rand: jetzt ? F.creme : null,
-      });
-    } else f.schwebt = { v, i };
-  });
-  const lampe = [Math.cos(t * 0.5) * 60 + 350, 200 + Math.sin(t * 0.7) * 50];
-  grosseKrake(g, G, kx, ky, ks, t, {
-    crew: drin,
-    zug: [auf < 1 || fahrt > 0 ? 0.9 : 0.2, 0.2 + Math.sin(t) * 0.15],
-    blick: ruf > 0 ? [1, 0.7] : [0.3, ein < 1 ? 1 : 0.2],
-    lampe: ruf > 0 ? [420, 200] : lampe,
-  });
-  wer.forEach((f, i) => {
-    if (!f.schwebt) return;
-    const { v } = f.schwebt;
-    delete f.schwebt;
-    const x0 = 960 + (i - (n - 1) / 2) * Math.min(230, 1500 / n);
-    const steig = sanft((ein - 0.12) * 3.4);
-    const x = zwischen(x0, kx + platzUnten(i) * ks, v);
-    const y = zwischen(zwischen(1250, 800, steig) + Math.sin(t * 1.3 + i) * 10, ky + 127 * ks, v) - Math.sin(v * Math.PI) * 40;
-    const s = zwischen(1.35, ks, v);
-    kreis(g, x, y - 60 * s, 82 * s, 'rgba(255,196,92,.13)');
-    figur(g, f.hut, { x, y, s, blick: i < n / 2 ? 1 : -1, arm: -0.9, rand: F.kante });
-  });
-  if (ruf > 0) {
-    const da = sanft(ruf * 3 - 0.3);
-    if (ruf > 0.4) ringe(g, 1400, 560, t, { weit: 330, ab: 70, n: 3, tempo: 0.4, farbe: F.greif });
-    an(g, 1400, zwischen(1300, 560, da), 1.55, Math.sin(t * 0.9) * 0.08, () => ding(g, { art: 'boje' }, 0, 0, t, true));
-  }
-}
-
 /* ---------- Filme im Hafen: oben, was erreicht ist, dann hinab zum nächsten Ziel ---------- */
 const FARBEN = [null, [TAG, KELP], [KELP, WRACK], [WRACK, NACHT]];
 function horn(g, x, y, s, t) {
@@ -323,42 +184,22 @@ function leiter(g, nr, t, m) {
   text(g, `${GANZ_UNTEN} m`, x - 34, HOCH[1] + 62, 48, { mitte: 'left', farbe: F.schlaf });
 }
 
-/** Wer gerade vorgestellt wird: Bildnis, Name und was die Person für die Krake tut */
-function vorstellung(g, G, q, mitte, auf) {
-  const wer = G.szene.wer;
-  const u = klemme((G.szene.t - q.von) / q.d, 0, 0.9999) * wer.length;
-  const f = G.figuren[wer[Math.floor(u)]];
-  if (!f) return;
-  const st = stationVon(f.platz);
-  an(g, 0, (1 - Math.min(auf, weich((u % 1) * 5))) * 260, 1, 0, () => {
-    fuell(g, schild(mitte - 520, 846, 1040, 190), K);
-    bildnis(g, f.hut, mitte - 410, 941, 62);
-    text(g, f.name, mitte - 310, 926, 66, { mitte: 'left', breit: 640 });
-    text(g, ROLLE[st] ?? 'packt überall mit an', mitte - 310, 1002, 56, { mitte: 'left', farbe: F.gold, breit: 640 });
-    if (st) symbol(g, st, mitte + 430, 941, 2, F.gold);
-  });
-}
 export function kapitel(g, G, t) {
   const q = szenenteil(G);
-  const erstes = G.level === 1;
-  if (erstes) vorspann(g, G, t);
-  else hinab(g, G, t);
-  const mitte = erstes ? 960 : 715;
-  if (!erstes || q.k === 'ruf')
-    text(g, `Kapitel ${G.level}: ${KAPITEL[G.level - 1].titel}`, 60, 110, 76, {
-      rand: 16,
-      mitte: 'left',
-      farbe: F.gold,
-      breit: 1280,
-    });
+  hinab(g, G, t);
+  const mitte = 715;
+  text(g, `Kapitel ${G.level}: ${KAPITEL[G.level - 1].titel}`, 60, 110, 76, {
+    rand: 16,
+    mitte: 'left',
+    farbe: F.gold,
+    breit: 1280,
+  });
   const da = G.szene.t - q.von;
   const auf = Math.min(weich((da - 0.5) * 2), weich((q.d - da) * 4));
-  if (q.k === 'crew') vorstellung(g, G, q, mitte, auf);
-  else
-    an(g, 0, (1 - auf) * 260, 1, 0, () => {
-      fuell(g, schild(mitte - 655, 846, 1310, 190), K);
-      q.text.forEach((z, i) => text(g, z, mitte, 926 + i * 76, 62, { breit: 1230, farbe: i ? F.gold : F.creme }));
-    });
+  an(g, 0, (1 - auf) * 260, 1, 0, () => {
+    fuell(g, schild(mitte - 655, 846, 1310, 190), K);
+    q.text.forEach((z, i) => text(g, z, mitte, 926 + i * 76, 62, { breit: 1230, farbe: i ? F.gold : F.creme }));
+  });
 }
 /** Schmale Leiter im Level: wie tief die Krake ist, unten das geschlossene Auge */
 export function tiefenleiste(g, m, t, wach) {

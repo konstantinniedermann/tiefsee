@@ -56,7 +56,7 @@ export default {
     ['schlaefer', 'm', 330, 330],
   ],
   lagen: [
-    { typ: 'einstieg', bei: 'hafen0', text: 'Wir holen die verlorene Boje', wozu: 'Sie hat den Ruf aus der Tiefe gehört' },
+    { typ: 'einstieg', bei: 'hafen0', text: 'Wir holen die verlorene Boje', wozu: 'In ihr steckt die letzte Glut für Zwielicht' },
     { typ: 'lehre', was: 'tausch', bei: 'e', vor: 300 },
     { typ: 'lehre', was: 'stoss', bei: 'g' },
     { typ: 'leck', bei: 'h', vor: 200, text: 'Es knackt … eine Wunde!' },
@@ -69,7 +69,7 @@ export default {
       dx: 0,
       dy: 420,
       text: 'Arm: Greift die Boje!',
-      fertig: 'Die Boje! Sie bewahrt den Ruf',
+      fertig: 'Die Boje! Sie ist voller Glut',
     },
     { typ: 'rammer', bei: 'o', anzahl: 1, text: 'Es will die Boje!' },
     { typ: 'riegel', bei: 'p', text: 'Arm: Spreng den Fels!', fertig: 'Freie Fahrt!' },

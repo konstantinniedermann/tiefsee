@@ -4,7 +4,7 @@
 dem Branch `spiel`. Nach dem ersten Spieltest
 am 28.12.2026 kam der sanfte Einstieg dazu, nach dem zweiten neue Handgriffe, die Geschichte und das gemeinsame Einbauen.
 Der dritte war der erste mit zwei Menschen. Seine elf Punkte sind seit dem 29.12.2026 umgesetzt (Abschnitt «Dritter Spieltest»).
-Offen sind ein vierter Test und die Freigabe für `main`.
+Aus dem vierten Test (29.12.2026, ein Mensch, sieben Computer-Mitspieler) wird in Paketen gearbeitet (Abschnitt «Vierter Spieltest»).
 
 ## Was vorliegt
 
@@ -42,6 +42,18 @@ Repo: https://github.com/konstantinniedermann/tiefsee, öffentlich. Spielcode au
 | Geschichte | Vorspann und drei Filme im Hafen |
 | Eigene Stücke | je Person eines pro Hafen, sichtbar und wirksam |
 
+## Vierter Spieltest
+
+| Paket | Inhalt | Stand |
+|---|---|---|
+| Vorspann | Buch mit Erzähler, fliessender Übergang ins Level, Pause mit Leertaste | gebaut, wartet auf Urteil des Nutzers |
+| Fehler und Klarheit | «Dorthin!» auf beiden Lichtplätzen, Linse ganz sauber, Lichtkegel mit gleicher Fläche, Namen im Bootsplan, Hilfe erst nach 3 s | freigegeben, offen |
+| Geschichte ab Level 2 | Buchseiten, eigene Völker und Siedlungen, fliessendes Levelende | grob in `spec.md`, Abschnitt 7, wird nach dem Vorspann ausgearbeitet |
+| Minispiele | klarer gezeichnet, länger und kniffliger bei grosser Crew, Schatzkarte statt Lauschen, Krakenhaut statt Holzdeck | offen |
+| Probleme an Bord | werden schlimmer, lösen neue aus, Farbe nach Dringlichkeit | offen |
+
+Die Erzählerstimme erzeugt der Nutzer nach `erzaehler.md`.
+
 ## Bekannte Abweichungen
 
 - Die Levels 2 bis 4 dauern mit Computer-Mitspielern meist 7 bis 11 Minuten, das Ziel sind 8 bis 10. Menschen dürften länger brauchen.
@@ -70,4 +82,4 @@ sobald er das will (Repo `tiefsee-stilvergleich`). Blender in `.werkzeuge/` (0,9
 
 ## Nächster Schritt
 
-Der Nutzer spielt die Levels 2 bis 4 und nennt, was noch unklar ist. `main` erst nach Freigabe.
+Der Nutzer beurteilt den Vorspann. Danach folgt das Paket «Fehler und Klarheit». `main` erst nach Freigabe.

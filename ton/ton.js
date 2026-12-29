@@ -1,6 +1,6 @@
 // Ton am Fernseher: Musik blendet nach Lage über, Schleifen folgen dem Boot, Ereignisse lösen einzelne Klänge aus.
 import { entfernung } from '../spiel/boot.js';
-import { datei, KLAENGE, PEGEL, UEBERHANG } from './klaenge.js';
+import { datei, KLAENGE, PEGEL, stimmdatei, UEBERHANG } from './klaenge.js';
 
 /** Welches Ereignis welchen Klang auslöst */
 const EREIGNIS = {
@@ -61,11 +61,16 @@ export class Ton {
     this.herz = 0;
     this.still = false;
     this.gespielt = {};
+    /** Länge jeder gesprochenen Seite in Sekunden */
+    this.stimme = {};
+    this.stimmeDa = false;
+    this.seite = null;
+    this.haelt = false;
   }
   /** Browser erlauben Ton erst nach einem Tippen oder Klick */
   start() {
     if (this.c) {
-      if (this.c.state !== 'running') this.c.resume().catch(() => {});
+      if (this.c.state !== 'running' && !this.haelt) this.c.resume().catch(() => {});
       return;
     }
     const c = new AudioContext();
@@ -77,7 +82,52 @@ export class Ton {
     this.bett.connect(this.aus);
     this.lade(c);
   }
+  /** Der Erzähler kommt zuerst dran, das Buch beginnt gleich nach dem Start */
+  async ladeStimme(c) {
+    try {
+      const seiten = await (await fetch('/stimmen')).json();
+      await Promise.all(
+        seiten.map(async (k) => {
+          const p = await c.decodeAudioData(await (await fetch(stimmdatei(k))).arrayBuffer());
+          this.puffer.set(`erzaehler-${k}`, p);
+          this.stimme[k] = p.duration;
+        }),
+      );
+      this.stimmeDa = seiten.length > 0;
+    } catch {
+      // Ohne Stimme erscheinen Untertitel
+    }
+  }
+  /** Liest eine Seite vor. Wechselt sie oder ist der Film vorbei, verstummt der Erzähler. */
+  erzaehle(k) {
+    if (k === this.seite) return;
+    this.seite = k;
+    if (this.c && this.spricht) {
+      const { q, g } = this.spricht;
+      g.gain.setTargetAtTime(0, this.c.currentTime, 0.08);
+      q.stop(this.c.currentTime + 0.5);
+      this.spricht = null;
+    }
+    const p = this.puffer.get(`erzaehler-${k}`);
+    if (!this.c || !this.aus || !p) return;
+    const q = this.c.createBufferSource();
+    q.buffer = p;
+    const g = this.c.createGain();
+    g.gain.value = 0.9;
+    q.connect(g).connect(this.aus);
+    // Erst umblättern, dann lesen
+    q.start(this.c.currentTime + 0.7);
+    this.spricht = { q, g };
+    this.gespielt[`erzaehler-${k}`] = (this.gespielt[`erzaehler-${k}`] ?? 0) + 1;
+  }
+  /** Pause hält alles an, auch mitten im Satz */
+  halte(an) {
+    if (!this.c || an === this.haelt) return;
+    this.haelt = an;
+    (an ? this.c.suspend() : this.c.resume()).catch(() => {});
+  }
   async lade(c) {
+    await this.ladeStimme(c);
     let eigene = [];
     try {
       eigene = await (await fetch('/klaenge')).json();

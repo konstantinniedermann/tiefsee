@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { KAPITEL } from '../spiel/geschichte.js';
 import { KLAENGE, UEBERHANG } from './klaenge.js';
 import { platzhalter, RATE } from './platzhalter.js';
 
@@ -152,6 +153,31 @@ await Promise.all(
     for (let n = namen.shift(); n; n = namen.shift()) await baue(n);
   }),
 );
+/** Erzähler: eigene Aufnahme aus audio/, sonst die Computerstimme des Macs. Nicht in Git, die Stimme gehört Apple. */
+let gelesen = 0;
+async function sprich(/** @type {any} */ { k, text }) {
+  const roh = ['wav', 'mp3'].map((e) => path.join(QUELLE, `erzaehler-${k}.${e}`)).find(existsSync);
+  const w = path.join(tmp, `erzaehler-${k}.wav`);
+  try {
+    let von = roh;
+    if (!von) {
+      von = path.join(tmp, `erzaehler-${k}.aiff`);
+      await lauf('say', ['-v', 'Reed (Deutsch (Deutschland))', '-r', '135', '-o', von, text]);
+    }
+    await lauf('afconvert', ['-f', 'WAVE', '-d', 'LEI16@48000', '-c', '1', von, w]);
+    const r = liesWav(readFileSync(w));
+    writeFileSync(w, wav(rand(gleiche(schneide(r.kanaele, r.rate), r.rate), r.rate, false), r.rate));
+    await lauf('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', w, path.join(ZIEL, 'stimme', `erzaehler-${k}.m4a`)]);
+    if (roh) gelesen++;
+  } catch (e) {
+    if (roh) fehler.push(`${path.basename(roh)}: ${/** @type {Error} */ (e).message.split('\n')[0]}`);
+  }
+}
+rmSync(path.join(ZIEL, 'stimme'), { recursive: true, force: true });
+mkdirSync(path.join(ZIEL, 'stimme'), { recursive: true });
+const seiten = KAPITEL[0].teile.filter((q) => q.text);
+await Promise.all(seiten.map(sprich));
 rmSync(tmp, { recursive: true, force: true });
+console.log(`${seiten.length} Seiten des Erzählers, davon ${gelesen} eigene`);
 console.log(`${Object.keys(KLAENGE).length} Klänge gebaut, davon ${eigene.length} eigene: ${eigene.join(', ') || 'keine'}`);
 if (fehler.length) console.log(`Nicht lesbar, Platzhalter bleibt:\n  ${fehler.join('\n  ')}`);

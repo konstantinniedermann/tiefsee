@@ -65,6 +65,8 @@ export function neuesSpiel({ saat = 1, reise = null, geschichte = false } = {}) 
     zeit: 0,
     phase: 'warten',
     pausiert: false,
+    // Pause von Hand, mit der Leertaste am Fernseher
+    angehalten: false,
     figuren: {},
     stufe: 1,
     gross: false,
@@ -294,7 +296,8 @@ function flicke(G) {
 export function schritt(G, dt = SCHRITT) {
   const da = anwesend(G);
   const menschen = figuren(G).filter((f) => !f.bot);
-  G.pausiert = menschen.length > 0 && !menschen.some((f) => f.da) && G.phase !== 'warten';
+  G.pausiert =
+    (!!G.angehalten && G.phase !== 'warten') || (menschen.length > 0 && !menschen.some((f) => f.da) && G.phase !== 'warten');
   if (G.pausiert) return;
   G.zeit += dt;
   if (!G.gefahr || G.phase !== 'level') G.stufe = Math.max(1, da.length);
