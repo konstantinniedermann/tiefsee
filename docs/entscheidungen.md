@@ -15,7 +15,7 @@ Was Session 4 selbst entschieden hat, mit Begründung. Freigegebene Vorgaben ste
 | Rückkehr | Kennung im Handy, der Server macht daraus eine Kurzform | Gleiche Figur auch nach einem Neustart des Servers |
 | Dauer der Levels | Drei zusätzliche Aufgaben: Fels wegstossen, Dinge sammeln, stillhalten. Strecken 16 % länger, Rammer brauchen zwei Stösse | Die Levels waren mit 5 Minuten zu kurz. Mehr gemeinsames Tun statt langsamerer Fahrt |
 | Halt bei Aufträgen | Die Krake hält sich am Einsatzort selbst fest | Zu zweit trieb die Strömung das Boot weg, sobald niemand am Steuer sass |
-| Auftrag beim Befreien | Er wandert zwischen Licht und Arm, je nachdem, wer gerade gebraucht wird | Zu zweit blieb der Arm sonst leer |
+| Auftrag beim Befreien | Er wandert zwischen Licht und Tentakel, je nachdem, wer gerade gebraucht wird | Zu zweit blieb das Tentakel sonst leer |
 | Sanfter Einstieg | Level 1 wartet auf die Crew: Ziel zeigen, alle probieren, dann eine Station nach der anderen (`spiel/einstieg.js`). Nach 45 s geht es von selbst weiter. Müdigkeit ab dem ersten, Nebenaufgaben ab dem zweiten Leuchtfeuer. Wer vor dem ersten Leuchtfeuer neu lädt, beginnt den Einstieg von vorn | Erster Spieltest: zu viel gleichzeitig, das Warum fehlte. Verworfen: nur weniger Meldungen (erklärt nichts), Üben im Warteraum (zeigt das Zusammenspiel nicht) |
 | Eine Hauptsache | Der Fernseher zeigt Gefahr, Auftrag oder Meldung, nie zwei davon, und höchstens eine Sprechblase (`hauptsache` in `spiel/ansicht.js`) | Wer neu ist, kann noch nicht filtern |
 | Ruf ans Handy | Goldener Rand, Aufleuchten und ein eigener Ton je Station, nur für Personen, die gebraucht werden. Einmal Wiederholung nach 8 s. Vibration nur auf Android | Safari am iPhone kennt keine Vibration für Webseiten |

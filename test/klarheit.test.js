@@ -1,6 +1,7 @@
 // Vierter Spieltest: «Dorthin!» auf beiden Lichtplätzen, Linse ganz sauber, gleicher Lichtkegel, Namen im Plan, Hilfe erst nach 3 s.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Bot } from '../bots/bot.js';
 import { ansicht } from '../spiel/ansicht.js';
 import { halbwinkel, kegelform, reichweite } from '../spiel/boot.js';
 import { geh } from '../spiel/crew.js';
@@ -36,6 +37,16 @@ test('die Linse ist erst fertig, wenn der letzte Fleck weg ist', () => {
   assert.ok(ansicht(G, 'p0').job.fertig);
   assert.equal(G.algen, 0);
 });
+test('auch Computer-Mitspieler putzen die Linse bis zum letzten Fleck', () => {
+  const G = crew(['A'], 'fenster');
+  const bot = new Bot('p0', 1);
+  bot.aus = [];
+  for (let i = 0; i < 60 && !G.figuren.p0.job.fertig; i++) {
+    bot.job(ansicht(G, 'p0').job, i);
+    for (const m of bot.aus.splice(0)) handle(G, 'p0', m);
+  }
+  assert.ok(G.figuren.p0.job.fertig && G.algen === 0);
+});
 test('der Lichtkegel beginnt an der Laterne und behält bei jeder Breite seine Fläche', () => {
   const G = crew(['A'], 'licht1');
   const form = (v) => {
@@ -58,6 +69,9 @@ test('die Hilfe wartet 3 Sekunden ohne Eingabe', async () => {
   H.eingabe(1000);
   assert.ok(!H.zoegert(3900));
   assert.ok(H.zoegert(4000));
+  const j = { typ: 'laden' };
+  assert.ok(H.beginntNeu({ ...j, fertig: true }, j), 'dieselbe Aufgabe nochmals');
+  assert.ok(H.beginntNeu(null, j) && !H.beginntNeu(j, j) && !H.beginntNeu(j, { ...j, fertig: true }));
   H.eingabe(5000);
   assert.ok(!H.zoegert(5100));
 });
@@ -95,13 +109,24 @@ test('am Handy: «Dorthin!» am Sonarplatz ziehen und die Linse ganz putzen', as
     await bis('dahin');
     const k = await flaeche('dahin');
     const [x, y] = [k.x + k.b / 2, (k.y + k.h / 2) * k.mass];
+    // Was das Handy hinausschickt, ohne Meldungen über Gelerntes
+    await h.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      w.post = [];
+      const alt = WebSocket.prototype.send;
+      WebSocket.prototype.send = function (d) {
+        w.post.push(JSON.parse(String(d)).a);
+        return alt.call(this, d);
+      };
+    });
+    const gesendet = () =>
+      h.evaluate(() => /** @type {any} */ (window).post.splice(0).filter((a) => ['sag', 'licht', 'breite'].includes(a)));
     const ansage = () => T(() => /** @type {any} */ (window).tiefsee.spiel().ruf?.typ === 'dahin');
     await h.mouse.move(x, y);
     await h.mouse.down();
     await h.mouse.up();
     await warte(150);
     assert.equal(await ansage(), false, 'Antippen allein sagt keine Richtung');
-    const ziel = await T(() => /** @type {any} */ (window).tiefsee.spiel().licht.ziel);
     await h.mouse.down();
     await h.mouse.move(x - 30, y - 30);
     await h.mouse.move(x - 80, y - 80);
@@ -113,7 +138,25 @@ test('am Handy: «Dorthin!» am Sonarplatz ziehen und die Linse ganz putzen', as
     });
     assert.equal(G.darf, 'licht2');
     assert.ok(Math.abs(G.w - (-3 * Math.PI) / 4) < 0.1, `Richtung ${G.w}`);
-    assert.equal(typeof ziel, 'number');
+    assert.deepEqual(await gesendet(), ['sag'], 'der Lichtkegel bleibt, wo er ist');
+
+    // Dasselbe am Platz mit dem Lichtkegel
+    await T(() => {
+      const q = /** @type {any} */ (window).tiefsee.spiel();
+      const ich = Object.values(q.figuren).find((f) => !f.bot);
+      for (const f of /** @type {any[]} */ (Object.values(q.figuren))) if (f.platz === 'licht1') f.platz = null;
+      Object.assign(ich, { platz: 'licht1', lauf: null });
+      q.ruf = null;
+    });
+    await bis('kegel');
+    await bis('dahin');
+    await gesendet();
+    await h.mouse.move(x, y);
+    await h.mouse.down();
+    await h.mouse.move(x - 80, y);
+    await h.mouse.up();
+    await b.tv.waitForFunction(() => /** @type {any} */ (window).tiefsee.spiel().ruf?.typ === 'dahin', null, { timeout: 3000 });
+    assert.deepEqual(await gesendet(), ['sag']);
 
     // Linse: alles ausser der untersten Reihe, dann der Rest
     await T(() => {
@@ -138,7 +181,12 @@ test('am Handy: «Dorthin!» am Sonarplatz ziehen und die Linse ganz putzen', as
     const mitte = f.y + f.h / 2;
     const halb = await wische(f.y + 4, mitte);
     assert.ok(!halb.fertig && halb.rest > 0.1 && halb.rest < 0.7, JSON.stringify(halb));
-    assert.ok((await wische(mitte, f.y + f.h - 4)).fertig);
+    // Neu geladen geht es dort weiter, wo man war
+    await h.reload();
+    await bis('wisch');
+    await warte(300);
+    assert.ok(Math.abs((await h.evaluate(() => /** @type {any} */ (window).handy.ansicht().job.rest)) - halb.rest) < 0.05);
+    assert.ok((await wische(f.y + 4, f.y + f.h - 4)).fertig);
     assert.deepEqual(b.fehler, []);
   } finally {
     await b.ende();

@@ -104,7 +104,7 @@ Seit dem zweiten Spieltest heisst die Maschine Herz und der Strom Kraft. Wo unte
 - Sie wechseln zwischen den Stationen, dieselbe Bedienung wie sonst. Der Weg dauert nur etwa 1 Sekunde [S].
 - **Regel für jede Gefahr und jeden Auftrag:** nie mehr Stationen gleichzeitig nötig, als Personen da sind. Was mit 4
   gleichzeitig geschieht, läuft mit 2 nacheinander, mit Zeit für den Wechsel.
-- Beispiel Rammstoss zu zweit: Eine Person hält das Licht auf das Wesen, die andere steckt Strom um, läuft zum Arm und
+- Beispiel Rammstoss zu zweit: Eine Person hält das Licht auf das Wesen, die andere steckt Strom um, läuft zum Tentakel und
   stösst es weg. Das Licht bleibt stehen, wenn die erste Person danach das Steuer übernimmt.
 
 ### Doppelplätze in grossen Crews
@@ -156,7 +156,7 @@ gebracht hat. Der gute Zustand hält 75 bis 90 Sekunden [S], was liegen bleibt, 
 | Deck schrubben | Flecken wegreiben | Wege halb so lang | Wege bis 50 % länger |
 | Algen abziehen | in Wuchsrichtung vom Arm ziehen | schwimmt schneller | schwimmt bis 20 % langsamer |
 | Adern entwirren | beide Enden auseinanderziehen | Herz bleibt kühl und leise | Herz überhitzt schneller |
-| Saugnäpfe putzen | im Kreis reiben | Arm reicht weiter | kein Nachteil |
+| Saugnäpfe putzen | im Kreis reiben | Tentakel reicht weiter | kein Nachteil |
 | Tinte sammeln | halten, bei der Marke loslassen | verjagt von selbst den nächsten Angreifer | kein Nachteil |
 | Ungeziefer | krabbelnde Tiere antippen | Kraft bleibt im Herz | saugt Kraft und vermehrt sich |
 
@@ -168,7 +168,7 @@ gebracht hat. Der gute Zustand hält 75 bis 90 Sekunden [S], was liegen bleibt, 
 ### Freiwillige Extrajobs [N]
 
 Steuer, Licht und Arm bieten kleine Zusatzarbeiten für alle, die mehr tun möchten, am Herz gibt es dafür die Adern:
-Wesen fürs Logbuch anleuchten (Licht), Strömung ausreiten (Steuer, spart Strom), Fundstücke einsammeln (Arm, Material).
+Wesen fürs Logbuch anleuchten (Licht), Strömung ausreiten (Steuer, spart Strom), Fundstücke einsammeln (Tentakel, Material).
 Sie nützen etwas, sind nie nötig und erscheinen nie während einer Gefahr.
 
 ## 5. Figuren, Wechseln und Müdigkeit
@@ -327,7 +327,7 @@ bei der Person, die sie trägt. Wer mit Crew-Code fortsetzt oder später kommt, 
 |---|---|
 | Kapitänshut (Goldband und Anker am eigenen Hut) | Am Steuer wendet die Krake schneller |
 | Laternenbrille | Am Licht reicht der Kegel weiter |
-| Lederhandschuhe | Am Arm verzeihen Greifen und Stossen mehr |
+| Lederhandschuhe | Am Tentakel verzeihen Greifen und Stossen mehr |
 | Taschenuhr | Am Herz ist der Takt grosszügiger |
 | Stiefel | Läuft doppelt so schnell |
 | Nähzeug | Schliesst und näht Wunden schneller |

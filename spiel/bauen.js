@@ -13,7 +13,7 @@ export const BAU = {
     { art: 'drehen', text: 'Schraubt sie fest' },
   ],
   arm: [
-    { art: 'halten', text: 'Haltet den Arm, bis er anwächst' },
+    { art: 'halten', text: 'Haltet das Tentakel, bis es anwächst' },
     { art: 'takt', text: 'Pumpt im Takt Blut hinein' },
   ],
   still: [

@@ -7,7 +7,7 @@ import { an, band, F, fuell, kreis, leinwand, schild, setzeSchrift, strich, text
 import { AUSBAUBILD, NAMEN, symbol } from '../zeichnen/symbole.js';
 import { B as BAUSTAND, bauen } from './bauen.js';
 import { B, Blatt } from './blatt.js';
-import { bebe, beiLeichter, eingabe, kannBeben, notfall, spuere, vergissFehler, zoegert } from './hilfe.js';
+import { bebe, beginntNeu, beiLeichter, eingabe, kannBeben, notfall, spuere, vergissFehler, zoegert } from './hilfe.js';
 import { aufgabe, gedrosselt, INSTRUMENT, L, pumpe, TITEL, uebernimm, vergiss } from './instrumente.js';
 import { P as PFLEGESTAND, vergissPflege } from './pflege.js';
 
@@ -119,6 +119,7 @@ function empfange(d) {
     klang: v.klang?.n,
     lauft: v.laeuft,
     job: v.job?.typ,
+    aufgabe: v.job,
     schlaf: !!v.schlaf,
     aufstieg: !!v.aufstieg,
     bau: v.hafen?.bau?.nr,
@@ -140,7 +141,7 @@ function empfange(d) {
   if (v.platz !== alt.platz || !!v.schlaf !== alt.schlaf || !!v.aufstieg !== alt.aufstieg || v.hafen?.bau?.nr !== alt.bau)
     bl.loslassen();
   // Eine neue Aufgabe beginnt ohne Hilfe
-  if (v.job?.typ !== alt.job || (alt.lauft && !v.laeuft) || v.hafen?.bau?.nr !== alt.bau) eingabe();
+  if (beginntNeu(alt.aufgabe, v.job) || (alt.lauft && !v.laeuft) || v.hafen?.bau?.nr !== alt.bau) eingabe();
   if (v.job?.typ !== alt.job) {
     Object.assign(L, { wasch: null, dreh: 0 });
     vergissPflege();
@@ -445,7 +446,7 @@ function vormachen(liste) {
   const [x, y] = h.weg((o.t / 2.2) % 1);
   bl.hand(x, y, 1);
   // Direkt am Element: was der Finger tun soll. Das Band oben sagt weiter, wozu.
-  if (hilf || v.job || nur || v.aufstieg || v.hafen) return zettel(hilf ? not.wort : h.satz, h.marke);
+  if (hilf || h.zettel || v.job || nur || v.aufstieg || v.hafen) return zettel(hilf ? not.wort : h.satz, h.marke);
   if (v.hinweis?.art === 'gefahr') return;
   fuell(g, band(16, 78, 358, 42), F.creme);
   text(g, h.satz, 195, 108, 25, { farbe: K, breit: 320 });

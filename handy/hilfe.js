@@ -33,6 +33,8 @@ export const notfall = () => not;
 const ZOEGERN = 3000;
 let ruhe = 0;
 export const eingabe = (jetzt = performance.now()) => (ruhe = jetzt);
+/** Auch dieselbe Aufgabe beginnt neu, wenn sie schon einmal fertig war */
+export const beginntNeu = (alt, neu) => alt?.typ !== neu?.typ || (!!alt?.fertig && !neu?.fertig);
 export const zoegert = (jetzt = performance.now()) => jetzt - ruhe >= ZOEGERN;
 export const leichter = (k) => leichte.has(k);
 /** Neuer Platz, neues Glück */

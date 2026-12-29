@@ -529,6 +529,8 @@ function licht(bl, i, o) {
       k: 'dahin',
       an: !o.einfach,
       satz: 'Drück und zieh in die Richtung',
+      // Freiwillig, darum am Knopf: Das Band oben bleibt für den Auftrag
+      zettel: true,
       weg: (u) => [285 - Math.min(1, u * 1.4) * 70, y + 30 - Math.min(1, u * 1.4) * 60],
       marke: [250, y - 22],
     },
